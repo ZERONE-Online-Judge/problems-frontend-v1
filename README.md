@@ -1,6 +1,6 @@
 # ZOJ Problems 웹
 
-알고리즘 문제 풀이와 문제집, 제출 내역, 커뮤니티, 공개 심사를 제공하는 독립 웹앱입니다. 문제와 문제집, 커뮤니티 데이터는 Problems API에서, 계정 확인과 아이디 등록은 ZOJ 인증 API에서 가져옵니다.
+알고리즘 문제 풀이와 문제집, 제출 내역, 커뮤니티, 공개 심사를 제공하는 독립 웹앱입니다. Problems API가 문제, 문제집, 커뮤니티를 관리하고 ZOJ SSO에 공통 계정과 세션을 확인합니다.
 
 ## 로컬 개발
 
@@ -12,7 +12,7 @@ cp .env.example .env.local
 npm run dev -- --port 8074
 ```
 
-`VITE_ZOJ_ORIGIN`은 로그인 화면을 제공하는 ZOJ 웹 주소입니다. 로컬 개발 중에는 Contest 웹이 열린 주소와 포트를 사용합니다. Vite는 `ZOJ_DEV_API_TARGET`으로 인증 요청을 전달하고, `ZOJ_PROBLEMS_DEV_PROXY`로 Problems 요청을 전달합니다.
+`VITE_ZOJ_SSO_ORIGIN`은 독립 로그인 화면의 공개 주소입니다. 설정하면 Vite는 `ZOJ_PROBLEMS_DEV_PROXY`로 인증과 Problems 리소스 요청을 전달합니다. 기존 연동을 사용하는 개발 환경에서는 `VITE_ZOJ_ORIGIN`의 Contest 로그인 화면과 `ZOJ_DEV_API_TARGET`의 인증 프록시를 사용합니다.
 
 ## 독립 호스팅
 
@@ -20,9 +20,9 @@ npm run dev -- --port 8074
 
 | 웹 경로                             | 대상                         |
 | ----------------------------------- | ---------------------------- |
-| `/api/auth/general/problems-sso`    | ZOJ 인증 API                 |
-| `/api/auth/general/problems-logout` | ZOJ 인증 API                 |
-| `/api/auth/general/problems-id`     | ZOJ 인증 API                 |
+| `/api/auth/general/problems-sso`    | 독립 Problems API의 같은 경로 |
+| `/api/auth/general/problems-logout` | 독립 Problems API의 같은 경로 |
+| `/api/auth/general/problems-id`     | 독립 Problems API의 같은 경로 |
 | `/problems-api/*`                   | 독립 Problems API의 `/api/*` |
 
-인증 경로에만 공유 SSO 쿠키를 전달합니다. Problems API 프록시는 쿠키를 제거하고 Bearer 권한 헤더를 전달합니다. 지문 이미지에 사용하는 공개 API 주소는 Problems 백엔드의 `PROBLEMS_PUBLIC_API`로 지정합니다.
+인증 경로에만 브라우저 `Origin`과 공유 SSO 쿠키를 전달합니다. `/problems-api/*` 리소스 프록시는 쿠키를 제거하고 Bearer 권한 헤더를 전달합니다. 지문 이미지에 사용하는 공개 API 주소는 Problems 백엔드의 `PROBLEMS_PUBLIC_API`로 지정합니다.
