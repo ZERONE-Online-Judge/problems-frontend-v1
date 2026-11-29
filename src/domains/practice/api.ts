@@ -130,7 +130,7 @@ async function request<T>(
   options: {
     token?: string;
     signal?: AbortSignal;
-    method?: 'POST' | 'DELETE';
+    method?: 'POST' | 'PUT' | 'DELETE';
     body?: object;
   } = {},
 ): Promise<T> {
@@ -187,6 +187,8 @@ async function request<T>(
   }
   return payload as T;
 }
+
+export { request as requestProblems };
 
 export const problemPath = (id: string) =>
   '/problems/' + encodeURIComponent(id);

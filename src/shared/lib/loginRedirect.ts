@@ -11,3 +11,10 @@ export function safeLoginRedirectTarget(value: string | null) {
   if (url.origin !== origin) return null;
   return url.pathname + url.search + url.hash;
 }
+
+export function safeProblemsReturnPath(value: string | null) {
+  const target = safeLoginRedirectTarget(value);
+  return target && /^\/(?:[?#]|$|problems(?:[/?#]|$))/.test(target)
+    ? target
+    : null;
+}

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { safeProblemsReturnPath } from '@/shared/lib/loginRedirect';
 
 type Session = {
   accessToken: string;
@@ -211,22 +212,11 @@ function logout() {
   return logoutRequest;
 }
 
-function returnPath(path: string) {
-  if (!/^\/(?:[?#]|$|problems(?:[/?#]|$))/.test(path) || path.includes('\\'))
-    return '/problems';
-  const url = new URL(path, 'https://relative.invalid');
-  if (url.pathname !== '/' && !/^\/problems(?:\/|$)/.test(url.pathname))
-    return '/problems';
-  return (
-    (url.pathname === '/' ? '/problems' : url.pathname) + url.search + url.hash
-  );
-}
-
 export function problemsLoginUrl(path: string) {
   const origin = import.meta.env.VITE_ZOJ_ORIGIN || 'https://zoj.kr';
   const login = new URL('/login', origin);
   login.searchParams.set('service', 'problems');
-  login.searchParams.set('moveTo', returnPath(path));
+  login.searchParams.set('moveTo', safeProblemsReturnPath(path) ?? '/');
   return login.toString();
 }
 

@@ -57,31 +57,19 @@ export function ProblemLibrary() {
 
   return (
     <>
-      <section className="practice-hero">
-        <div>
-          <h1>ZOJ Problems</h1>
-          <p>
-            문제를 풀고, 풀이를 나누고, 직접 만든 문제로 다른 사람에게 도전장을
-            건네세요.
-          </p>
-          <a
-            className="practice-button practice-button--hero"
-            href={
-              import.meta.env.VITE_ZOJ_EDITOR_URL || 'https://editor.zoj.kr'
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            에디터에서 문제 만들기{' '}
-            <InterfaceIcon name="arrowUpRight" size={16} />
-          </a>
-        </div>
-        <InterfaceIcon name="braces" className="practice-hero-icon" />
-      </section>
+      <header className="practice-page-heading practice-page-heading--actions">
+        <h1>문제</h1>
+        <Link
+          className="practice-button practice-button--compact"
+          to="/problems/publish"
+        >
+          <InterfaceIcon name="arrowUp" size={14} /> 문제 올리기
+        </Link>
+      </header>
       <section className="practice-card">
         <header className="practice-section-heading">
           <div className="practice-heading-group">
-            <h2>문제집</h2>
+            <h2>문제 목록</h2>
             {total !== undefined && (
               <span className="practice-count">
                 {total.toLocaleString('ko-KR')}문제
@@ -101,7 +89,7 @@ export function ProblemLibrary() {
         ) : query.isError ? (
           <ProblemsError
             error={query.error}
-            message="문제집을 불러오지 못했습니다"
+            message="문제 목록을 불러오지 못했습니다"
             onRetry={() => void query.refetch()}
           />
         ) : items.length === 0 ? (
@@ -115,7 +103,7 @@ export function ProblemLibrary() {
         ) : (
           <>
             <div className="practice-table-scroll">
-              <table className="practice-table">
+              <table className="practice-table practice-table--catalog">
                 <thead>
                   <tr>
                     <th scope="col">번호</th>
@@ -188,7 +176,7 @@ export function ProblemView({ access }: { access: ProblemsAccess }) {
     <>
       <header className="practice-page-heading">
         <Link to="/problems" className="practice-back">
-          <InterfaceIcon name="arrowLeft" size={15} /> 문제집
+          <InterfaceIcon name="arrowLeft" size={15} /> 문제 목록
         </Link>
         <h1>
           <span className="practice-problem-number">{problem.id}</span>{' '}
@@ -230,6 +218,14 @@ export function ProblemView({ access }: { access: ProblemsAccess }) {
             }
           >
             질문하기
+          </Link>
+          <Link
+            to={
+              '/problems/workbooks/new?problem_id=' +
+              encodeURIComponent(problem.id)
+            }
+          >
+            이 문제로 문제집 만들기
           </Link>
         </nav>
         {view === 'statement' ? (

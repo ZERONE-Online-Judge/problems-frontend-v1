@@ -18,8 +18,13 @@ import {
   registerProblemsHandle,
 } from '@/domains/practice/api';
 import { isApiClientError } from '@/shared/api/errors';
-import { safeLoginRedirectTarget } from '@/shared/lib/loginRedirect';
+import { safeProblemsReturnPath } from '@/shared/lib/loginRedirect';
 import PageNotice from '@/shared/ui/PageNotice';
+import {
+  WorkbookDetail,
+  WorkbookEditor,
+  WorkbookIndex,
+} from '@/pages/workbooks/Workbooks';
 import { CommunityCompose, CommunityIndex, CommunityThread } from './Community';
 import {
   MyPracticeSubmissions,
@@ -28,6 +33,7 @@ import {
   ProblemView,
 } from './ProblemLibrary';
 import { ProblemReviewIndex, ProblemReviewView } from './ProblemReviews';
+import { ProblemsHome, ProblemsPublishGuide } from './ProblemsHome';
 import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
 
@@ -39,7 +45,7 @@ export default function ProblemsPage() {
   const contestUrl = import.meta.env.VITE_ZOJ_ORIGIN || 'https://zoj.kr';
   const editorUrl =
     import.meta.env.VITE_ZOJ_EDITOR_URL || 'https://editor.zoj.kr';
-  const identity = tokenQueryIdentity(token);
+  const identity = session.accountId ?? tokenQueryIdentity(token);
   const { pathname, search, hash } = useLocation();
   const current = pathname + search + hash;
   const loginTo = session.loginUrl(current);
@@ -57,10 +63,11 @@ export default function ProblemsPage() {
     retry: () => void (token ? query.refetch() : session.refresh()),
   };
   const catalog =
-    !/^\/problems\/(community|account|submissions|review)(?:\/|$)/.test(
+    /^\/problems(?:\/|$)/.test(pathname) &&
+    !/^\/problems\/(workbooks|community|account|submissions|review)(?:\/|$)/.test(
       pathname,
     );
-  const accountPath = pathname === '/problems/account';
+  const accountPath = /^\/problems\/account\/?$/.test(pathname);
 
   async function signOut() {
     setSigningOut(true);
@@ -81,30 +88,24 @@ export default function ProblemsPage() {
       </a>
       <header className="practice-header">
         <div className="practice-service-nav">
-          <Link
-            className="practice-brand"
-            to="/problems"
-            aria-label="ZOJ Problems 홈"
-          >
-            <img src="/favicon.png" width="34" height="34" alt="" />
+          <Link className="practice-brand" to="/" aria-label="ZOJ Problems 홈">
+            <img src="/favicon.png" width="32" height="32" alt="" />
             <span>
               ZOJ <strong>Problems</strong>
             </span>
           </Link>
           <nav aria-label="ZOJ Problems 메뉴">
+            <NavLink to="/" end>
+              홈
+            </NavLink>
             <Link to="/problems" aria-current={catalog ? 'page' : undefined}>
-              <InterfaceIcon name="list" size={17} /> 문제집
+              문제
             </Link>
-            <NavLink to="/problems/community">
-              <InterfaceIcon name="people" size={17} /> 커뮤니티
-            </NavLink>
-            <NavLink to="/problems/submissions">
-              <InterfaceIcon name="code" size={17} /> 내 제출
-            </NavLink>
+            <NavLink to="/problems/workbooks">문제집</NavLink>
+            <NavLink to="/problems/community">커뮤니티</NavLink>
+            <NavLink to="/problems/submissions">내 제출</NavLink>
             {access.profile?.is_service_master && (
-              <NavLink to="/problems/review">
-                <InterfaceIcon name="check" size={17} /> 공개 심사
-              </NavLink>
+              <NavLink to="/problems/review">공개 심사</NavLink>
             )}
           </nav>
           <div className="practice-header-actions">
@@ -114,12 +115,14 @@ export default function ProblemsPage() {
                   className="practice-account-link"
                   to={
                     '/problems/account?next=' +
-                    encodeURIComponent(accountPath ? '/problems' : current)
+                    encodeURIComponent(accountPath ? '/' : current)
                   }
                 >
-                  {access.profile?.handle
-                    ? '@' + access.profile.handle
-                    : 'Problems 아이디'}
+                  <span>
+                    {access.profile?.handle
+                      ? '@' + access.profile.handle
+                      : 'Problems 아이디'}
+                  </span>
                 </NavLink>
                 <button
                   type="button"
@@ -150,53 +153,76 @@ export default function ProblemsPage() {
         )}
         {!accountPath && token && access.profile && !access.profile.handle && (
           <aside className="practice-onboarding">
-            <span>코드나 글을 올리기 전에 Problems 아이디를 등록하세요.</span>
+            <span>
+              제출, 문제집 만들기 또는 글쓰기를 하려면 Problems 아이디가
+              필요합니다.
+            </span>
             <Link to={'/problems/account?next=' + encodeURIComponent(current)}>
               아이디 등록 <InterfaceIcon name="arrowRight" size={14} />
             </Link>
           </aside>
         )}
         <Routes>
-          <Route index element={<ProblemLibrary />} />
+          <Route path="/" element={<ProblemsHome />} />
+          <Route path="/problems" element={<ProblemLibrary />} />
+          <Route path="/problems/publish" element={<ProblemsPublishGuide />} />
           <Route
-            path="account"
+            path="/problems/account"
             element={<ProblemsAccount access={access} loginTo={loginTo} />}
           />
           <Route
-            path="submissions"
+            path="/problems/submissions"
             element={<MyPracticeSubmissions access={access} />}
           />
           <Route
-            path="submissions/:submissionId"
+            path="/problems/submissions/:submissionId"
             element={<PracticeSubmissionView access={access} />}
           />
           <Route
-            path="community"
+            path="/problems/community"
             element={<CommunityIndex access={access} />}
           />
           <Route
-            path="community/new"
+            path="/problems/community/new"
             element={<CommunityCompose access={access} />}
           />
           <Route
-            path="community/:postId"
+            path="/problems/community/:postId"
             element={<CommunityThread access={access} />}
           />
           <Route
-            path="review"
+            path="/problems/review"
             element={<ProblemReviewIndex access={access} />}
           />
           <Route
-            path="review/:problemId"
+            path="/problems/review/:problemId"
             element={<ProblemReviewView access={access} />}
           />
-          <Route path=":problemId" element={<ProblemView access={access} />} />
+          <Route
+            path="/problems/workbooks"
+            element={<WorkbookIndex access={access} />}
+          />
+          <Route
+            path="/problems/workbooks/new"
+            element={<WorkbookEditor mode="create" access={access} />}
+          />
+          <Route
+            path="/problems/workbooks/:workbookId"
+            element={<WorkbookDetail access={access} />}
+          />
+          <Route
+            path="/problems/workbooks/:workbookId/edit"
+            element={<WorkbookEditor mode="edit" access={access} />}
+          />
+          <Route
+            path="/problems/:problemId"
+            element={<ProblemView access={access} />}
+          />
           <Route
             path="*"
             element={
               <div className="practice-state">
-                페이지를 찾을 수 없습니다.{' '}
-                <Link to="/problems">문제집으로 이동</Link>
+                페이지를 찾을 수 없습니다. <Link to="/">홈으로 이동</Link>
               </div>
             }
           />
@@ -227,13 +253,9 @@ function ProblemsAccount({
   loginTo: string;
 }) {
   const [search] = useSearchParams();
-  const safe = safeLoginRedirectTarget(search.get('next'));
+  const safe = safeProblemsReturnPath(search.get('next'));
   const next =
-    safe &&
-    /^\/problems(?:[/?#]|$)/.test(safe) &&
-    !/^\/problems\/account(?:[/?#]|$)/.test(safe)
-      ? safe
-      : '/problems';
+    safe && !/^\/problems\/account(?:[/?#]|$)/.test(safe) ? safe : '/';
   return (
     <>
       <header className="practice-page-heading">

@@ -80,7 +80,7 @@ export function ProblemsGate({
   if (!access.token) {
     return (
       <div className="practice-state">
-        <p>{action}에 참여하려면 ZOJ 계정으로 로그인하세요.</p>
+        <p>{action}에는 ZOJ 계정이 필요합니다.</p>
         <a
           className="practice-button practice-button--primary"
           href={problemsLoginUrl(next)}

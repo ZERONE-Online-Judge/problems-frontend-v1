@@ -7,15 +7,17 @@
 @theme {
   --color-indigo-600: var(--zoj-accent);
   --color-indigo-700: var(--zoj-accent-hover);
-  --font-sans: 'Pretendard', ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    'Pretendard', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
 }
 
 @layer base {
   body {
     min-width: 280px;
     min-height: 100vh;
-    background: #f6f7fb;
-    color: #20243b;
+    background: #f8f9fb;
+    color: var(--zoj-ink);
     font-family: var(--font-sans);
   }
 
