@@ -4,6 +4,7 @@ import InterfaceIcon, {
   type InterfaceIconName,
 } from '@/components/common/InterfaceIcon';
 import { requestProblems } from '@/domains/practice/api';
+import { accountIdentityLabel } from '@/auth/session';
 
 type ProblemsOverview = {
   problem_count: number;
@@ -140,8 +141,7 @@ const publishSteps = [
   },
   {
     title: '공개 검토 요청',
-    description:
-      '패키지 실행 결과의 ‘ZOJ Problems에 공개’에서 ‘공개 검토 요청’을 누르세요. Problems 아이디가 필요합니다.',
+    description: `패키지 실행 결과의 ‘ZOJ Problems에 공개’에서 ‘공개 검토 요청’을 누르세요. ${accountIdentityLabel}가 필요합니다.`,
   },
   {
     title: '검토 결과 확인',
@@ -199,7 +199,7 @@ export function ProblemsPublishGuide() {
               encodeURIComponent('/problems/publish')
             }
           >
-            내 Problems 아이디
+            내 {accountIdentityLabel}
           </Link>
         </div>
       </section>

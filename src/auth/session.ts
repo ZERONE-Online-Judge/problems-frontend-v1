@@ -19,6 +19,7 @@ type CentralSession = {
 
 type CentralErrorEnvelope = {
   error?: { code?: string; message?: string };
+  detail?: string | { code?: string; message?: string };
 };
 
 const initial: SessionState = { session: null, pending: true };
@@ -32,6 +33,10 @@ let restoring:
 const listeners = new Set<() => void>();
 const channelName = 'zoj-problems-session';
 const logoutMessage = 'signed-out';
+const ssoOrigin = import.meta.env.VITE_ZOJ_SSO_ORIGIN;
+export const accountIdentityLabel = ssoOrigin
+  ? 'ZOJ 아이디'
+  : 'Problems 아이디';
 
 export class ProblemsCentralError extends Error {
   constructor(
@@ -81,10 +86,21 @@ async function central<T>(path: string, init: RequestInit): Promise<T> {
   });
   const raw: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = (raw as CentralErrorEnvelope | null)?.error;
+    const failure = raw as CentralErrorEnvelope | null;
+    const error =
+      failure?.error ??
+      (typeof failure?.detail === 'string'
+        ? { message: failure.detail }
+        : failure?.detail);
+    const code =
+      error?.code === 'handle_taken'
+        ? 'problems_id_taken'
+        : error?.code === 'handle_already_set'
+          ? 'problems_id_registered'
+          : error?.code;
     throw new ProblemsCentralError(
       response.status,
-      error?.code ?? 'problems_auth_failed',
+      code ?? 'problems_auth_failed',
       error?.message ?? '계정 요청을 처리하지 못했습니다.',
     );
   }
@@ -170,7 +186,7 @@ export async function requestProblemsCentral<T>(
     headers.set('Authorization', 'Bearer ' + token);
     return central<T>(path.replace('/auth/general/', ''), {
       ...init,
-      credentials: 'omit',
+      credentials: ssoOrigin && init.method === 'PUT' ? 'same-origin' : 'omit',
       headers,
     });
   };
@@ -212,7 +228,19 @@ function logout() {
   return logoutRequest;
 }
 
+function ssoUrl(endpoint: '/login' | '/account', path: string, origin: string) {
+  const url = new URL(endpoint, origin);
+  url.searchParams.set('client', 'problems');
+  url.searchParams.set('next', safeProblemsReturnPath(path) ?? '/');
+  return url.toString();
+}
+
+export function zojSsoAccountUrl(path: string) {
+  return ssoOrigin ? ssoUrl('/account', path, ssoOrigin) : undefined;
+}
+
 export function problemsLoginUrl(path: string) {
+  if (ssoOrigin) return ssoUrl('/login', path, ssoOrigin);
   const origin = import.meta.env.VITE_ZOJ_ORIGIN || 'https://zoj.kr';
   const login = new URL('/login', origin);
   login.searchParams.set('service', 'problems');

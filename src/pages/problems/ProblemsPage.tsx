@@ -12,7 +12,11 @@ import {
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
-import { useProblemsSession } from '@/auth/session';
+import {
+  accountIdentityLabel,
+  useProblemsSession,
+  zojSsoAccountUrl,
+} from '@/auth/session';
 import {
   getProblemsAccount,
   registerProblemsHandle,
@@ -121,7 +125,7 @@ export default function ProblemsPage() {
                   <span>
                     {access.profile?.handle
                       ? '@' + access.profile.handle
-                      : 'Problems 아이디'}
+                      : accountIdentityLabel}
                   </span>
                 </NavLink>
                 <button
@@ -154,7 +158,7 @@ export default function ProblemsPage() {
         {!accountPath && token && access.profile && !access.profile.handle && (
           <aside className="practice-onboarding">
             <span>
-              제출, 문제집 만들기 또는 글쓰기를 하려면 Problems 아이디가
+              제출, 문제집 만들기 또는 글쓰기를 하려면 {accountIdentityLabel}가
               필요합니다.
             </span>
             <Link to={'/problems/account?next=' + encodeURIComponent(current)}>
@@ -256,13 +260,14 @@ function ProblemsAccount({
   const safe = safeProblemsReturnPath(search.get('next'));
   const next =
     safe && !/^\/problems\/account(?:[/?#]|$)/.test(safe) ? safe : '/';
+  const accountUrl = zojSsoAccountUrl(next);
   return (
     <>
       <header className="practice-page-heading">
         <Link className="practice-back" to={next}>
           <InterfaceIcon name="arrowLeft" size={15} /> 돌아가기
         </Link>
-        <h1>Problems 아이디</h1>
+        <h1>{accountIdentityLabel}</h1>
       </header>
       <section className="practice-card practice-account">
         {access.pending ? (
@@ -293,10 +298,15 @@ function ProblemsAccount({
               아이디로 로그인할 수 있고 게시글과 댓글에도 이 아이디가
               표시됩니다.
             </p>
-            <div>
+            <div className="practice-toolbar">
               <Link className="practice-button" to={next}>
                 계속하기 <InterfaceIcon name="arrowRight" size={16} />
               </Link>
+              {accountUrl && (
+                <a className="practice-button" href={accountUrl}>
+                  ZOJ 계정 관리
+                </a>
+              )}
             </div>
           </div>
         ) : (

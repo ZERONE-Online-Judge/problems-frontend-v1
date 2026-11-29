@@ -5,6 +5,7 @@ import InterfaceIcon from '@/components/common/InterfaceIcon';
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import StatementLanguageSelect from '@/components/problem/StatementLanguageSelect';
 import type { PracticeProblem, ProblemsAccount } from '@/domains/practice/api';
+import { accountIdentityLabel } from '@/auth/session';
 import { useStatementLanguage } from '@/domains/problemManagement/useStatementLanguage';
 import { formatUserApiError, isApiClientError } from '@/shared/api/errors';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
@@ -100,7 +101,9 @@ export function ProblemsGate({
   if (!access.profile?.handle) {
     return (
       <div className="practice-state">
-        <p>{action}에 사용할 Problems 아이디를 등록하세요.</p>
+        <p>
+          {action}에 사용할 {accountIdentityLabel}를 등록하세요.
+        </p>
         <Link
           className="practice-button practice-button--primary"
           to={'/problems/account?next=' + encodeURIComponent(next)}

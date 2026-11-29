@@ -13,7 +13,9 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '^/api/auth/general/problems-(?:id|sso|logout)$':
-          env.ZOJ_DEV_API_TARGET || 'http://127.0.0.1:8072',
+          env.VITE_ZOJ_SSO_ORIGIN
+            ? env.ZOJ_PROBLEMS_DEV_PROXY || 'http://127.0.0.1:8073'
+            : env.ZOJ_DEV_API_TARGET || 'http://127.0.0.1:8072',
         '/problems-api': {
           target: env.ZOJ_PROBLEMS_DEV_PROXY || 'http://127.0.0.1:8073',
           rewrite: (path) => path.replace(/^\/problems-api(?=\/|$)/, '/api'),
