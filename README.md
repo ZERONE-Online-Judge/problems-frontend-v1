@@ -18,6 +18,8 @@ npm run dev -- --port 8074
 
 `npm run build`로 생성한 `dist/`를 Problems 도메인에 올리고, 정적 파일과 API 프록시 경로를 제외한 경로에 `index.html`을 제공하도록 웹 서버를 설정합니다. 서비스 개요는 `/`, 문제 목록은 `/problems`, 문제집 목록은 `/problems/workbooks`, 문제 공개 안내는 `/problems/publish`에서 열립니다.
 
+운영 빌드는 기본으로 `https://sso.zoj.kr`의 공통 로그인 화면을 사용합니다. 공개 전에 Core에 Problems 오리진과 서비스 전용 인증 키를 등록하고, Problems API의 SSO 연결과 로그인 후 복귀를 확인합니다.
+
 | 웹 경로                             | 대상                         |
 | ----------------------------------- | ---------------------------- |
 | `/api/auth/general/problems-sso`    | 독립 Problems API의 같은 경로 |
