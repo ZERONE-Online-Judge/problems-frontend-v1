@@ -1,0 +1,31 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+@import 'tailwindcss';
+@import './styles/design-tokens.css';
+@import './shared/ui/Modal.css';
+@import './shared/ui/Select.css';
+
+@theme {
+  --color-indigo-600: var(--zoj-accent);
+  --color-indigo-700: var(--zoj-accent-hover);
+  --font-sans: 'Pretendard', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    min-width: 280px;
+    min-height: 100vh;
+    background: #f6f7fb;
+    color: #20243b;
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--zoj-focus);
+    outline-offset: 3px;
+  }
+}

@@ -1,0 +1,369 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import {
+  Link,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
+import InterfaceIcon from '@/components/common/InterfaceIcon';
+import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
+import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
+import { useProblemsSession } from '@/auth/session';
+import {
+  getProblemsAccount,
+  registerProblemsHandle,
+} from '@/domains/practice/api';
+import { isApiClientError } from '@/shared/api/errors';
+import { safeLoginRedirectTarget } from '@/shared/lib/loginRedirect';
+import PageNotice from '@/shared/ui/PageNotice';
+import { CommunityCompose, CommunityIndex, CommunityThread } from './Community';
+import {
+  MyPracticeSubmissions,
+  PracticeSubmissionView,
+  ProblemLibrary,
+  ProblemView,
+} from './ProblemLibrary';
+import { ProblemReviewIndex, ProblemReviewView } from './ProblemReviews';
+import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
+import './ProblemsPage.css';
+
+export default function ProblemsPage() {
+  const session = useProblemsSession();
+  const token = session.accessToken;
+  const [signOutError, setSignOutError] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const contestUrl = import.meta.env.VITE_ZOJ_ORIGIN || 'https://zoj.kr';
+  const editorUrl =
+    import.meta.env.VITE_ZOJ_EDITOR_URL || 'https://editor.zoj.kr';
+  const identity = tokenQueryIdentity(token);
+  const { pathname, search, hash } = useLocation();
+  const current = pathname + search + hash;
+  const loginTo = session.loginUrl(current);
+  const query = useQuery({
+    queryKey: ['practice', 'account', identity],
+    queryFn: () => getProblemsAccount(token!),
+    enabled: Boolean(token),
+    placeholderData: undefined,
+  });
+  const access: ProblemsAccess = {
+    token,
+    profile: token ? query.data : undefined,
+    pending: session.pending || (Boolean(token) && query.isPending),
+    error: query.error || (!token ? session.error : undefined),
+    retry: () => void (token ? query.refetch() : session.refresh()),
+  };
+  const catalog =
+    !/^\/problems\/(community|account|submissions|review)(?:\/|$)/.test(
+      pathname,
+    );
+  const accountPath = pathname === '/problems/account';
+
+  async function signOut() {
+    setSigningOut(true);
+    setSignOutError(false);
+    try {
+      await session.logout();
+    } catch {
+      setSignOutError(true);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="practice-page">
+      <a className="practice-skip" href="#practice-content">
+        본문으로 이동
+      </a>
+      <header className="practice-header">
+        <div className="practice-service-nav">
+          <Link
+            className="practice-brand"
+            to="/problems"
+            aria-label="ZOJ Problems 홈"
+          >
+            <img src="/favicon.png" width="34" height="34" alt="" />
+            <span>
+              ZOJ <strong>Problems</strong>
+            </span>
+          </Link>
+          <nav aria-label="ZOJ Problems 메뉴">
+            <Link to="/problems" aria-current={catalog ? 'page' : undefined}>
+              <InterfaceIcon name="list" size={17} /> 문제집
+            </Link>
+            <NavLink to="/problems/community">
+              <InterfaceIcon name="people" size={17} /> 커뮤니티
+            </NavLink>
+            <NavLink to="/problems/submissions">
+              <InterfaceIcon name="code" size={17} /> 내 제출
+            </NavLink>
+            {access.profile?.is_service_master && (
+              <NavLink to="/problems/review">
+                <InterfaceIcon name="check" size={17} /> 공개 심사
+              </NavLink>
+            )}
+          </nav>
+          <div className="practice-header-actions">
+            {token ? (
+              <>
+                <NavLink
+                  className="practice-account-link"
+                  to={
+                    '/problems/account?next=' +
+                    encodeURIComponent(accountPath ? '/problems' : current)
+                  }
+                >
+                  {access.profile?.handle
+                    ? '@' + access.profile.handle
+                    : 'Problems 아이디'}
+                </NavLink>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  disabled={signingOut}
+                >
+                  {signingOut ? '로그아웃 중' : '로그아웃'}
+                </button>
+              </>
+            ) : session.pending ? (
+              <span className="practice-header-state" role="status">
+                로그인 확인 중
+              </span>
+            ) : (
+              <a className="practice-account-link" href={loginTo}>
+                로그인
+              </a>
+            )}
+          </div>
+        </div>
+      </header>
+      <main id="practice-content" className="practice-shell">
+        {signOutError && (
+          <PageNotice
+            status="error"
+            message="로그아웃을 완료하지 못했습니다. 다시 시도해 주세요."
+          />
+        )}
+        {!accountPath && token && access.profile && !access.profile.handle && (
+          <aside className="practice-onboarding">
+            <span>코드나 글을 올리기 전에 Problems 아이디를 등록하세요.</span>
+            <Link to={'/problems/account?next=' + encodeURIComponent(current)}>
+              아이디 등록 <InterfaceIcon name="arrowRight" size={14} />
+            </Link>
+          </aside>
+        )}
+        <Routes>
+          <Route index element={<ProblemLibrary />} />
+          <Route
+            path="account"
+            element={<ProblemsAccount access={access} loginTo={loginTo} />}
+          />
+          <Route
+            path="submissions"
+            element={<MyPracticeSubmissions access={access} />}
+          />
+          <Route
+            path="submissions/:submissionId"
+            element={<PracticeSubmissionView access={access} />}
+          />
+          <Route
+            path="community"
+            element={<CommunityIndex access={access} />}
+          />
+          <Route
+            path="community/new"
+            element={<CommunityCompose access={access} />}
+          />
+          <Route
+            path="community/:postId"
+            element={<CommunityThread access={access} />}
+          />
+          <Route
+            path="review"
+            element={<ProblemReviewIndex access={access} />}
+          />
+          <Route
+            path="review/:problemId"
+            element={<ProblemReviewView access={access} />}
+          />
+          <Route path=":problemId" element={<ProblemView access={access} />} />
+          <Route
+            path="*"
+            element={
+              <div className="practice-state">
+                페이지를 찾을 수 없습니다.{' '}
+                <Link to="/problems">문제집으로 이동</Link>
+              </div>
+            }
+          />
+        </Routes>
+      </main>
+      <footer className="practice-footer">
+        <div>
+          <span>ZOJ Problems</span>
+          <nav aria-label="관련 서비스">
+            <a href={contestUrl}>
+              ZOJ Contest <InterfaceIcon name="arrowUpRight" size={14} />
+            </a>
+            <a href={editorUrl}>
+              ZOJ Editor <InterfaceIcon name="arrowUpRight" size={14} />
+            </a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function ProblemsAccount({
+  access,
+  loginTo,
+}: {
+  access: ProblemsAccess;
+  loginTo: string;
+}) {
+  const [search] = useSearchParams();
+  const safe = safeLoginRedirectTarget(search.get('next'));
+  const next =
+    safe &&
+    /^\/problems(?:[/?#]|$)/.test(safe) &&
+    !/^\/problems\/account(?:[/?#]|$)/.test(safe)
+      ? safe
+      : '/problems';
+  return (
+    <>
+      <header className="practice-page-heading">
+        <Link className="practice-back" to={next}>
+          <InterfaceIcon name="arrowLeft" size={15} /> 돌아가기
+        </Link>
+        <h1>Problems 아이디</h1>
+      </header>
+      <section className="practice-card practice-account">
+        {access.pending ? (
+          <ProblemsLoading>계정을 확인하고 있습니다.</ProblemsLoading>
+        ) : access.error ? (
+          <ProblemsError
+            error={access.error}
+            message="아이디 정보를 불러오지 못했습니다"
+            onRetry={access.retry}
+          />
+        ) : !access.token ? (
+          <div className="practice-state">
+            <p>ZOJ 계정으로 로그인한 뒤 아이디를 등록할 수 있습니다.</p>
+            <a
+              className="practice-button practice-button--primary"
+              href={loginTo}
+            >
+              로그인
+            </a>
+          </div>
+        ) : access.profile?.handle ? (
+          <div className="practice-form">
+            <dl className="practice-registered-id">
+              <dt>등록한 아이디</dt>
+              <dd>@{access.profile.handle}</dd>
+            </dl>
+            <p className="practice-muted">
+              아이디로 로그인할 수 있고 게시글과 댓글에도 이 아이디가
+              표시됩니다.
+            </p>
+            <div>
+              <Link className="practice-button" to={next}>
+                계속하기 <InterfaceIcon name="arrowRight" size={16} />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <HandleForm
+            key={tokenQueryIdentity(access.token)}
+            next={next}
+            token={access.token}
+          />
+        )}
+      </section>
+    </>
+  );
+}
+
+function HandleForm({ next, token }: { next: string; token: string }) {
+  const [handle, setHandle] = useState('');
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const queryKey = ['practice', 'account', tokenQueryIdentity(token)];
+  const mutation = useMutation({
+    mutationFn: () =>
+      registerProblemsHandle(token, handle.trim().toLowerCase()),
+    onSuccess: (account) => {
+      client.setQueryData(queryKey, account);
+      navigate(next, { replace: true });
+    },
+    onError: (error) => {
+      if (isApiClientError(error) && error.code === 'problems_id_registered') {
+        void client.invalidateQueries({ queryKey, exact: true });
+      }
+    },
+  });
+  const availableFormat = problemsHandlePattern.test(handle.trim());
+  const duplicate =
+    isApiClientError(mutation.error) &&
+    mutation.error.code === 'problems_id_taken';
+
+  return (
+    <form
+      className="practice-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (availableFormat && !mutation.isPending) mutation.mutate();
+      }}
+    >
+      <p>
+        풀이와 커뮤니티에 사용할 아이디를 등록합니다. 등록한 아이디로도 로그인할
+        수 있습니다.
+      </p>
+      <label className="practice-field">
+        아이디
+        <input
+          type="text"
+          name="username"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={24}
+          value={handle}
+          required
+          onChange={(event) => {
+            setHandle(event.target.value);
+            if (mutation.isError) mutation.reset();
+          }}
+          aria-describedby="practice-handle-hint"
+        />
+      </label>
+      <p className="practice-muted" id="practice-handle-hint">
+        영문자로 시작하는 3–24자. 영문자, 숫자, 밑줄을 사용할 수 있습니다.
+        아이디는 소문자로 저장되며 등록 후 변경할 수 없습니다.
+      </p>
+      {mutation.isError &&
+        (duplicate ? (
+          <PageNotice status="error" message="이미 사용 중인 아이디입니다." />
+        ) : (
+          <ProblemsError
+            error={mutation.error}
+            message="아이디를 등록하지 못했습니다"
+          />
+        ))}
+      <div className="practice-toolbar">
+        <button
+          type="submit"
+          className="practice-button practice-button--primary"
+          disabled={!availableFormat || mutation.isPending}
+        >
+          {mutation.isPending ? '등록 중' : '아이디 등록'}
+        </button>
+      </div>
+    </form>
+  );
+}

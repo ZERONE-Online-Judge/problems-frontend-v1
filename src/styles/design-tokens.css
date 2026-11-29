@@ -1,0 +1,42 @@
+/* Shared by public pages, participant workspaces, management and dialogs.
+   Use a soft outer card, white inner surfaces, and an accent border for selection.
+   Semantic result colors and dark presentation/hero artwork remain independent. */
+:root {
+  --zoj-surface: #f6f7f9;
+  --zoj-surface-raised: #ffffff;
+  --zoj-surface-hover: #f0effb;
+  --zoj-border: #e4e7ec;
+  --zoj-border-selected: #b7b0ee;
+  --zoj-accent: #4f46e5;
+  --zoj-accent-hover: #4338ca;
+  --zoj-ink: #0f172a;
+  --zoj-muted: #667085;
+  --zoj-focus: #818cf8;
+  --zoj-radius-card: 0.875rem;
+  --zoj-radius-inset: 0.75rem;
+  --zoj-radius-control: 0.625rem;
+  --zoj-card-padding: clamp(1rem, 2vw, 1.5rem);
+  --zoj-card-title: 1rem;
+  --zoj-card-copy: 0.875rem;
+  --zoj-card-hint: 0.75rem;
+  --zoj-card-shadow: 0 1px 2px #10182804;
+}
+
+@layer components {
+  .zoj-card {
+    min-width: 0;
+    border: 1px solid var(--zoj-border);
+    border-radius: var(--zoj-radius-card);
+    background: var(--zoj-surface);
+    padding: var(--zoj-card-padding);
+    color: var(--zoj-ink);
+  }
+
+  .zoj-inset {
+    min-width: 0;
+    border: 1px solid var(--zoj-border);
+    border-radius: var(--zoj-radius-inset);
+    background: var(--zoj-surface-raised);
+    padding: 1rem;
+  }
+}
