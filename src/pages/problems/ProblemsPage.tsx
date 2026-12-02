@@ -3,6 +3,7 @@ import { createElement, useEffect, useRef, useState } from 'react';
 import {
   Link,
   NavLink,
+  Navigate,
   Route,
   Routes,
   useLocation,
@@ -33,10 +34,7 @@ import {
 import { CommunityCompose, CommunityIndex, CommunityThread } from './Community';
 import { GroupCreate, GroupDetail, GroupsIndex } from './Groups';
 import ProblemCatalog from './ProblemCatalog';
-import {
-  MyPracticeSubmissions,
-  PracticeSubmissionView,
-} from './ProblemLibrary';
+import { MyPracticeSubmissions } from './ProblemLibrary';
 import ProblemDetail from './ProblemDetail';
 import ProblemProposal from './ProblemProposal';
 import { ProblemsHome } from './ProblemsHome';
@@ -245,8 +243,8 @@ export default function ProblemsPage() {
             element={<MyPracticeSubmissions access={access} />}
           />
           <Route
-            path={problemsPages.submission.path}
-            element={<PracticeSubmissionView access={access} />}
+            path="/problems/submissions/:submissionId"
+            element={<Navigate to={problemsPages.submissions.path} replace />}
           />
           <Route
             path={problemsPages.community.path}

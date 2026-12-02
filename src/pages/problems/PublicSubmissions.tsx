@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
@@ -12,6 +13,7 @@ import {
   type QueueEstimate,
 } from '@/domains/practice/submissionFeed';
 import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
+import { parseProblemsPage } from '@/domains/practice/submissionPagination';
 import Select from '@/shared/ui/Select';
 import {
   ProblemsDate,
@@ -113,10 +115,8 @@ export default function PublicSubmissions({
   access: ProblemsAccess;
 }) {
   const [search, setSearch] = useSearchParams();
-  const pageParam = search.get('page') ?? '1';
-  const page = /^\d{1,6}$/.test(pageParam)
-    ? Math.max(0, Number(pageParam) - 1)
-    : 0;
+  const page = parseProblemsPage(search.get('page'));
+  const previousPage = useRef(page);
   const filters = {
     submission_id: search.get('submission_id') ?? '',
     problem_id: search.get('problem_id') ?? '',
@@ -130,8 +130,36 @@ export default function PublicSubmissions({
       getPublicSubmissionFeed(signal, filters, page * pageSize, pageSize),
     refetchInterval: 5_000,
     refetchIntervalInBackground: false,
+    placeholderData: (previous, previousQuery) =>
+      JSON.stringify(previousQuery?.queryKey[2]) === JSON.stringify(filters)
+        ? previous
+        : undefined,
   });
   const data = query.data;
+  useEffect(() => {
+    if (
+      previousPage.current === page ||
+      query.isPending ||
+      query.isPlaceholderData
+    )
+      return;
+    previousPage.current = page;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [page, query.isPending, query.isPlaceholderData]);
+  useEffect(() => {
+    if (!data || query.isPlaceholderData) return;
+    const lastPage = Math.max(0, Math.ceil(data.total / pageSize) - 1);
+    if (page > lastPage)
+      setSearch(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (lastPage) next.set('page', String(lastPage + 1));
+          else next.delete('page');
+          return next;
+        },
+        { replace: true },
+      );
+  }, [data, page, query.isPlaceholderData, setSearch]);
 
   return (
     <>
@@ -239,7 +267,7 @@ export default function PublicSubmissions({
             </Link>
           </div>
         </form>
-        {query.isPending && (
+        {(query.isPending || query.isPlaceholderData) && (
           <ProblemsLoading>제출 현황을 불러오고 있습니다.</ProblemsLoading>
         )}
         {query.isError && (
@@ -250,6 +278,7 @@ export default function PublicSubmissions({
           />
         )}
         {data &&
+          !query.isPlaceholderData &&
           (data.items.length ? (
             <div
               className="practice-table-scroll"
@@ -351,20 +380,20 @@ export default function PublicSubmissions({
           ) : (
             <p className="practice-state">조건에 맞는 제출이 없습니다.</p>
           ))}
-        {data && (
-          <ProblemsPager
-            page={page}
-            pageSize={pageSize}
-            count={data.items.length}
-            total={data.total}
-            onPageChange={(value) => {
-              const next = new URLSearchParams(search);
-              if (value) next.set('page', String(value + 1));
-              else next.delete('page');
-              setSearch(next);
-            }}
-          />
-        )}
+        <ProblemsPager
+          page={page}
+          pageSize={pageSize}
+          count={data?.items.length ?? 0}
+          total={data?.total}
+          alwaysShow
+          disabled={query.isFetching || !data}
+          onPageChange={(value) => {
+            const next = new URLSearchParams(search);
+            if (value) next.set('page', String(value + 1));
+            else next.delete('page');
+            setSearch(next);
+          }}
+        />
       </section>
     </>
   );

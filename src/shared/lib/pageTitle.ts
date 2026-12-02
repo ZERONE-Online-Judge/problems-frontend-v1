@@ -11,10 +11,6 @@ export const problemsPages = {
   group: { path: '/problems/groups/:groupId', title: '그룹' },
   account: { path: '/problems/account', title: '내 계정' },
   submissions: { path: '/problems/submissions', title: '내 제출' },
-  submission: {
-    path: '/problems/submissions/:submissionId',
-    title: '제출 상세',
-  },
   community: { path: '/problems/community', title: '커뮤니티' },
   communityCompose: { path: '/problems/community/new', title: '글쓰기' },
   communityThread: { path: '/problems/community/:postId', title: '커뮤니티' },

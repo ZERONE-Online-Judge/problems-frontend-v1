@@ -756,11 +756,10 @@ function PracticeSubmit({
     if (mutation.isPending) return;
     mutation.mutate(undefined, {
       onSuccess: (submission) => {
-        client.setQueryData(
-          ['practice', 'submission', identity, submission.id],
-          submission,
+        navigate(
+          '/problems/submissions?problem_id=' +
+            encodeURIComponent(submission.problem_id),
         );
-        navigate('/problems/submissions/' + encodeURIComponent(submission.id));
         window.scrollTo(0, 0);
       },
     });
