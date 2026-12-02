@@ -7,6 +7,7 @@ import {
 import { ApiClientError, toApiError } from '@/shared/api/errors';
 import type { ProblemExample } from '@/domains/problemManagement/types';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
+import { checkSubmissionSource } from './sourceLimits';
 
 const baseUrl = (
   import.meta.env.VITE_PROBLEMS_API_BASE_URL || '/problems-api'
@@ -281,6 +282,8 @@ export function submitPracticeSolution(
   language: JudgeLanguage,
   sourceCode: string,
 ) {
+  const error = checkSubmissionSource(sourceCode);
+  if (error) return Promise.reject(new Error(error));
   return request<PracticeSubmission>(problemPath(id) + '/submissions', {
     token,
     method: 'POST',

@@ -1,5 +1,17 @@
 import Select from '@/shared/ui/Select';
-import { type ReactNode, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  checkSubmissionSource,
+  readSubmissionFile,
+  sourceBytes,
+} from '@/domains/practice/sourceLimits';
 import CodeEditor from '@/shared/ui/CodeEditor';
 import PageNotice from '@/shared/ui/PageNotice';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
@@ -84,6 +96,14 @@ export default function ProblemSubmitPanel({
     check: SubmissionCheck;
   } | null>(null);
   const submitLock = useRef(false);
+  const [fileError, setFileError] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const fileRequest = useRef(0);
+  const sourceSize = useMemo(() => sourceBytes(sourceCode), [sourceCode]);
+  const sourceError = useMemo(
+    () => checkSubmissionSource(sourceCode),
+    [sourceCode],
+  );
   const context = JSON.stringify([
     submissionContextKey ?? '',
     problemCode ?? '',
@@ -91,13 +111,27 @@ export default function ProblemSubmitPanel({
     title,
     submitLabel,
   ]);
+  const currentInput = useRef({ sourceCode, context, isSubmitting });
+  useLayoutEffect(() => {
+    currentInput.current = { sourceCode, context, isSubmitting };
+  }, [sourceCode, context, isSubmitting]);
+  useEffect(
+    () => () => {
+      fileRequest.current += 1;
+    },
+    [],
+  );
   const allowed = allowedLanguages
     ? [...new Set(allowedLanguages)].sort().join(',')
     : '*';
   const languageAllowed =
     !allowedLanguages || allowedLanguages.includes(language);
   const submitDisabled =
-    isSubmitting || !sourceCode.trim() || !canSubmit || !languageAllowed;
+    isSubmitting ||
+    !sourceCode.trim() ||
+    !canSubmit ||
+    !languageAllowed ||
+    Boolean(sourceError);
   const confirmationCurrent = Boolean(
     confirmation &&
     confirmation.language === language &&
@@ -237,10 +271,66 @@ export default function ProblemSubmitPanel({
           disabled={isSubmitting}
           height={resizedEditorHeight ?? editorHeight}
           language={language}
-          onChange={onSourceCodeChange}
+          onChange={(value) => {
+            fileRequest.current += 1;
+            setFileError('');
+            onSourceCodeChange(value);
+          }}
           value={sourceCode}
         />
       </div>
+      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-slate-500">
+        <span>UTF-8 {sourceSize.toLocaleString()} / 1,048,576 bytes</span>
+        <button
+          className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-800 disabled:text-slate-400"
+          disabled={isSubmitting}
+          type="button"
+          onClick={() => fileInput.current?.click()}
+        >
+          소스 파일 열기
+        </button>
+        <input
+          ref={fileInput}
+          className="hidden"
+          type="file"
+          accept=".cpp,.cc,.c,.py,.java,.kt,.txt,text/plain"
+          disabled={isSubmitting}
+          onChange={async (event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (!file) return;
+            const request = ++fileRequest.current;
+            const originalSource = sourceCode;
+            const originalContext = context;
+            try {
+              const value = await readSubmissionFile(file);
+              if (
+                request !== fileRequest.current ||
+                currentInput.current.sourceCode !== originalSource ||
+                currentInput.current.context !== originalContext ||
+                currentInput.current.isSubmitting
+              )
+                return;
+              // A file selection is an explicit replacement. Do not retain
+              // failed reads, or allow older reads to overwrite newer files.
+              setFileError('');
+              onSourceCodeChange(value);
+            } catch (error) {
+              if (request !== fileRequest.current) return;
+              setFileError(
+                error instanceof Error
+                  ? error.message
+                  : '파일을 읽지 못했습니다.',
+              );
+            }
+          }}
+        />
+      </div>
+      {(sourceError || fileError) && (
+        <p role="alert" className="mt-2 text-xs text-red-600">
+          {sourceError || fileError}
+        </p>
+      )}
 
       <button
         className="mt-4 flex h-11 w-full items-center justify-center rounded bg-[#6d5dfc] px-5 text-sm font-black text-white transition hover:bg-[#5b4be6] disabled:bg-slate-300"

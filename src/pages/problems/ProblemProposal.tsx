@@ -103,6 +103,10 @@ export default function ProblemProposal({
           ))}
         </ol>
       </section>
+      <p className="practice-count">
+        에디터와 동일하게 ZOJ ZIP은 2 GiB, 개별 파일은 128 MiB까지 지원합니다.
+        큰 테스트 자료는 채점할 때 여러 묶음으로 나누고 전체 결과를 합칩니다.
+      </p>
       <section
         className="practice-card"
         aria-labelledby="practice-proposal-history-title"
