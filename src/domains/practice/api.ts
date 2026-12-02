@@ -248,7 +248,7 @@ export { request as requestProblems };
 export const problemPath = (id: string) =>
   '/problems/' + encodeURIComponent(id);
 
-export type ProblemSort = 'latest' | 'popular' | 'most_missed';
+export type ProblemSort = 'number' | 'latest' | 'popular' | 'most_missed';
 
 export function listProblems(
   signal: AbortSignal,

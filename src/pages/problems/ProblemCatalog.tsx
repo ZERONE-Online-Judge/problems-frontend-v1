@@ -23,6 +23,7 @@ import './ProblemCatalog.css';
 const pageSize = 20;
 const formatNumber = new Intl.NumberFormat('ko-KR');
 const sortOptions: { value: ProblemSort; label: string }[] = [
+  { value: 'number', label: '번호 오름차순' },
   { value: 'latest', label: '최신 공개순' },
   { value: 'popular', label: '최근 30일 풀이 시도순' },
   { value: 'most_missed', label: '최근 30일 오답 많은 순' },
@@ -83,7 +84,7 @@ export default function ProblemCatalog() {
       : 0;
   const sort =
     sortOptions.find(({ value }) => value === search.get('sort'))?.value ??
-    'latest';
+    'number';
   const query = useQuery({
     queryKey: ['practice', 'catalog', keyword, page, sort],
     queryFn: ({ signal }) =>
@@ -127,7 +128,7 @@ export default function ProblemCatalog() {
               onChange={(event) => {
                 const value = event.currentTarget.value;
                 const next = new URLSearchParams(search);
-                if (value === 'latest') next.delete('sort');
+                if (value === 'number') next.delete('sort');
                 else next.set('sort', value);
                 next.delete('page');
                 setSearch(next);
