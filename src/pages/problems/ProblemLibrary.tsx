@@ -1,17 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
-import ProblemSubmitPanel from '@/components/problem/ProblemSubmitPanel';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
-  getPracticeProblem,
   getPracticeSubmission,
   listPracticeSubmissions,
-  listProblems,
   problemPath,
-  submitPracticeSolution,
-  type PracticeProblem,
 } from '@/domains/practice/api';
 import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
 import {
@@ -19,291 +14,17 @@ import {
   submissionStatusLabel,
   submissionStatusTone,
 } from '@/domains/submissionScoreboard/status';
-import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
-import { formatUserApiError } from '@/shared/api/errors';
+import { PracticeSubmissionTabs } from './PublicSubmissions';
 import {
-  ProblemDocument,
-  ProblemLimits,
   ProblemsDate,
   ProblemsError,
   ProblemsGate,
   ProblemsLoading,
   ProblemsPager,
-  ProblemsSearch,
   type ProblemsAccess,
 } from './parts';
 
 const pageSize = 20;
-const languages: JudgeLanguage[] = [
-  'cpp17',
-  'python311',
-  'java8',
-  'c99',
-  'pypy3',
-  'kotlin',
-];
-
-export function ProblemLibrary() {
-  const [keyword, setKeyword] = useState('');
-  const [page, setPage] = useState(0);
-  const query = useQuery({
-    queryKey: ['practice', 'catalog', keyword, page],
-    queryFn: ({ signal }) =>
-      listProblems(signal, page * pageSize, pageSize, keyword),
-    placeholderData: undefined,
-  });
-  const items = query.data?.items ?? [];
-  const total = query.data?.total;
-
-  return (
-    <>
-      <header className="practice-page-heading practice-page-heading--actions">
-        <h1>문제</h1>
-        <Link
-          className="practice-button practice-button--compact"
-          to="/problems/publish"
-        >
-          <InterfaceIcon name="arrowUp" size={14} /> 문제 올리기
-        </Link>
-      </header>
-      <section className="practice-card">
-        <header className="practice-section-heading">
-          <div className="practice-heading-group">
-            <h2>문제 목록</h2>
-            {total !== undefined && (
-              <span className="practice-count">
-                {total.toLocaleString('ko-KR')}문제
-              </span>
-            )}
-          </div>
-          <ProblemsSearch
-            label="제목 또는 문제 번호"
-            onSearch={(value) => {
-              setKeyword(value);
-              setPage(0);
-            }}
-          />
-        </header>
-        {query.isPending ? (
-          <ProblemsLoading>문제를 불러오고 있습니다.</ProblemsLoading>
-        ) : query.isError ? (
-          <ProblemsError
-            error={query.error}
-            message="문제 목록을 불러오지 못했습니다"
-            onRetry={() => void query.refetch()}
-          />
-        ) : items.length === 0 ? (
-          <div className="practice-state">
-            <p>
-              {keyword
-                ? '검색 조건에 맞는 문제가 없습니다.'
-                : '아직 공개된 문제가 없습니다.'}
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className="practice-table-scroll">
-              <table className="practice-table practice-table--catalog">
-                <thead>
-                  <tr>
-                    <th scope="col">번호</th>
-                    <th scope="col">제목</th>
-                    <th scope="col">시간 제한</th>
-                    <th scope="col">메모리 제한</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((problem) => (
-                    <tr key={problem.id}>
-                      <td>
-                        <span className="practice-problem-number">
-                          {problem.id}
-                        </span>
-                      </td>
-                      <td>
-                        <Link to={problemPath(problem.id)}>
-                          {problem.title}
-                        </Link>
-                      </td>
-                      <td>
-                        {(problem.time_limit_ms / 1000).toLocaleString('ko-KR')}
-                        초
-                      </td>
-                      <td>
-                        {problem.memory_limit_mb.toLocaleString('ko-KR')} MB
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <ProblemsPager
-              page={page}
-              pageSize={pageSize}
-              count={items.length}
-              total={total}
-              onPageChange={setPage}
-            />
-          </>
-        )}
-      </section>
-    </>
-  );
-}
-
-export function ProblemView({ access }: { access: ProblemsAccess }) {
-  const { problemId = '' } = useParams();
-  const [search, setSearch] = useSearchParams();
-  const view = search.get('view') === 'submit' ? 'submit' : 'statement';
-  const query = useQuery({
-    queryKey: ['practice', 'problem', problemId],
-    queryFn: ({ signal }) => getPracticeProblem(problemId, signal),
-    placeholderData: undefined,
-  });
-  if (query.isPending)
-    return <ProblemsLoading>문제를 불러오고 있습니다.</ProblemsLoading>;
-  if (query.isError)
-    return (
-      <ProblemsError
-        error={query.error}
-        message="문제를 불러오지 못했습니다"
-        onRetry={() => void query.refetch()}
-      />
-    );
-  const problem = query.data;
-
-  return (
-    <>
-      <header className="practice-page-heading">
-        <Link to="/problems" className="practice-back">
-          <InterfaceIcon name="arrowLeft" size={15} /> 문제 목록
-        </Link>
-        <h1>
-          <span className="practice-problem-number">{problem.id}</span>{' '}
-          {problem.title}
-        </h1>
-        {problem.author_name && (
-          <p className="practice-post-meta">출제 @{problem.author_name}</p>
-        )}
-        <ProblemLimits problem={problem} />
-      </header>
-      <section className="practice-card">
-        <nav className="practice-inner-nav" aria-label="문제 메뉴">
-          <button
-            type="button"
-            aria-current={view === 'statement' ? 'page' : undefined}
-            onClick={() => setSearch({})}
-          >
-            문제
-          </button>
-          <button
-            type="button"
-            aria-current={view === 'submit' ? 'page' : undefined}
-            onClick={() => setSearch({ view: 'submit' })}
-          >
-            코드 제출
-          </button>
-          <Link
-            to={
-              '/problems/submissions?problem_id=' +
-              encodeURIComponent(problem.id)
-            }
-          >
-            내 제출
-          </Link>
-          <Link
-            to={
-              '/problems/community/new?problem_id=' +
-              encodeURIComponent(problem.id)
-            }
-          >
-            질문하기
-          </Link>
-          <Link
-            to={
-              '/problems/workbooks/new?problem_id=' +
-              encodeURIComponent(problem.id)
-            }
-          >
-            이 문제로 문제집 만들기
-          </Link>
-        </nav>
-        {view === 'statement' ? (
-          <ProblemDocument problem={problem} />
-        ) : (
-          <ProblemsGate access={access} action="코드 제출">
-            {(token) => (
-              <PracticeSubmit
-                key={problem.id + ':' + tokenQueryIdentity(token)}
-                problem={problem}
-                token={token}
-              />
-            )}
-          </ProblemsGate>
-        )}
-      </section>
-    </>
-  );
-}
-
-function PracticeSubmit({
-  problem,
-  token,
-}: {
-  problem: PracticeProblem;
-  token: string;
-}) {
-  const allowed = languages.filter(
-    (language) => !problem.languages || problem.languages.includes(language),
-  );
-  const [language, setLanguage] = useState<JudgeLanguage>(
-    allowed[0] ?? 'cpp17',
-  );
-  const [code, setCode] = useState('');
-  const client = useQueryClient();
-  const identity = tokenQueryIdentity(token);
-  const mutation = useMutation({
-    mutationFn: () => submitPracticeSolution(token, problem.id, language, code),
-    onSuccess: () => {
-      void client.invalidateQueries({
-        queryKey: ['practice', 'submissions', identity],
-      });
-    },
-  });
-  return (
-    <ProblemSubmitPanel
-      allowedLanguages={allowed}
-      problemTitle={problem.title}
-      layout="standalone"
-      language={language}
-      sourceCode={code}
-      isSubmitting={mutation.isPending}
-      messageStatus={
-        mutation.isError ? 'error' : mutation.isSuccess ? 'ready' : 'idle'
-      }
-      message={
-        mutation.isError
-          ? formatUserApiError(mutation.error, '코드를 제출하지 못했습니다')
-          : mutation.isSuccess
-            ? '코드를 제출했습니다.'
-            : ''
-      }
-      onLanguageChange={setLanguage}
-      onSourceCodeChange={setCode}
-      onSubmit={() => mutation.mutate()}
-      footer={
-        mutation.data && (
-          <Link
-            className="practice-button"
-            to={'/problems/submissions/' + encodeURIComponent(mutation.data.id)}
-          >
-            채점 결과 보기 <InterfaceIcon name="arrowRight" size={16} />
-          </Link>
-        )
-      }
-    />
-  );
-}
 
 export function MyPracticeSubmissions({ access }: { access: ProblemsAccess }) {
   const [search] = useSearchParams();
@@ -319,18 +40,31 @@ export function MyPracticeSubmissions({ access }: { access: ProblemsAccess }) {
         <h1>내 제출</h1>
         <p>제출한 코드의 채점 결과를 확인합니다.</p>
       </header>
-      <section className="practice-card">
-        <ProblemsGate access={access} action="제출 내역 확인">
-          {(token) => (
-            <SubmissionHistory
-              key={tokenQueryIdentity(token) + ':' + (problemId ?? '')}
-              token={token}
-              problemId={problemId}
-            />
-          )}
-        </ProblemsGate>
-      </section>
+      <PracticeSubmissionTabs mine />
+      <ProblemSubmissionHistory access={access} problemId={problemId} />
     </>
+  );
+}
+
+export function ProblemSubmissionHistory({
+  access,
+  problemId,
+}: {
+  access: ProblemsAccess;
+  problemId?: string;
+}) {
+  return (
+    <section className="practice-card" aria-label="내 제출 내역">
+      <ProblemsGate access={access} action="제출 내역 확인">
+        {(token) => (
+          <SubmissionHistory
+            key={tokenQueryIdentity(token) + ':' + (problemId ?? '')}
+            token={token}
+            problemId={problemId}
+          />
+        )}
+      </ProblemsGate>
+    </section>
   );
 }
 

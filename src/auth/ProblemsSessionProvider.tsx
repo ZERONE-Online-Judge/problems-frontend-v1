@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useEffect } from 'react';
+import { createElement, type ReactNode, useEffect } from 'react';
 import {
   currentProblemsSession,
   restoreProblemsSession,
   subscribeProblemsSession,
   subscribeProblemsSignOut,
+  zojSsoAccountUrl,
 } from './session';
 
 export function ProblemsSessionProvider({ children }: { children: ReactNode }) {
@@ -19,16 +20,32 @@ export function ProblemsSessionProvider({ children }: { children: ReactNode }) {
     const restoreWhenVisible = () => {
       if (!document.hidden) void restoreProblemsSession();
     };
+    const refreshAccount = () => {
+      void restoreProblemsSession(true).then(() =>
+        client.invalidateQueries({ queryKey: ['practice', 'account'] }),
+      );
+    };
     const unsubscribeSignOut = subscribeProblemsSignOut();
     void restoreProblemsSession();
     window.addEventListener('focus', restoreWhenVisible);
+    window.addEventListener('zoj:handle-enrolled', refreshAccount);
     document.addEventListener('visibilitychange', restoreWhenVisible);
     return () => {
       unsubscribeSignOut?.();
       unsubscribe();
       window.removeEventListener('focus', restoreWhenVisible);
+      window.removeEventListener('zoj:handle-enrolled', refreshAccount);
       document.removeEventListener('visibilitychange', restoreWhenVisible);
     };
   }, [client]);
-  return children;
+  const accountUrl = zojSsoAccountUrl('/');
+  return (
+    <>
+      {accountUrl && createElement('zoj-handle-enrollment', {
+        client: 'problems',
+        'sso-origin': new URL(accountUrl).origin,
+      })}
+      {children}
+    </>
+  );
 }

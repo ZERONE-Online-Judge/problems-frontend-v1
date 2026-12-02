@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { createElement } from 'react';
 import { Link } from 'react-router-dom';
 import InterfaceIcon, {
   type InterfaceIconName,
 } from '@/components/common/InterfaceIcon';
 import { requestProblems } from '@/domains/practice/api';
-import { accountIdentityLabel } from '@/auth/session';
+import ProblemsDiscovery from './ProblemsDiscovery';
+import './ProblemsHome.css';
 
 type ProblemsOverview = {
   problem_count: number;
@@ -16,18 +18,21 @@ const overviewLinks: {
   icon: InterfaceIconName;
   description: string;
   path: string;
+  metric?: keyof ProblemsOverview;
 }[] = [
   {
-    name: '문제 풀이',
+    name: '공개 문제',
     icon: 'code',
-    description: '문제를 검색하고 코드를 제출해 채점 결과를 확인하세요.',
+    description: '알고리즘 문제를 찾아 풀고 채점 결과를 확인하세요.',
     path: '/problems',
+    metric: 'problem_count',
   },
   {
-    name: '나만의 문제집',
+    name: '공개 문제셋',
     icon: 'list',
-    description: '풀고 싶은 문제를 골라 순서를 정하고 필요하면 공유하세요.',
+    description: '주제별 문제를 모아 보고 나만의 문제셋을 만드세요.',
     path: '/problems/workbooks',
+    metric: 'workbook_count',
   },
   {
     name: '커뮤니티',
@@ -37,172 +42,134 @@ const overviewLinks: {
   },
 ];
 
+const exampleProblems = [
+  { title: '두 신호의 합', topic: '입출력', solved: true },
+  { title: '괄호 점검표', topic: '스택', solved: false },
+  { title: '도서관의 구간 합', topic: '누적 합', solved: false },
+];
+
+function ProblemsHomeHero() {
+  return (
+    <section
+      className="problems-home-hero"
+      aria-labelledby="problems-home-title"
+    >
+      <div className="problems-home-aurora" aria-hidden="true" />
+      <div className="problems-home-container">
+        <div className="problems-home-heading">
+          <h1 id="problems-home-title">ZOJ 문제집</h1>
+          <p>
+            알고리즘 문제를 풀고 채점 결과를 확인하세요. 풀고 싶은 문제는 나만의
+            문제셋에 모을 수 있습니다.
+          </p>
+        </div>
+        <div className="problems-home-actions">
+          <Link className="problems-home-action is-primary" to="/problems">
+            문제집 열기 <InterfaceIcon name="arrowRight" size={17} />
+          </Link>
+          <Link className="problems-home-action" to="/problems/workbooks">
+            문제셋 보기 <InterfaceIcon name="arrowRight" size={17} />
+          </Link>
+        </div>
+        <div
+          className="problems-home-preview"
+          role="img"
+          aria-label="문제 목록에서 첫 번째 문제를 풀고 맞았습니다 판정을 받은 예시"
+        >
+          <div className="problems-home-sheet" aria-hidden="true">
+            <div className="problems-home-sheet-header">
+              <span className="problems-home-preview-mark">
+                <InterfaceIcon name="list" size={16} />
+              </span>
+              <span>문제 목록</span>
+              <span className="problems-home-preview-label">예시</span>
+            </div>
+            <div className="problems-home-preview-row problems-home-preview-columns">
+              <span>상태</span>
+              <span>제목</span>
+              <span>알고리즘</span>
+            </div>
+            {exampleProblems.map(({ title, topic, solved }) => (
+              <div className="problems-home-preview-row" key={title}>
+                <span className="problems-home-verdict" data-solved={solved}>
+                  {solved ? <InterfaceIcon name="check" size={14} /> : '–'}
+                </span>
+                <strong>{title}</strong>
+                <span>{topic}</span>
+              </div>
+            ))}
+          </div>
+          <div className="problems-home-result" aria-hidden="true">
+            <span className="problems-home-result-icon">
+              <InterfaceIcon name="check" size={20} />
+            </span>
+            <span>
+              <small>제출 결과</small>
+              <strong>맞았습니다</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function ProblemsHome() {
   const overview = useQuery({
     queryKey: ['practice', 'overview'],
     queryFn: ({ signal }) =>
       requestProblems<ProblemsOverview>('/overview', { signal }),
   });
-  const metrics = [
-    {
-      label: '공개 문제',
-      icon: 'code' as const,
-      value: overview.data?.problem_count,
-      unit: '개',
-      path: '/problems',
-    },
-    {
-      label: '공개 문제집',
-      icon: 'list' as const,
-      value: overview.data?.workbook_count,
-      unit: '개',
-      path: '/problems/workbooks',
-    },
-  ];
-
   return (
-    <>
-      <header className="practice-page-heading practice-home-heading">
-        <h1>ZOJ Problems</h1>
-        <p>알고리즘 문제를 풀고 나만의 문제집을 만드는 ZOJ 연습 공간입니다.</p>
-      </header>
-      <section aria-label="공개 현황">
-        <div className="practice-metrics" aria-busy={overview.isPending}>
-          {metrics.map(({ label, icon, value, unit, path }) => (
-            <Link
-              key={label}
-              className="practice-card practice-metric"
-              to={path}
-            >
-              <span className="practice-metric-icon">
-                <InterfaceIcon name={icon} size={18} />
-              </span>
-              <span className="practice-metric-value">
-                <span>{label}</span>
-                <strong>
-                  {value?.toLocaleString('ko-KR') ?? '—'}
-                  {value !== undefined && <small>{unit}</small>}
-                </strong>
-              </span>
-              <span className="practice-item-arrow" aria-hidden="true">
-                <InterfaceIcon name="arrowRight" size={16} />
-              </span>
-            </Link>
-          ))}
-        </div>
+    <div className="problems-home">
+      <ProblemsHomeHero />
+      <section
+        className="problems-home-container problems-home-overview"
+        aria-labelledby="problems-home-overview-title"
+      >
+        <h2 id="problems-home-overview-title">문제집 둘러보기</h2>
+        <ul className="problems-home-links">
+          {overviewLinks.map(({ name, icon, description, path, metric }) => {
+            const count = metric ? overview.data?.[metric] : undefined;
+            return (
+              <li key={path}>
+                <Link to={path}>
+                  <span className="problems-home-link-top">
+                    <span className="problems-home-link-icon">
+                      <InterfaceIcon name={icon} size={17} />
+                    </span>
+                    <InterfaceIcon name="arrowRight" size={16} />
+                  </span>
+                  <h3>
+                    {name}
+                    {count !== undefined && (
+                      <span className="problems-home-count">
+                        {' '}
+                        {count.toLocaleString('ko-KR')}개
+                      </span>
+                    )}
+                  </h3>
+                  <p>{description}</p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
         {overview.isError && (
-          <p className="practice-metrics-note" role="status">
+          <p className="problems-home-status" role="status">
             공개 현황을 불러오지 못했습니다.
-            <button type="button" onClick={() => void overview.refetch()}>
+            <button
+              type="button"
+              disabled={overview.isFetching}
+              onClick={() => void overview.refetch()}
+            >
               다시 시도
             </button>
           </p>
         )}
       </section>
-      <section className="practice-card">
-        <header className="practice-section-heading">
-          <h2>서비스 개요</h2>
-        </header>
-        <ul className="practice-service-links">
-          {overviewLinks.map(({ name, icon, description, path }) => (
-            <li key={path}>
-              <Link to={path}>
-                <span className="practice-service-link-title">
-                  <InterfaceIcon name={icon} size={17} />
-                  {name}
-                  <InterfaceIcon
-                    name="arrowRight"
-                    className="practice-item-arrow"
-                    size={15}
-                  />
-                </span>
-                <span className="practice-service-link-copy">
-                  {description}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
-  );
-}
-
-const publishSteps = [
-  {
-    title: '문제 작성 후 커밋',
-    description:
-      '에디터에서 지문, 예제, 테스트 데이터와 정답 코드를 준비한 뒤 작업 사본을 커밋하세요.',
-  },
-  {
-    title: '검증된 ZOJ 패키지 준비',
-    description:
-      '패키지 형식에서 ZOJ 문제 ZIP을 선택하고 ‘새 패키지 생성 전 풀이·구성요소 검증 실행’을 켜세요. 현재 커밋의 검증이 완료된 패키지를 사용합니다.',
-  },
-  {
-    title: '공개 검토 요청',
-    description: `패키지 실행 결과의 ‘ZOJ Problems에 공개’에서 ‘공개 검토 요청’을 누르세요. ${accountIdentityLabel}가 필요합니다.`,
-  },
-  {
-    title: '검토 결과 확인',
-    description:
-      '같은 화면의 ‘내 공개 요청’에서 상태와 검토 의견을 확인하세요. 승인된 문제는 공개 문제 목록에 나타납니다.',
-  },
-];
-
-export function ProblemsPublishGuide() {
-  const editorUrl =
-    import.meta.env.VITE_ZOJ_EDITOR_URL || 'https://editor.zoj.kr';
-
-  return (
-    <>
-      <header className="practice-page-heading">
-        <Link className="practice-back" to="/problems">
-          <InterfaceIcon name="arrowLeft" size={15} /> 문제 목록
-        </Link>
-        <h1>문제 올리기</h1>
-        <p>ZOJ Editor에서 문제를 준비하고 공개 검토를 요청하세요.</p>
-      </header>
-      <section
-        className="practice-card"
-        aria-labelledby="problem-publish-steps"
-      >
-        <header className="practice-section-heading">
-          <h2 id="problem-publish-steps">공개 절차</h2>
-        </header>
-        <ol className="practice-guide-steps">
-          {publishSteps.map(({ title, description }, index) => (
-            <li key={title}>
-              <span className="practice-guide-step-index" aria-hidden="true">
-                {index + 1}
-              </span>
-              <div>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="practice-guide-actions">
-          <a
-            className="practice-button practice-button--primary"
-            href={editorUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ZOJ Editor 열기 <InterfaceIcon name="arrowUpRight" size={15} />
-          </a>
-          <Link
-            className="practice-button"
-            to={
-              '/problems/account?next=' +
-              encodeURIComponent('/problems/publish')
-            }
-          >
-            내 {accountIdentityLabel}
-          </Link>
-        </div>
-      </section>
-    </>
+      <ProblemsDiscovery />
+      {createElement('zoj-public-notices')}
+    </div>
   );
 }

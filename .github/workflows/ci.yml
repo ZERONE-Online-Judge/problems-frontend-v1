@@ -1,0 +1,25 @@
+name: Problems Frontend CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: Verify private static assets and proxy isolation
+        run: |
+          chmod 600 public/favicon.png public/fonts/PretendardVariable.woff2
+          docker build --build-arg "PROBLEMS_FRONTEND_REVISION=$GITHUB_SHA" -t zoj-problems-web:ci .
+          bash deploy/test-container.sh zoj-problems-web:ci "$GITHUB_SHA"

@@ -1,6 +1,7 @@
 import { requestProblems, type ProblemSummary } from './api';
 
 export const workbooksPath = '/problems/workbooks';
+export const workbookQueryKey = ['practice', 'workbooks'] as const;
 
 export const workbookPath = (id: string) =>
   workbooksPath + '/' + encodeURIComponent(id);
@@ -12,7 +13,8 @@ export const workbookLimits = {
 } as const;
 
 export type WorkbookVisibility = 'public' | 'private';
-export type WorkbookScope = 'public' | 'mine';
+export type WorkbookScope = 'public' | 'mine' | 'favorites';
+export type WorkbookSort = 'recent' | 'popular';
 
 export const workbookVisibilityLabels: Record<WorkbookVisibility, string> = {
   public: '공개',
@@ -29,15 +31,29 @@ export type Workbook = {
   updated_at: string;
   problem_count: number;
   can_edit: boolean;
+  group_id?: string | null;
+  is_public?: boolean;
+  favorite_count?: number;
+  is_favorite?: boolean;
 };
 
-export type WorkbookDetail = Workbook & { problems: ProblemSummary[] };
+export type WorkbookDetail = Workbook & {
+  problems: ProblemSummary[];
+  has_reported?: boolean;
+  my_progress?: {
+    solved_count: number;
+    attempted_count: number;
+    problem_ids_solved: string[];
+    problem_ids_attempted: string[];
+  } | null;
+};
 
 export type WorkbookInput = {
   title: string;
   description: string;
   visibility: WorkbookVisibility;
   problem_ids: string[];
+  group_id?: string;
 };
 
 const resourcePath = (id: string) => '/workbooks/' + encodeURIComponent(id);
@@ -46,6 +62,7 @@ export function listWorkbooks(
   signal: AbortSignal,
   options: {
     scope: WorkbookScope;
+    sort?: WorkbookSort;
     keyword: string;
     offset: number;
     limit: number;
@@ -58,6 +75,7 @@ export function listWorkbooks(
     limit: String(options.limit),
   });
   if (options.keyword) params.set('q', options.keyword);
+  if (options.sort) params.set('sort', options.sort);
   return requestProblems<{ items: Workbook[]; total: number }>(
     '/workbooks?' + params,
     { signal, token: options.token },
@@ -78,4 +96,30 @@ export function saveWorkbook(token: string, input: WorkbookInput, id?: string) {
 
 export function deleteWorkbook(token: string, id: string) {
   return requestProblems<void>(resourcePath(id), { token, method: 'DELETE' });
+}
+
+export function isPublicWorkbook(workbook: Workbook) {
+  return (
+    workbook.is_public ??
+    (workbook.visibility === 'public' && !workbook.group_id)
+  );
+}
+
+export function setWorkbookFavorite(
+  token: string,
+  id: string,
+  favorite: boolean,
+) {
+  return requestProblems<{ is_favorite: boolean; favorite_count: number }>(
+    resourcePath(id) + '/favorite',
+    { method: favorite ? 'PUT' : 'DELETE', token },
+  );
+}
+
+export function reportWorkbook(token: string, id: string, reason: string) {
+  return requestProblems<{ reported: true }>(resourcePath(id) + '/reports', {
+    method: 'POST',
+    token,
+    body: { reason },
+  });
 }

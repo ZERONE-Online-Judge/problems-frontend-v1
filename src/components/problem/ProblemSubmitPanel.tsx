@@ -43,6 +43,7 @@ type ProblemSubmitPanelProps = {
 const languageOptions: { label: string; value: JudgeLanguage }[] = [
   { label: 'C++17', value: 'cpp17' },
   { label: 'Python 3.11', value: 'python311' },
+  { label: 'Python 3.13 (이전 환경)', value: 'python313' },
   { label: 'Java 8', value: 'java8' },
   { label: 'C99', value: 'c99' },
   { label: 'PyPy 3.11 (8.0.1)', value: 'pypy3' },

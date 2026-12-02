@@ -7,6 +7,7 @@ import {
   problemPath,
   type ProblemSummary,
 } from '@/domains/practice/api';
+import { groupPath, type GroupSummary } from '@/domains/practice/groups';
 import {
   saveWorkbook,
   workbookLimits,
@@ -30,10 +31,12 @@ export default function WorkbookForm({
   token,
   workbook,
   initialProblem,
+  group,
 }: {
   token: string;
   workbook?: WorkbookDetail;
   initialProblem?: ProblemSummary;
+  group?: GroupSummary;
 }) {
   const formId = useId();
   const [title, setTitle] = useState(workbook?.title ?? '');
@@ -41,6 +44,7 @@ export default function WorkbookForm({
   const [visibility, setVisibility] = useState<WorkbookVisibility>(
     workbook?.visibility ?? 'private',
   );
+  const privateGroup = group?.visibility === 'private';
   const [selected, setSelected] = useState(
     workbook?.problems ?? (initialProblem ? [initialProblem] : []),
   );
@@ -55,8 +59,9 @@ export default function WorkbookForm({
         {
           title: title.trim(),
           description: description.trim(),
-          visibility,
+          visibility: privateGroup ? 'private' : visibility,
           problem_ids: selected.map((problem) => problem.id),
+          ...(group && !workbook ? { group_id: group.id } : {}),
         },
         workbook?.id,
       ),
@@ -67,6 +72,11 @@ export default function WorkbookForm({
       void queryClient.invalidateQueries({
         queryKey: ['practice', 'overview'],
       });
+      if (group) {
+        void queryClient.invalidateQueries({
+          queryKey: ['practice', 'groups'],
+        });
+      }
       navigate(workbookPath(result.id), { replace: true });
     },
   });
@@ -101,7 +111,7 @@ export default function WorkbookForm({
     <div className="workbook-editor">
       <section className="practice-card">
         <header className="practice-section-heading">
-          <h2>문제집 정보</h2>
+          <h2>문제셋 정보</h2>
         </header>
         <form
           id={formId}
@@ -126,16 +136,18 @@ export default function WorkbookForm({
             <label className="practice-field">
               공개 범위
               <select
-                value={visibility}
+                value={privateGroup ? 'private' : visibility}
                 onChange={(event) =>
                   setVisibility(
                     event.target.value === 'public' ? 'public' : 'private',
                   )
                 }
-                disabled={save.isPending}
+                disabled={save.isPending || privateGroup}
               >
-                <option value="private">나만 보기</option>
-                <option value="public">전체 공개</option>
+                <option value="private">
+                  {group ? '그룹 멤버만' : '나만 보기'}
+                </option>
+                {!privateGroup && <option value="public">전체 공개</option>}
               </select>
             </label>
           </div>
@@ -224,7 +236,7 @@ export default function WorkbookForm({
           )}
           {selected.length >= workbookLimits.problems && (
             <p className="workbook-limit practice-muted">
-              문제집에 최대 {workbookLimits.problems}개까지 담을 수 있습니다.
+              문제셋에 최대 {workbookLimits.problems}개까지 담을 수 있습니다.
             </p>
           )}
         </section>
@@ -236,13 +248,19 @@ export default function WorkbookForm({
         ) : (
           <ProblemsError
             error={save.error}
-            message="문제집을 저장하지 못했습니다"
+            message="문제셋을 저장하지 못했습니다"
           />
         ))}
       <div className="practice-toolbar">
         <Link
           className="practice-button"
-          to={workbook ? workbookPath(workbook.id) : workbooksPath}
+          to={
+            workbook
+              ? workbookPath(workbook.id)
+              : group
+                ? groupPath(group.id)
+                : workbooksPath
+          }
         >
           취소
         </Link>

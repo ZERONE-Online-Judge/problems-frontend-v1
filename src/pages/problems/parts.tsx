@@ -2,13 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { problemsLoginUrl } from '@/auth/session';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
-import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
-import StatementLanguageSelect from '@/components/problem/StatementLanguageSelect';
-import type { PracticeProblem, ProblemsAccount } from '@/domains/practice/api';
+import type { ProblemsAccount } from '@/domains/practice/api';
 import { accountIdentityLabel } from '@/auth/session';
-import { useStatementLanguage } from '@/domains/problemManagement/useStatementLanguage';
 import { formatUserApiError, isApiClientError } from '@/shared/api/errors';
-import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 import PageNotice from '@/shared/ui/PageNotice';
 
 export type ProblemsAccess = {
@@ -73,7 +69,7 @@ export function ProblemsGate({
     return (
       <ProblemsError
         error={access.error}
-        message="Problems 계정을 불러오지 못했습니다"
+        message="계정 정보를 불러오지 못했습니다"
         onRetry={access.retry}
       />
     );
@@ -114,79 +110,6 @@ export function ProblemsGate({
     );
   }
   return children(access.token);
-}
-
-export function ProblemLimits({ problem }: { problem: PracticeProblem }) {
-  return (
-    <dl className="practice-limits">
-      <div>
-        <dt>
-          <InterfaceIcon name="clock" size={16} /> 시간 제한
-        </dt>
-        <dd>{(problem.time_limit_ms / 1000).toLocaleString('ko-KR')}초</dd>
-      </div>
-      <div>
-        <dt>
-          <InterfaceIcon name="memory" size={16} /> 메모리 제한
-        </dt>
-        <dd>{problem.memory_limit_mb.toLocaleString('ko-KR')} MB</dd>
-      </div>
-    </dl>
-  );
-}
-
-export function ProblemDocument({ problem }: { problem: PracticeProblem }) {
-  const baseLanguage = problem.default_language || 'ko';
-  const versions = problem.statement_translations ?? {};
-  const languages = [...new Set([baseLanguage, ...Object.keys(versions)])];
-  const [language, selectLanguage] = useStatementLanguage(
-    languages,
-    baseLanguage,
-  );
-  const document =
-    language === baseLanguage ? problem : (versions[language] ?? problem);
-  const examples = document.examples?.length
-    ? document.examples
-    : problem.examples;
-  const sections = [
-    { heading: '문제', value: document.description },
-    { heading: '입력', value: document.input },
-    { heading: '출력', value: document.output },
-    { heading: '제한', value: document.constraints },
-    { heading: '참고', value: document.note },
-  ];
-  return (
-    <div className="practice-document" lang={language}>
-      {languages.length > 1 && (
-        <div className="mb-5">
-          <StatementLanguageSelect
-            languages={languages}
-            defaultLanguage={baseLanguage}
-            selected={language}
-            onChange={selectLanguage}
-          />
-        </div>
-      )}
-      {document.title && document.title !== problem.title && (
-        <h2 className="mb-6">{document.title}</h2>
-      )}
-      {sections.map(
-        ({ heading, value }) =>
-          value?.trim() && (
-            <section key={heading}>
-              <h2>{heading}</h2>
-              <MarkdownPreview statement={value} />
-            </section>
-          ),
-      )}
-      {examples.length > 0 && (
-        <section>
-          <h2>예제</h2>
-          <ProblemExamplesGrid examples={examples} />
-        </section>
-      )}
-    </div>
-  );
 }
 
 export function ProblemsPager({
@@ -231,11 +154,13 @@ export function ProblemsPager({
 export function ProblemsSearch({
   label,
   onSearch,
+  initialValue = '',
 }: {
   label: string;
   onSearch: (keyword: string) => void;
+  initialValue?: string;
 }) {
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(initialValue);
   return (
     <form
       className="practice-search"

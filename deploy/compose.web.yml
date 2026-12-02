@@ -1,0 +1,29 @@
+services:
+  web:
+    build:
+      context: ${PROBLEMS_WEB_CONTEXT:?Set PROBLEMS_WEB_CONTEXT to the frontend release directory}
+      dockerfile: Dockerfile
+      args:
+        PROBLEMS_FRONTEND_REVISION: ${PROBLEMS_FRONTEND_REVISION:?Set the frontend commit SHA}
+    image: zoj-problems-web:${PROBLEMS_FRONTEND_REVISION}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      PROBLEMS_API_UPSTREAM: api:8073
+      PROBLEMS_INGRESS_CIDR: ${PROBLEMS_INGRESS_CIDR:-10.10.10.10/32}
+      NGINX_ENVSUBST_FILTER: PROBLEMS_
+    ports:
+      - "${PROBLEMS_WEB_BIND_IP:-10.10.10.138}:80:80"
+    healthcheck:
+      test: [CMD-SHELL, "test \"$$(wget -qO- http://127.0.0.1/healthz)\" = '${PROBLEMS_FRONTEND_REVISION}'"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

@@ -1,0 +1,231 @@
+.practice-catalog {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.practice-catalog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.practice-catalog-sort {
+  margin-inline-start: auto;
+}
+
+.practice-catalog-surface {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--practice-border);
+  border-radius: var(--zoj-radius-card);
+  background: var(--zoj-surface-raised);
+}
+
+.practice-catalog-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: start;
+  font-size: 14px;
+}
+
+.practice-catalog-table :is(th, td) {
+  padding: 16px;
+  border-bottom: 1px solid var(--practice-border);
+  overflow-wrap: anywhere;
+}
+
+.practice-catalog-table th {
+  padding-block: 12px;
+  color: var(--zoj-ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: start;
+}
+
+.practice-catalog-table thead .practice-catalog-number {
+  width: clamp(5.5rem, 13vw, 9.5rem);
+}
+
+.practice-catalog-number .practice-problem-number {
+  font-size: 13px;
+}
+
+.practice-catalog-table thead .practice-catalog-stat {
+  width: clamp(5.5rem, 9vw, 7.25rem);
+}
+
+.practice-catalog-table thead .practice-catalog-limit {
+  width: clamp(5.25rem, 10vw, 7.5rem);
+}
+
+.practice-catalog-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.practice-catalog-table tbody tr:hover,
+.practice-catalog-table tbody tr:focus-within {
+  background: #fafbfe;
+}
+
+.practice-catalog-title a {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--zoj-ink);
+  font-weight: 650;
+  line-height: 1.5;
+  text-decoration: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.practice-catalog-title a:hover {
+  color: var(--zoj-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.practice-catalog-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 4px;
+  color: var(--practice-muted);
+  font-size: 12px;
+  line-height: 1.55;
+  list-style: none;
+}
+
+.practice-catalog-metadata li:not(:first-child)::before {
+  content: '·';
+  margin-inline-end: 8px;
+}
+
+.practice-catalog-table .practice-catalog-stat {
+  text-align: center;
+}
+
+.practice-catalog-count {
+  display: inline-flex;
+  min-width: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #eeedf8;
+  color: #453783;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+.practice-catalog-accepted .practice-catalog-count {
+  background: #e9f7ee;
+  color: #166349;
+}
+
+td.practice-catalog-limit {
+  color: var(--practice-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-catalog-mobile-label {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .practice-catalog-surface {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .practice-catalog-table {
+    display: block;
+  }
+
+  .practice-catalog-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .practice-catalog-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .practice-catalog-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 10px;
+    padding: 14px;
+    border: 1px solid var(--practice-border);
+    border-radius: var(--zoj-radius-card);
+    background: var(--zoj-surface-raised);
+  }
+
+  .practice-catalog-table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .practice-catalog-table
+    :is(.practice-catalog-number, .practice-catalog-title) {
+    grid-column: 1 / -1;
+  }
+
+  .practice-catalog-title a {
+    font-size: 16px;
+  }
+
+  .practice-catalog-table
+    td:is(.practice-catalog-stat, .practice-catalog-limit) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 6px;
+    text-align: start;
+  }
+
+  .practice-catalog-table td.practice-catalog-stat {
+    margin-top: 4px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--zoj-surface);
+  }
+
+  td.practice-catalog-limit {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  .practice-catalog-mobile-label {
+    display: inline;
+    color: var(--practice-muted);
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .practice-catalog-toolbar .practice-search {
+    width: 100%;
+  }
+
+  .practice-catalog-toolbar .practice-search label {
+    flex: 1;
+  }
+
+  .practice-catalog-toolbar .practice-search input {
+    width: 100%;
+  }
+}

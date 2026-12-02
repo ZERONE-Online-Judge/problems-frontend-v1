@@ -1,4 +1,5 @@
 import {
+  handleProblemsAccountSuspension,
   ProblemsCentralError,
   requestProblemsCentral,
   refreshProblemsSession,
@@ -21,8 +22,28 @@ export type ProblemSummary = {
   title: string;
   description?: string;
   created_at: string;
+  published_at?: string | null;
   time_limit_ms: number;
   memory_limit_mb: number;
+  author_name?: string;
+  source_kind?: 'editor' | 'contest' | null;
+  difficulty?: string | null;
+  score_mode?: 'acm' | 'ioi' | null;
+  judging_enabled?: boolean;
+  languages?: JudgeLanguage[];
+  statement_languages?: string[];
+  attempted_count?: number;
+  solved_count?: number;
+  submission_count?: number;
+  accepted_count?: number;
+  acceptance_rate?: number | null;
+};
+
+export type PracticeLanguageLimits = {
+  time_limit_ms?: number | null;
+  memory_limit_mb?: number | null;
+  disable_auto_adjustment?: boolean | null;
+  automatic_adjustment?: boolean;
 };
 
 export type PracticeProblem = ProblemSummary & {
@@ -31,8 +52,6 @@ export type PracticeProblem = ProblemSummary & {
   examples: ProblemExample[];
   constraints?: string;
   note?: string;
-  author_name?: string;
-  score_mode?: 'acm' | 'ioi';
   default_language?: string;
   statement_translations?: Record<
     string,
@@ -46,15 +65,13 @@ export type PracticeProblem = ProblemSummary & {
       note?: string;
     }
   >;
-  languages?: JudgeLanguage[];
-};
-
-export type ProblemReview = PracticeProblem & {
-  status: 'pending' | 'approved' | 'rejected';
-  requested_at: string;
-  author_name: string;
-  review_note?: string | null;
-  source_revision?: number;
+  language_resource_limits?: Partial<
+    Record<JudgeLanguage, PracticeLanguageLimits>
+  >;
+  effective_language_limits?: Partial<
+    Record<JudgeLanguage, PracticeLanguageLimits>
+  >;
+  verdict_counts?: Record<string, number>;
 };
 
 export type PracticeSubmission = {
@@ -85,6 +102,7 @@ export type CommunityPost = {
   body: string;
   category: CommunityCategory;
   problem_id?: string | null;
+  problem_title?: string | null;
   created_at: string;
   comment_count: number;
   can_delete: boolean;
@@ -108,7 +126,13 @@ async function centralAccountRequest(token: string, init?: RequestInit) {
     );
   } catch (error) {
     if (error instanceof ProblemsCentralError) {
-      throw new ApiClientError(error.status, error.code, error.message);
+      throw new ApiClientError(
+        error.status,
+        error.code,
+        error.message,
+        undefined,
+        error.details,
+      );
     }
     throw error;
   }
@@ -135,7 +159,6 @@ async function request<T>(
   } = {},
 ): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' });
-  if (options.token) headers.set('Authorization', 'Bearer ' + options.token);
   if (options.body) headers.set('Content-Type', 'application/json');
   const init: RequestInit = {
     method: options.method ?? 'GET',
@@ -145,47 +168,66 @@ async function request<T>(
     signal: options.signal,
     body: options.body ? JSON.stringify(options.body) : undefined,
   };
-  let response = await fetch(baseUrl + path, init);
-  if (response.status === 401 && options.token && !options.signal?.aborted) {
-    const token = await refreshProblemsSession(options.token);
-    if (token && !options.signal?.aborted) {
-      headers.set('Authorization', 'Bearer ' + token);
-      response = await fetch(baseUrl + path, init);
+  const send = async (token?: string) => {
+    if (token) headers.set('Authorization', 'Bearer ' + token);
+    const response = await fetch(baseUrl + path, init);
+    if (response.status === 204) return undefined as T;
+    const payload: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const error = practiceApiError(response, payload);
+      if (token && !options.signal?.aborted)
+        handleProblemsAccountSuspension(error, token);
+      throw error;
     }
-  }
-  if (response.status === 204) return undefined as T;
-  const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const detail = (payload as { detail?: unknown } | null)?.detail;
-    if (typeof detail === 'string') {
+    if (payload === null) {
       throw new ApiClientError(
-        response.status,
-        'problems_request_failed',
-        detail,
+        502,
+        'problems_response_invalid',
+        '문제집 서비스의 응답을 읽을 수 없습니다.',
       );
     }
+    return payload as T;
+  };
+
+  try {
+    return await send(options.token);
+  } catch (error) {
     if (
-      detail &&
-      typeof detail === 'object' &&
-      'message' in detail &&
-      typeof detail.message === 'string'
-    ) {
-      const code =
-        'code' in detail && typeof detail.code === 'string'
-          ? detail.code
-          : 'problems_request_failed';
-      throw new ApiClientError(response.status, code, detail.message);
-    }
-    throw toApiError(response, payload);
+      !(error instanceof ApiClientError) ||
+      error.status !== 401 ||
+      error.code === 'account_suspended' ||
+      !options.token ||
+      options.signal?.aborted
+    )
+      throw error;
+    const token = await refreshProblemsSession(options.token);
+    if (!token || options.signal?.aborted) throw error;
+    return send(token);
   }
-  if (payload === null) {
-    throw new ApiClientError(
-      502,
-      'problems_response_invalid',
-      'Problems 응답을 읽을 수 없습니다.',
-    );
+}
+
+function practiceApiError(response: Response, payload: unknown) {
+  const detail = (payload as { detail?: unknown } | null)?.detail;
+  if (typeof detail === 'string') {
+    return new ApiClientError(response.status, 'problems_request_failed', detail);
   }
-  return payload as T;
+  if (
+    detail &&
+    typeof detail === 'object' &&
+    'message' in detail &&
+    typeof detail.message === 'string'
+  ) {
+    const code =
+      'code' in detail && typeof detail.code === 'string'
+        ? detail.code
+        : 'problems_request_failed';
+    const details =
+      'details' in detail && detail.details && typeof detail.details === 'object'
+        ? (detail.details as Record<string, unknown>)
+        : undefined;
+    return new ApiClientError(response.status, code, detail.message, undefined, details);
+  }
+  return toApiError(response, payload);
 }
 
 export { request as requestProblems };
@@ -193,17 +235,21 @@ export { request as requestProblems };
 export const problemPath = (id: string) =>
   '/problems/' + encodeURIComponent(id);
 
+export type ProblemSort = 'latest' | 'popular' | 'most_missed';
+
 export function listProblems(
   signal: AbortSignal,
   offset: number,
   limit: number,
   keyword: string,
+  sort?: ProblemSort,
 ) {
   const query = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
   });
   if (keyword) query.set('q', keyword);
+  if (sort) query.set('sort', sort);
   return request<Collection<ProblemSummary>>('/problems?' + query, { signal });
 }
 
@@ -253,48 +299,6 @@ export function getPracticeSubmission(
   );
 }
 
-export function listProblemReviews(
-  token: string,
-  status: ProblemReview['status'],
-  signal: AbortSignal,
-  offset: number,
-  limit: number,
-) {
-  const query = new URLSearchParams({
-    status,
-    offset: String(offset),
-    limit: String(limit),
-  });
-  return request<Collection<ProblemReview>>('/reviews?' + query, {
-    token,
-    signal,
-  });
-}
-
-export function getProblemReview(
-  token: string,
-  id: string,
-  signal: AbortSignal,
-) {
-  return request<ProblemReview>('/reviews/' + encodeURIComponent(id), {
-    token,
-    signal,
-  });
-}
-
-export function decideProblemReview(
-  token: string,
-  id: string,
-  decision: 'approve' | 'reject',
-  note: string,
-) {
-  return request<ProblemReview>('/reviews/' + encodeURIComponent(id), {
-    token,
-    method: 'POST',
-    body: { decision, note },
-  });
-}
-
 const postsPath = '/community/posts';
 
 export function postPath(id: string) {
@@ -308,6 +312,7 @@ export function listCommunityPosts(
   category?: CommunityCategory,
   keyword?: string,
   token?: string,
+  problemId?: string,
 ) {
   const search = new URLSearchParams({
     offset: String(offset),
@@ -315,6 +320,7 @@ export function listCommunityPosts(
   });
   if (category) search.set('category', category);
   if (keyword) search.set('q', keyword);
+  if (problemId) search.set('problem_id', problemId);
   return request<Collection<CommunityPost>>(postsPath + '?' + search, {
     token,
     signal,

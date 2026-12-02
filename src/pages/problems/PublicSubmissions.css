@@ -1,0 +1,171 @@
+.practice-feed-tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--zoj-border);
+  color: var(--zoj-muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.practice-feed-tabs a {
+  display: inline-flex;
+  padding: 10px 4px;
+  border-bottom: 2px solid transparent;
+  transition:
+    border-color 150ms,
+    color 150ms;
+}
+
+.practice-feed-tabs a:hover,
+.practice-feed-tabs a[aria-current='page'] {
+  border-color: var(--zoj-accent);
+  color: var(--zoj-accent);
+}
+
+.practice-queue {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: 14px 20px;
+  padding: var(--zoj-card-padding);
+}
+
+.practice-queue-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--zoj-muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.practice-queue-time {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  margin: 4px 0;
+  color: var(--zoj-muted);
+  font-size: 13px;
+}
+
+.practice-queue-time strong {
+  color: var(--zoj-accent);
+  font-size: clamp(21px, 3.5vw, 30px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.practice-feed-muted {
+  color: var(--zoj-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.practice-queue-metrics,
+.practice-feed-filters {
+  display: grid;
+  align-items: end;
+  gap: 10px;
+}
+
+.practice-queue-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.practice-queue-metrics div {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--zoj-surface);
+}
+
+.practice-queue-metrics dt {
+  color: var(--zoj-muted);
+  font-size: 12px;
+}
+
+.practice-queue-metrics dd {
+  margin-top: 3px;
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-feed-filters {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  padding: 14px var(--zoj-card-padding);
+  border-bottom: 1px solid var(--zoj-border);
+}
+
+.practice-feed-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: var(--zoj-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.practice-feed-filters :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #d6dae6;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--zoj-ink);
+  font-size: 14px;
+}
+
+.practice-feed-filter-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.practice-feed-table td {
+  white-space: nowrap;
+}
+
+.practice-feed-table td a:not(.practice-verdict) {
+  min-width: 0;
+}
+
+.practice-feed-table td:nth-child(3) {
+  min-width: 10rem;
+  white-space: normal;
+}
+
+.practice-feed-annotation {
+  display: block;
+  margin-top: 3px;
+  color: var(--zoj-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .practice-queue {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-feed-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .practice-feed-filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 370px) {
+  .practice-queue-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-feed-tabs a {
+    transition: none;
+  }
+}

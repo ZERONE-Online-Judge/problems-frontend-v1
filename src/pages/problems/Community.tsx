@@ -17,6 +17,7 @@ import {
   postPath,
   problemPath,
   type CommunityCategory,
+  type CommunityPost,
 } from '@/domains/practice/api';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import {
@@ -36,30 +37,40 @@ const labels: Record<CommunityCategory, string> = {
   question: '문제 질문',
 };
 
+const communityPath = '/problems/community';
+
+function questionPath(problemId: string) {
+  return problemPath(problemId) + '?view=questions';
+}
+
+function questionContext(problemId: string) {
+  return '?' + new URLSearchParams({ problem_id: problemId, from: 'problem' });
+}
+
+function LinkedProblem({
+  problem_id,
+  problem_title,
+}: Pick<CommunityPost, 'problem_id' | 'problem_title'>) {
+  if (!problem_id) return null;
+  const number = `문제 #${problem_id}`;
+  if (problem_title === null)
+    return <span className="practice-muted">{number}</span>;
+  const title = problem_title?.trim();
+
+  return (
+    <Link
+      className="practice-post-problem"
+      to={problemPath(problem_id)}
+      aria-label={title ? `${number} ${title}` : undefined}
+    >
+      <span className="practice-post-problem-number">{number}</span>
+      {title && <span className="practice-post-problem-title">{title}</span>}
+      <InterfaceIcon name="arrowRight" size={14} />
+    </Link>
+  );
+}
+
 export function CommunityIndex({ access }: { access: ProblemsAccess }) {
-  const [category, setCategory] = useState<CommunityCategory | ''>('');
-  const [keyword, setKeyword] = useState('');
-  const [page, setPage] = useState(0);
-  const query = useQuery({
-    queryKey: [
-      'practice',
-      'community',
-      tokenQueryIdentity(access.token),
-      category,
-      keyword,
-      page,
-    ],
-    queryFn: ({ signal }) =>
-      listCommunityPosts(
-        signal,
-        page * listPageSize,
-        listPageSize,
-        category || undefined,
-        keyword,
-        access.token,
-      ),
-    placeholderData: undefined,
-  });
   return (
     <>
       <header className="practice-page-heading practice-page-heading--actions">
@@ -69,13 +80,82 @@ export function CommunityIndex({ access }: { access: ProblemsAccess }) {
         </div>
         <Link
           className="practice-button practice-button--primary"
-          to="/problems/community/new"
+          to={communityPath + '/new'}
         >
           글쓰기
         </Link>
       </header>
-      <section className="practice-card">
-        <header className="practice-section-heading">
+      <PostList access={access} />
+    </>
+  );
+}
+
+export function ProblemQuestions({
+  problemId,
+  access,
+}: {
+  problemId: string;
+  access: ProblemsAccess;
+}) {
+  return <PostList access={access} problemId={problemId} key={problemId} />;
+}
+
+function PostList({
+  access,
+  problemId,
+}: {
+  access: ProblemsAccess;
+  problemId?: string;
+}) {
+  const [category, setCategory] = useState<CommunityCategory | ''>('');
+  const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(0);
+  const activeCategory = problemId ? 'question' : category || undefined;
+  const query = useQuery({
+    queryKey: [
+      'practice',
+      'community',
+      tokenQueryIdentity(access.token),
+      activeCategory,
+      problemId,
+      keyword,
+      page,
+    ],
+    queryFn: ({ signal }) =>
+      listCommunityPosts(
+        signal,
+        page * listPageSize,
+        listPageSize,
+        activeCategory,
+        keyword,
+        access.token,
+        problemId,
+      ),
+  });
+  const rows = query.data?.items ?? [];
+  const items = problemId
+    ? rows.filter(
+        (post) => post.category === 'question' && post.problem_id === problemId,
+      )
+    : rows;
+  const total = rows.length === items.length ? query.data?.total : undefined;
+
+  return (
+    <section
+      className="practice-card"
+      aria-label={problemId ? '이 문제의 질문' : undefined}
+    >
+      <header className="practice-section-heading">
+        {problemId ? (
+          <div className="practice-heading-group">
+            <h2>문제 질문</h2>
+            {total !== undefined && (
+              <span className="practice-count">
+                {total.toLocaleString('ko-KR')}개
+              </span>
+            )}
+          </div>
+        ) : (
           <label className="practice-select">
             <span className="sr-only">게시판 분류</span>
             <select
@@ -93,92 +173,129 @@ export function CommunityIndex({ access }: { access: ProblemsAccess }) {
               <option value="question">{labels.question}</option>
             </select>
           </label>
-          <ProblemsSearch
-            label="게시글 검색"
-            onSearch={(value) => {
-              setKeyword(value);
-              setPage(0);
-            }}
-          />
-        </header>
-        {query.isPending ? (
-          <ProblemsLoading>게시글을 불러오고 있습니다.</ProblemsLoading>
-        ) : query.isError ? (
-          <ProblemsError
-            error={query.error}
-            message="게시글을 불러오지 못했습니다"
-            onRetry={() => void query.refetch()}
-          />
-        ) : (
-          <>
-            {query.data.items.length ? (
-              <ul className="practice-post-list">
-                {query.data.items.map((post) => (
-                  <li key={post.post_id}>
-                    <Link to={postPath(post.post_id)}>
-                      <span className="practice-post-meta">
-                        <span className="practice-chip">
-                          {labels[post.category]}
-                        </span>
-                        {post.problem_id && (
-                          <span className="practice-muted">
-                            문제 #{post.problem_id}
-                          </span>
-                        )}
-                      </span>
-                      <span className="practice-post-title">
-                        {post.title}
-                        <span
-                          className="practice-comment-count"
-                          aria-label={`댓글 ${post.comment_count}개`}
-                        >
-                          {post.comment_count}
-                        </span>
-                      </span>
-                      <span className="practice-post-meta">
-                        <span>@{post.author_handle}</span>
-                        <ProblemsDate value={post.created_at} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="practice-state">
-                {keyword ? '검색 결과가 없습니다.' : '아직 게시글이 없습니다.'}
-              </div>
-            )}
-            <ProblemsPager
-              page={page}
-              pageSize={listPageSize}
-              count={query.data.items.length}
-              total={query.data.total}
-              onPageChange={setPage}
-            />
-          </>
         )}
-      </section>
-    </>
+        {problemId && (
+          <Link
+            className="practice-button practice-button--primary ml-auto"
+            to={communityPath + '/new' + questionContext(problemId)}
+          >
+            질문 작성
+          </Link>
+        )}
+        <ProblemsSearch
+          label={problemId ? '질문 검색' : '게시글 검색'}
+          onSearch={(value) => {
+            setKeyword(value);
+            setPage(0);
+          }}
+        />
+      </header>
+      {query.isPending ? (
+        <ProblemsLoading>
+          {problemId
+            ? '질문을 불러오는 중입니다.'
+            : '게시글을 불러오고 있습니다.'}
+        </ProblemsLoading>
+      ) : query.isError ? (
+        <ProblemsError
+          error={query.error}
+          message={
+            problemId
+              ? '질문을 불러오지 못했습니다'
+              : '게시글을 불러오지 못했습니다'
+          }
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <>
+          {items.length ? (
+            <ul className="practice-post-list">
+              {items.map((post) => (
+                <li className="practice-post-row" key={post.post_id}>
+                  <Link
+                    className="practice-post-link"
+                    to={
+                      postPath(post.post_id) +
+                      (problemId ? questionContext(problemId) : '')
+                    }
+                  >
+                    <span className="practice-post-title">
+                      {post.title}
+                      <span
+                        className="practice-comment-count"
+                        aria-label={`댓글 ${post.comment_count}개`}
+                      >
+                        {post.comment_count}
+                      </span>
+                    </span>
+                    <span className="practice-post-meta">
+                      <span>@{post.author_handle}</span>
+                      <ProblemsDate value={post.created_at} />
+                    </span>
+                  </Link>
+                  {!problemId && (
+                    <div className="practice-post-meta">
+                      <span className="practice-chip">
+                        {labels[post.category]}
+                      </span>
+                      <LinkedProblem {...post} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="practice-state" role="status">
+              {keyword
+                ? '검색 결과가 없습니다.'
+                : problemId
+                  ? '이 문제에 등록된 질문이 없습니다.'
+                  : '아직 게시글이 없습니다.'}
+            </div>
+          )}
+          <ProblemsPager
+            page={page}
+            pageSize={listPageSize}
+            count={rows.length}
+            total={total}
+            onPageChange={setPage}
+          />
+        </>
+      )}
+    </section>
   );
 }
 
 export function CommunityCompose({ access }: { access: ProblemsAccess }) {
   const [search] = useSearchParams();
+  const linkedProblem = search.get('problem_id') ?? '';
+  const fromProblem = Boolean(
+    linkedProblem && search.get('from') === 'problem',
+  );
+  const back = fromProblem ? questionPath(linkedProblem) : communityPath;
+  const title = fromProblem ? '질문 작성' : '글쓰기';
   return (
     <>
       <header className="practice-page-heading">
-        <Link className="practice-back" to="/problems/community">
-          <InterfaceIcon name="arrowLeft" size={15} /> 커뮤니티
+        <Link className="practice-back" to={back}>
+          <InterfaceIcon name="arrowLeft" size={15} />{' '}
+          {fromProblem ? '문제 질문' : '커뮤니티'}
         </Link>
-        <h1>글쓰기</h1>
+        <h1>{title}</h1>
       </header>
       <section className="practice-card">
-        <ProblemsGate access={access} action="글쓰기">
+        <ProblemsGate access={access} action={title}>
           {(token) => (
             <PostForm
-              key={tokenQueryIdentity(token)}
+              key={JSON.stringify([
+                tokenQueryIdentity(token),
+                linkedProblem,
+                fromProblem,
+              ])}
               token={token}
-              linkedProblem={search.get('problem_id') ?? ''}
+              linkedProblem={linkedProblem}
+              fromProblem={fromProblem}
+              back={back}
             />
           )}
         </ProblemsGate>
@@ -190,9 +307,13 @@ export function CommunityCompose({ access }: { access: ProblemsAccess }) {
 function PostForm({
   token,
   linkedProblem,
+  fromProblem,
+  back,
 }: {
   token: string;
   linkedProblem: string;
+  fromProblem: boolean;
+  back: string;
 }) {
   const [category, setCategory] = useState<CommunityCategory>(
     linkedProblem ? 'question' : 'general',
@@ -213,7 +334,11 @@ function PostForm({
       }),
     onSuccess: (post) => {
       void client.invalidateQueries({ queryKey: ['practice', 'community'] });
-      navigate(postPath(post.post_id), { replace: true });
+      navigate(
+        postPath(post.post_id) +
+          (fromProblem ? questionContext(linkedProblem) : ''),
+        { replace: true },
+      );
     },
   });
 
@@ -227,21 +352,23 @@ function PostForm({
       }}
     >
       <div className="practice-form-row">
-        <label className="practice-field">
-          분류
-          <select
-            value={category}
-            onChange={(event) =>
-              setCategory(
-                event.target.value === 'question' ? 'question' : 'general',
-              )
-            }
-            required
-          >
-            <option value="general">{labels.general}</option>
-            <option value="question">{labels.question}</option>
-          </select>
-        </label>
+        {!fromProblem && (
+          <label className="practice-field">
+            분류
+            <select
+              value={category}
+              onChange={(event) =>
+                setCategory(
+                  event.target.value === 'question' ? 'question' : 'general',
+                )
+              }
+              required
+            >
+              <option value="general">{labels.general}</option>
+              <option value="question">{labels.question}</option>
+            </select>
+          </label>
+        )}
         {category === 'question' && (
           <label className="practice-field">
             관련 문제 번호
@@ -253,6 +380,7 @@ function PostForm({
               value={problemId}
               onChange={(event) => setProblemId(event.target.value)}
               placeholder="선택"
+              readOnly={fromProblem}
             />
           </label>
         )}
@@ -283,7 +411,7 @@ function PostForm({
         />
       )}
       <div className="practice-toolbar">
-        <Link className="practice-button" to="/problems/community">
+        <Link className="practice-button" to={back}>
           취소
         </Link>
         <button
@@ -317,6 +445,7 @@ function ThreadContent({
   access: ProblemsAccess;
 }) {
   const [page, setPage] = useState(0);
+  const [search] = useSearchParams();
   const client = useQueryClient();
   const navigate = useNavigate();
   const { confirm, dialog } = useConfirmation();
@@ -333,6 +462,15 @@ function ThreadContent({
       ),
     placeholderData: undefined,
   });
+  const linkedProblem = query.data?.post.problem_id;
+  const fromProblem = Boolean(
+    linkedProblem &&
+    query.data?.post.category === 'question' &&
+    search.get('from') === 'problem' &&
+    linkedProblem === search.get('problem_id'),
+  );
+  const back =
+    fromProblem && linkedProblem ? questionPath(linkedProblem) : communityPath;
   const remove = useMutation({
     mutationFn: (commentId?: string) =>
       deleteCommunityEntry(access.token!, postId, commentId),
@@ -343,7 +481,7 @@ function ThreadContent({
         void client.invalidateQueries({ queryKey: threadKey });
       } else {
         client.removeQueries({ queryKey: threadKey });
-        navigate('/problems/community', { replace: true });
+        navigate(back, { replace: true });
       }
     },
   });
@@ -375,18 +513,15 @@ function ThreadContent({
     <>
       {dialog}
       <header className="practice-page-heading">
-        <Link className="practice-back" to="/problems/community">
-          <InterfaceIcon name="arrowLeft" size={15} /> 커뮤니티
+        <Link className="practice-back" to={back}>
+          <InterfaceIcon name="arrowLeft" size={15} />{' '}
+          {fromProblem ? '문제 질문' : '커뮤니티'}
         </Link>
-        <p className="practice-post-meta">
-          <span className="practice-chip">{labels[post.category]}</span>
-          {post.problem_id && (
-            <Link to={problemPath(post.problem_id)}>
-              문제 #{post.problem_id}
-            </Link>
-          )}
-        </p>
         <h1>{post.title}</h1>
+        <div className="practice-post-meta">
+          <span className="practice-chip">{labels[post.category]}</span>
+          <LinkedProblem {...post} />
+        </div>
         <div className="practice-post-meta">
           <strong>@{post.author_handle}</strong>
           <ProblemsDate value={post.created_at} />

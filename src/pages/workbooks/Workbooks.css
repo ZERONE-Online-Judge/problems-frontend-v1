@@ -84,13 +84,50 @@
   padding: 18px 20px;
 }
 
-.workbook-problem-table :is(th, td):not(:last-child) {
+.workbook-problem-table :is(th, td):not(.workbook-problem-title) {
   width: 1%;
 }
 
-.workbook-problem-table td:last-child {
+.workbook-problem-table :is(.workbook-problem-title, .workbook-problem-id) {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.workbook-list-controls,
+.workbook-social,
+.workbook-progress-summary {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.workbook-social {
+  margin-top: 12px;
+}
+
+.workbook-favorite[aria-pressed='true'] {
+  border-color: #bcb3f0;
+  color: var(--zoj-accent-hover);
+  background: var(--zoj-surface-hover);
+}
+
+.workbook-favorites-count,
+.workbook-progress-summary {
+  color: var(--zoj-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.workbook-progress-summary strong {
+  color: #166349;
+}
+
+.workbook-progress-summary progress {
+  width: clamp(72px, 14vw, 116px);
+  height: 8px;
+  accent-color: #16805a;
 }
 
 .workbook-editor {
@@ -196,6 +233,22 @@
 }
 
 @media (max-width: 530px) {
+  .workbook-list-controls .practice-search {
+    width: 100%;
+  }
+
+  .workbook-list-controls .practice-search label {
+    flex: 1;
+  }
+
+  .workbook-list-controls .practice-search input {
+    width: 100%;
+  }
+
+  .workbook-problem-table :is(th, td) {
+    padding-inline: 10px;
+  }
+
   .workbook-form-row {
     grid-template-columns: minmax(0, 1fr);
   }

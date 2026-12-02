@@ -17,9 +17,15 @@ type CentralSession = {
   account: { account_id: string; email: string; display_name: string };
 };
 
+type CentralErrorBody = {
+  code?: string;
+  message?: string;
+  details?: Record<string, unknown>;
+};
+
 type CentralErrorEnvelope = {
-  error?: { code?: string; message?: string };
-  detail?: string | { code?: string; message?: string };
+  error?: CentralErrorBody;
+  detail?: string | CentralErrorBody;
 };
 
 const initial: SessionState = { session: null, pending: true };
@@ -36,13 +42,14 @@ const logoutMessage = 'signed-out';
 const ssoOrigin = import.meta.env.VITE_ZOJ_SSO_ORIGIN;
 export const accountIdentityLabel = ssoOrigin
   ? 'ZOJ 아이디'
-  : 'Problems 아이디';
+  : '문제집 아이디';
 
 export class ProblemsCentralError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ProblemsCentralError';
@@ -71,6 +78,30 @@ export function subscribeProblemsSession(listener: () => void) {
 function publish(next: SessionState) {
   state = next;
   for (const listener of listeners) listener();
+}
+
+function invalidateProblemsSession() {
+  operation += 1;
+  if (state.session || state.pending || state.error)
+    publish({ session: null, pending: false });
+}
+
+export function handleProblemsAccountSuspension(
+  error: { status: number; code: string; details?: Record<string, unknown> },
+  token?: string,
+) {
+  if (error.status !== 401 || error.code !== 'account_suspended') return false;
+  const isCurrent = token
+    ? state.session?.accessToken === token
+    : state.session !== null || state.pending;
+  if (!isCurrent) return true;
+
+  invalidateProblemsSession();
+  const reason = error.details?.reason;
+  window.dispatchEvent(
+    new CustomEvent('zoj:account-suspended', { detail: { reason } }),
+  );
+  return true;
 }
 
 async function central<T>(path: string, init: RequestInit): Promise<T> {
@@ -102,6 +133,7 @@ async function central<T>(path: string, init: RequestInit): Promise<T> {
       response.status,
       code ?? 'problems_auth_failed',
       error?.message ?? '계정 요청을 처리하지 못했습니다.',
+      error?.details,
     );
   }
   if (raw === null || typeof raw !== 'object' || !('data' in raw)) {
@@ -114,8 +146,11 @@ async function central<T>(path: string, init: RequestInit): Promise<T> {
   return raw.data as T;
 }
 
-export function restoreProblemsSession(): Promise<Session | null> {
+export function restoreProblemsSession(
+  refreshAfterEnrollment = false,
+): Promise<Session | null> {
   if (logoutRequest) return Promise.resolve(null);
+  if (refreshAfterEnrollment) operation += 1;
   if (restoring?.operation === operation) return restoring.request;
 
   const expected = operation;
@@ -153,7 +188,7 @@ export function restoreProblemsSession(): Promise<Session | null> {
     .catch((error: unknown) => {
       if (expected !== operation) return null;
       if (error instanceof ProblemsCentralError && error.status === 401) {
-        publish({ session: null, pending: false });
+        if (!handleProblemsAccountSuspension(error)) invalidateProblemsSession();
         return null;
       }
       publish({ session: state.session, pending: false, error });
@@ -188,6 +223,10 @@ export async function requestProblemsCentral<T>(
       ...init,
       credentials: ssoOrigin && init.method === 'PUT' ? 'same-origin' : 'omit',
       headers,
+    }).catch((error: unknown) => {
+      if (error instanceof ProblemsCentralError && !init.signal?.aborted)
+        handleProblemsAccountSuspension(error, token);
+      throw error;
     });
   };
   try {
@@ -196,6 +235,7 @@ export async function requestProblemsCentral<T>(
     if (
       !(error instanceof ProblemsCentralError) ||
       error.status !== 401 ||
+      error.code === 'account_suspended' ||
       init.signal?.aborted
     ) {
       throw error;
@@ -249,14 +289,16 @@ export function problemsLoginUrl(path: string) {
 }
 
 export function subscribeProblemsSignOut() {
-  if (typeof BroadcastChannel === 'undefined') return;
-  const channel = new BroadcastChannel(channelName);
-  channel.addEventListener('message', (event) => {
+  const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(channelName);
+  window.addEventListener('zoj:handle-session-ended', invalidateProblemsSession);
+  channel?.addEventListener('message', (event) => {
     if (event.data !== logoutMessage) return;
-    operation += 1;
-    publish({ session: null, pending: false });
+    invalidateProblemsSession();
   });
-  return () => channel.close();
+  return () => {
+    channel?.close();
+    window.removeEventListener('zoj:handle-session-ended', invalidateProblemsSession);
+  };
 }
 
 export function useProblemsSession() {

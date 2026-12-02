@@ -1,0 +1,332 @@
+.practice-group-pane,
+.practice-group-form-card {
+  min-width: 0;
+}
+
+.practice-group-form-card {
+  max-width: 48rem;
+}
+
+.practice-group-pane .practice-inner-nav {
+  padding-inline: clamp(10px, 3vw, 20px);
+}
+
+.practice-group-form-card .practice-form,
+.practice-group-pane .practice-form {
+  max-width: none;
+}
+
+.practice-group-list-link,
+.practice-group-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 10px 18px;
+  padding: 15px clamp(14px, 3vw, 20px);
+}
+
+.practice-group-list-link {
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.practice-group-list-link:hover,
+.practice-group-list-link:focus-visible {
+  background: var(--zoj-surface-hover);
+  color: var(--zoj-accent);
+}
+
+.practice-group-rows > li + li {
+  border-top: 1px solid var(--practice-border);
+}
+
+.practice-group-list-link,
+.practice-group-row-body,
+.practice-group-hero-heading {
+  flex: 1;
+}
+
+.practice-group-row-body,
+.practice-group-hero-heading {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+.practice-group-title {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  overflow-wrap: anywhere;
+}
+
+.practice-group-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--practice-muted);
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.practice-group-badge[data-visibility='private'],
+.practice-group-title .practice-chip[data-visibility='private'] {
+  background: #f0f1f5;
+  color: var(--zoj-muted);
+}
+
+.practice-group-counts,
+.practice-group-hero-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--practice-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-group-counts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.practice-group-counts svg,
+.practice-group-arrow {
+  flex: none;
+  color: var(--zoj-accent);
+}
+
+.practice-group-counts strong,
+.practice-group-workbook-count strong {
+  color: var(--zoj-ink);
+  font-weight: 680;
+}
+
+.practice-group-workbook-count {
+  color: var(--practice-muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.practice-group-notice {
+  padding: 14px 20px 0;
+}
+
+.practice-group-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 18px;
+  padding: clamp(16px, 4vw, 30px);
+  background: linear-gradient(120deg, var(--zoj-surface-raised) 40%, #f5f2fc);
+}
+
+.practice-group-hero-heading {
+  flex: 1 1 18rem;
+  gap: 10px;
+}
+
+.practice-group-hero-heading .practice-back {
+  justify-self: start;
+}
+
+.practice-group-hero h1 {
+  margin-inline-end: 4px;
+  color: var(--zoj-ink);
+  font-size: clamp(25px, 3.8vw, 36px);
+  font-weight: 680;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.practice-group-hero-copy {
+  max-width: 48rem;
+  color: var(--practice-muted);
+  line-height: 1.65;
+}
+
+.practice-group-form-row,
+.practice-group-invite-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 12rem);
+  gap: 12px;
+  align-items: end;
+}
+
+.practice-group-invite-row {
+  grid-template-columns: minmax(0, 22rem) auto;
+  justify-content: start;
+}
+
+.practice-group-invite,
+.practice-group-danger {
+  border-top: 1px solid var(--practice-border);
+}
+
+.practice-group-invite h3 {
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.practice-group-danger {
+  padding: 14px 20px;
+}
+
+.practice-group-board-form {
+  border-bottom: 1px solid var(--practice-border);
+  background: var(--zoj-surface);
+}
+
+.practice-group-post > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 15px clamp(14px, 3vw, 20px);
+  cursor: pointer;
+  list-style: none;
+}
+
+.practice-group-post > summary::-webkit-details-marker {
+  display: none;
+}
+
+.practice-group-post > summary:hover {
+  background: var(--zoj-surface-hover);
+}
+
+.practice-group-post > summary svg {
+  flex: none;
+  color: var(--zoj-accent);
+  transition: transform 150ms ease;
+}
+
+.practice-group-post[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.practice-group-post-content {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-width: 0;
+  padding: 4px clamp(14px, 3vw, 20px) 16px;
+}
+
+.practice-group-comments {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  margin: 0 clamp(14px, 3vw, 20px) 14px;
+  padding: 12px;
+  border: 1px solid var(--practice-border);
+  border-radius: 9px;
+  background: var(--zoj-surface);
+}
+
+.practice-group-comments h3 {
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.practice-group-comments form,
+.practice-group-comment-list {
+  display: grid;
+  gap: 8px;
+}
+
+.practice-group-comment-list > li {
+  display: flex;
+  min-width: 0;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--zoj-surface-raised);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.practice-group-progress-select {
+  max-width: 100%;
+}
+
+.practice-group-progress-select select {
+  width: min(20rem, 100%);
+  text-overflow: ellipsis;
+}
+
+.practice-group-progress-table td strong {
+  color: #166349;
+}
+
+@media (max-width: 540px) {
+  .practice-group-list-heading .practice-search {
+    width: 100%;
+  }
+
+  .practice-group-list-heading .practice-search label {
+    flex: 1;
+  }
+
+  .practice-group-list-heading .practice-search input {
+    width: 100%;
+  }
+
+  .practice-group-list-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px 12px;
+  }
+
+  .practice-group-list-link
+    :is(.practice-group-counts, .practice-group-workbook-count) {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .practice-group-arrow {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+  }
+
+  .practice-group-form-row,
+  .practice-group-invite-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .practice-group-invite-row > button {
+    justify-self: end;
+  }
+
+  .practice-group-action-row {
+    align-items: start;
+  }
+
+  .practice-group-action-row > .practice-toolbar {
+    flex-direction: column;
+    align-items: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-group-list-link,
+  .practice-group-post > summary svg {
+    transition: none;
+  }
+}

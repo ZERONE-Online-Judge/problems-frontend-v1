@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import {
   Link,
   NavLink,
@@ -30,25 +30,23 @@ import {
   WorkbookIndex,
 } from '@/pages/workbooks/Workbooks';
 import { CommunityCompose, CommunityIndex, CommunityThread } from './Community';
+import { GroupCreate, GroupDetail, GroupsIndex } from './Groups';
+import ProblemCatalog from './ProblemCatalog';
 import {
   MyPracticeSubmissions,
   PracticeSubmissionView,
-  ProblemLibrary,
-  ProblemView,
 } from './ProblemLibrary';
-import { ProblemReviewIndex, ProblemReviewView } from './ProblemReviews';
-import { ProblemsHome, ProblemsPublishGuide } from './ProblemsHome';
+import ProblemDetail from './ProblemDetail';
+import ProblemProposal from './ProblemProposal';
+import { ProblemsHome } from './ProblemsHome';
+import PublicSubmissions from './PublicSubmissions';
 import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
 
 export default function ProblemsPage() {
   const session = useProblemsSession();
   const token = session.accessToken;
-  const [signOutError, setSignOutError] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const contestUrl = import.meta.env.VITE_ZOJ_ORIGIN || 'https://zoj.kr';
-  const editorUrl =
-    import.meta.env.VITE_ZOJ_EDITOR_URL || 'https://editor.zoj.kr';
+  const mobileMenu = useRef<HTMLDetailsElement>(null);
   const identity = session.accountId ?? tokenQueryIdentity(token);
   const { pathname, search, hash } = useLocation();
   const current = pathname + search + hash;
@@ -68,21 +66,16 @@ export default function ProblemsPage() {
   };
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(workbooks|community|account|submissions|review)(?:\/|$)/.test(
+    !/^\/problems\/(workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
+  const legacyAccount =
+    '/problems/account?next=' + encodeURIComponent(accountPath ? '/' : current);
+  const accountUrl = zojSsoAccountUrl(accountPath ? '/' : current);
 
-  async function signOut() {
-    setSigningOut(true);
-    setSignOutError(false);
-    try {
-      await session.logout();
-    } catch {
-      setSignOutError(true);
-    } finally {
-      setSigningOut(false);
-    }
+  function closeMobileMenu() {
+    if (mobileMenu.current) mobileMenu.current.open = false;
   }
 
   return (
@@ -90,75 +83,114 @@ export default function ProblemsPage() {
       <a className="practice-skip" href="#practice-content">
         본문으로 이동
       </a>
-      <header className="practice-header">
-        <div className="practice-service-nav">
-          <Link className="practice-brand" to="/" aria-label="ZOJ Problems 홈">
-            <img src="/favicon.png" width="32" height="32" alt="" />
-            <span>
-              ZOJ <strong>Problems</strong>
-            </span>
-          </Link>
-          <nav aria-label="ZOJ Problems 메뉴">
-            <NavLink to="/" end>
-              홈
-            </NavLink>
-            <Link to="/problems" aria-current={catalog ? 'page' : undefined}>
-              문제
-            </Link>
-            <NavLink to="/problems/workbooks">문제집</NavLink>
-            <NavLink to="/problems/community">커뮤니티</NavLink>
-            <NavLink to="/problems/submissions">내 제출</NavLink>
-            {access.profile?.is_service_master && (
-              <NavLink to="/problems/review">공개 심사</NavLink>
-            )}
-          </nav>
-          <div className="practice-header-actions">
-            {token ? (
-              <>
-                <NavLink
-                  className="practice-account-link"
-                  to={
-                    '/problems/account?next=' +
-                    encodeURIComponent(accountPath ? '/' : current)
-                  }
-                >
-                  <span>
-                    {access.profile?.handle
-                      ? '@' + access.profile.handle
-                      : accountIdentityLabel}
-                  </span>
-                </NavLink>
-                <button
-                  type="button"
-                  onClick={() => void signOut()}
-                  disabled={signingOut}
-                >
-                  {signingOut ? '로그아웃 중' : '로그아웃'}
-                </button>
-              </>
-            ) : session.pending ? (
-              <span className="practice-header-state" role="status">
-                로그인 확인 중
+      <header className="zoj-header">
+        <div className="zoj-header__inner">
+          <details
+            key={pathname}
+            ref={mobileMenu}
+            className="zoj-header__mobile-menu"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || !event.currentTarget.open) return;
+              closeMobileMenu();
+              event.currentTarget.querySelector('summary')?.focus();
+            }}
+          >
+            <summary className="zoj-header__toggle" aria-label="메뉴">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </summary>
+            <nav
+              className="zoj-header__mobile-nav"
+              aria-label="ZOJ 문제집 메뉴"
+            >
+              <ProblemsNavigation
+                catalog={catalog}
+                onNavigate={closeMobileMenu}
+              />
+            </nav>
+          </details>
+          <div className="zoj-header__brand">
+            <Link
+              className="zoj-header__home"
+              to="/"
+              aria-label="ZOJ 문제집 홈"
+              onClick={closeMobileMenu}
+            >
+              <img
+                className="zoj-header__mark"
+                src="/assets/zoj-shared/v5/zoj-mark.png"
+                width="32"
+                height="32"
+                alt=""
+              />
+              <span className="zoj-header__wordmark">
+                <span className="zoj-header__name">ZOJ</span>
+                <span className="zoj-header__product">Problems</span>
               </span>
-            ) : (
-              <a className="practice-account-link" href={loginTo}>
-                로그인
-              </a>
-            )}
+            </Link>
+            <span className="zoj-header__description">알고리즘 문제 풀이</span>
+          </div>
+          <nav className="zoj-header__nav" aria-label="ZOJ 문제집 메뉴">
+            <div className="zoj-header__list">
+              <ProblemsNavigation catalog={catalog} />
+            </div>
+          </nav>
+          <div className="zoj-header__actions" onClick={closeMobileMenu}>
+            {createElement('zoj-service-links', { product: 'problems' })}
+            {createElement('zoj-header-account', {
+              state: token
+                ? 'signed-in'
+                : session.pending
+                  ? 'checking'
+                  : 'signed-out',
+              href: token ? (accountUrl ?? legacyAccount) : session.pending ? undefined : loginTo,
+              handle: access.profile?.handle || undefined,
+              email: session.account?.email,
+              'profile-url':
+                token && accountUrl
+                  ? new URL('/api/header-session', accountUrl).href
+                  : undefined,
+              'onzoj-account-logout': (
+                event: CustomEvent<{
+                  waitUntil: (request: Promise<void>) => void;
+                }>,
+              ) => {
+                event.preventDefault();
+                event.detail.waitUntil(session.logout());
+              },
+            })}
           </div>
         </div>
+        {createElement('zoj-contest-reminder', {
+          'viewer-state': session.pending
+            ? 'checking'
+            : token
+              ? 'signed-in'
+              : 'signed-out',
+        })}
       </header>
-      <main id="practice-content" className="practice-shell">
-        {signOutError && (
-          <PageNotice
-            status="error"
-            message="로그아웃을 완료하지 못했습니다. 다시 시도해 주세요."
-          />
-        )}
+      <main
+        id="practice-content"
+        className={
+          pathname === '/'
+            ? 'practice-shell practice-shell--home'
+            : 'practice-shell'
+        }
+      >
         {!accountPath && token && access.profile && !access.profile.handle && (
           <aside className="practice-onboarding">
             <span>
-              제출, 문제집 만들기 또는 글쓰기를 하려면 {accountIdentityLabel}가
+              제출, 문제셋 만들기 또는 글쓰기를 하려면 {accountIdentityLabel}가
               필요합니다.
             </span>
             <Link to={'/problems/account?next=' + encodeURIComponent(current)}>
@@ -168,8 +200,28 @@ export default function ProblemsPage() {
         )}
         <Routes>
           <Route path="/" element={<ProblemsHome />} />
-          <Route path="/problems" element={<ProblemLibrary />} />
-          <Route path="/problems/publish" element={<ProblemsPublishGuide />} />
+          <Route
+            path="/support/contact"
+            element={createElement('zoj-contact-form', { service: 'problems' })}
+          />
+          <Route path="/problems" element={<ProblemCatalog />} />
+          <Route
+            path="/problems/publish"
+            element={<ProblemProposal access={access} />}
+          />
+          <Route path="/problems/status" element={<PublicSubmissions />} />
+          <Route
+            path="/problems/groups"
+            element={<GroupsIndex access={access} />}
+          />
+          <Route
+            path="/problems/groups/new"
+            element={<GroupCreate access={access} />}
+          />
+          <Route
+            path="/problems/groups/:groupId"
+            element={<GroupDetail access={access} />}
+          />
           <Route
             path="/problems/account"
             element={<ProblemsAccount access={access} loginTo={loginTo} />}
@@ -194,13 +246,10 @@ export default function ProblemsPage() {
             path="/problems/community/:postId"
             element={<CommunityThread access={access} />}
           />
-          <Route
-            path="/problems/review"
-            element={<ProblemReviewIndex access={access} />}
-          />
+          <Route path="/problems/review" element={<ReviewRedirect />} />
           <Route
             path="/problems/review/:problemId"
-            element={<ProblemReviewView access={access} />}
+            element={<ReviewRedirect />}
           />
           <Route
             path="/problems/workbooks"
@@ -220,7 +269,7 @@ export default function ProblemsPage() {
           />
           <Route
             path="/problems/:problemId"
-            element={<ProblemView access={access} />}
+            element={<ProblemDetail access={access} />}
           />
           <Route
             path="*"
@@ -232,20 +281,84 @@ export default function ProblemsPage() {
           />
         </Routes>
       </main>
-      <footer className="practice-footer">
-        <div>
-          <span>ZOJ Problems</span>
-          <nav aria-label="관련 서비스">
-            <a href={contestUrl}>
-              ZOJ Contest <InterfaceIcon name="arrowUpRight" size={14} />
-            </a>
-            <a href={editorUrl}>
-              ZOJ Editor <InterfaceIcon name="arrowUpRight" size={14} />
-            </a>
-          </nav>
-        </div>
-      </footer>
+      {createElement('zoj-site-footer', { product: 'problems' })}
     </div>
+  );
+}
+
+function ProblemsNavigation({
+  catalog,
+  onNavigate,
+}: {
+  catalog: boolean;
+  onNavigate?: () => void;
+}) {
+  const className = 'zoj-header__item';
+  const { pathname } = useLocation();
+  const submissions = /^\/problems\/(status|submissions)(?:\/|$)/.test(
+    pathname,
+  );
+  return (
+    <>
+      <Link
+        className={className}
+        to="/problems"
+        aria-current={catalog ? 'page' : undefined}
+        onClick={onNavigate}
+      >
+        문제집
+      </Link>
+      <NavLink
+        className={className}
+        to="/problems/workbooks"
+        onClick={onNavigate}
+      >
+        문제셋
+      </NavLink>
+      <Link
+        className={className}
+        to="/problems/status"
+        aria-current={submissions ? 'page' : undefined}
+        onClick={onNavigate}
+      >
+        제출 현황
+      </Link>
+      <NavLink className={className} to="/problems/groups" onClick={onNavigate}>
+        그룹
+      </NavLink>
+      <NavLink
+        className={className}
+        to="/problems/community"
+        onClick={onNavigate}
+      >
+        커뮤니티
+      </NavLink>
+      <NavLink
+        className={className}
+        to="/problems/publish"
+        onClick={onNavigate}
+      >
+        문제 제안하기
+      </NavLink>
+      <NavLink className={className} to="/support/contact" onClick={onNavigate}>
+        문의
+      </NavLink>
+    </>
+  );
+}
+
+function ReviewRedirect() {
+  const { pathname, search, hash } = useLocation();
+  const target = new URL('https://admin.zoj.kr/');
+  target.pathname = pathname;
+  target.search = search;
+  target.hash = hash;
+  const href = target.href;
+  useEffect(() => window.location.replace(href), [href]);
+  return (
+    <a className="practice-button" href={href}>
+      문제 공개 심사로 이동
+    </a>
   );
 }
 
@@ -308,6 +421,15 @@ function ProblemsAccount({
                 </a>
               )}
             </div>
+          </div>
+        ) : accountUrl ? (
+          <div className="practice-state">
+            <a
+              className="practice-button practice-button--primary"
+              href={accountUrl}
+            >
+              ZOJ 아이디 등록
+            </a>
           </div>
         ) : (
           <HandleForm

@@ -9,16 +9,20 @@ import {
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import { getPracticeProblem, problemPath } from '@/domains/practice/api';
+import { canManageGroup, getGroup, groupPath } from '@/domains/practice/groups';
 import {
   deleteWorkbook,
   getWorkbook,
+  isPublicWorkbook,
   listWorkbooks,
   workbookPath,
+  workbookQueryKey,
   workbookVisibilityLabels,
   workbooksPath,
   type Workbook,
   type WorkbookDetail as WorkbookData,
   type WorkbookScope,
+  type WorkbookSort,
 } from '@/domains/practice/workbooks';
 import {
   ProblemsDate,
@@ -31,51 +35,78 @@ import {
 } from '@/pages/problems/parts';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import WorkbookForm from './WorkbookForm';
+import WorkbookSocial from './WorkbookSocial';
 import './Workbooks.css';
 
 const pageSize = 20;
-const workbookQueryKey = ['practice', 'workbooks'] as const;
+const scopes: { scope: WorkbookScope; label: string }[] = [
+  { scope: 'public', label: '공개 문제셋' },
+  { scope: 'mine', label: '내 문제셋' },
+  { scope: 'favorites', label: '즐겨찾기' },
+];
 
 export function WorkbookIndex({ access }: { access: ProblemsAccess }) {
   const [search, setSearch] = useSearchParams();
-  const scope = search.get('scope') === 'mine' ? 'mine' : 'public';
+  const active =
+    scopes.find(({ scope }) => scope === search.get('scope')) ?? scopes[0];
+  const sort = search.get('sort') === 'popular' ? 'popular' : 'recent';
+
+  function changeSearch(
+    key: 'scope' | 'sort',
+    value: string,
+    defaultValue: string,
+  ) {
+    const next = new URLSearchParams(search);
+    if (value === defaultValue) next.delete(key);
+    else next.set(key, value);
+    setSearch(next);
+  }
+
+  function workbookRows(token?: string) {
+    return (
+      <WorkbookRows
+        key={active.scope}
+        scope={active.scope}
+        label={active.label}
+        token={token}
+        sort={sort}
+        onSort={(value) => changeSearch('sort', value, 'recent')}
+      />
+    );
+  }
   return (
     <>
       <header className="practice-page-heading practice-page-heading--actions workbook-heading">
         <div>
-          <h1>문제집</h1>
-          <p>주제별로 문제를 모아 풀고, 나만의 문제집을 만들어 공유하세요.</p>
+          <h1>문제셋</h1>
+          <p>주제별로 문제를 모아 풀고, 나만의 문제셋을 만들어 공유하세요.</p>
         </div>
         <Link
           className="practice-button practice-button--primary"
           to={workbooksPath + '/new'}
         >
-          문제집 만들기
+          문제셋 만들기
         </Link>
       </header>
       <section className="practice-card">
-        <nav className="practice-inner-nav" aria-label="문제집 범위">
-          <button
-            type="button"
-            aria-current={scope === 'public' ? 'page' : undefined}
-            onClick={() => setSearch({})}
-          >
-            공개 문제집
-          </button>
-          <button
-            type="button"
-            aria-current={scope === 'mine' ? 'page' : undefined}
-            onClick={() => setSearch({ scope: 'mine' })}
-          >
-            내 문제집
-          </button>
+        <nav className="practice-inner-nav" aria-label="문제셋 범위">
+          {scopes.map(({ scope, label }) => (
+            <button
+              key={scope}
+              type="button"
+              aria-current={active.scope === scope ? 'page' : undefined}
+              onClick={() => changeSearch('scope', scope, 'public')}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
-        {scope === 'mine' ? (
-          <ProblemsGate access={access} action="내 문제집 보기">
-            {(token) => <WorkbookRows scope="mine" token={token} />}
-          </ProblemsGate>
+        {active.scope === 'public' ? (
+          workbookRows(access.token)
         ) : (
-          <WorkbookRows scope="public" token={access.token} />
+          <ProblemsGate access={access} action={active.label + ' 보기'}>
+            {workbookRows}
+          </ProblemsGate>
         )}
       </section>
     </>
@@ -84,10 +115,16 @@ export function WorkbookIndex({ access }: { access: ProblemsAccess }) {
 
 function WorkbookRows({
   scope,
+  label,
+  sort,
   token,
+  onSort,
 }: {
   scope: WorkbookScope;
+  label: string;
+  sort: WorkbookSort;
   token?: string;
+  onSort: (sort: WorkbookSort) => void;
 }) {
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(0);
@@ -95,6 +132,7 @@ function WorkbookRows({
     queryKey: [
       ...workbookQueryKey,
       scope,
+      sort,
       tokenQueryIdentity(token),
       keyword,
       page,
@@ -102,6 +140,7 @@ function WorkbookRows({
     queryFn: ({ signal }) =>
       listWorkbooks(signal, {
         scope,
+        sort,
         keyword,
         offset: page * pageSize,
         limit: pageSize,
@@ -112,27 +151,46 @@ function WorkbookRows({
     <>
       <header className="practice-section-heading">
         <div className="practice-heading-group">
-          <h2>{scope === 'mine' ? '내 문제집' : '공개 문제집'}</h2>
+          <h2>{label}</h2>
           {query.data && (
             <span className="practice-count">
               {query.data.total.toLocaleString('ko-KR')}개
             </span>
           )}
         </div>
-        <ProblemsSearch
-          label="문제집 검색"
-          onSearch={(value) => {
-            setKeyword(value);
-            setPage(0);
-          }}
-        />
+        <div className="workbook-list-controls">
+          <label className="practice-select">
+            <span className="sr-only">문제셋 정렬</span>
+            <select
+              value={sort}
+              onChange={(event) => {
+                setPage(0);
+                onSort(
+                  event.currentTarget.value === 'popular'
+                    ? 'popular'
+                    : 'recent',
+                );
+              }}
+            >
+              <option value="recent">최근 수정순</option>
+              <option value="popular">즐겨찾기 많은 순</option>
+            </select>
+          </label>
+          <ProblemsSearch
+            label="문제셋 검색"
+            onSearch={(value) => {
+              setKeyword(value);
+              setPage(0);
+            }}
+          />
+        </div>
       </header>
       {query.isPending ? (
-        <ProblemsLoading>문제집을 불러오고 있습니다.</ProblemsLoading>
+        <ProblemsLoading>문제셋을 불러오고 있습니다.</ProblemsLoading>
       ) : query.isError ? (
         <ProblemsError
           error={query.error}
-          message="문제집 목록을 불러오지 못했습니다"
+          message="문제셋 목록을 불러오지 못했습니다"
           onRetry={() => void query.refetch()}
         />
       ) : (
@@ -152,8 +210,10 @@ function WorkbookRows({
               {keyword
                 ? '검색 결과가 없습니다.'
                 : scope === 'mine'
-                  ? '아직 만든 문제집이 없습니다.'
-                  : '아직 공개된 문제집이 없습니다.'}
+                  ? '아직 만든 문제셋이 없습니다.'
+                  : scope === 'favorites'
+                    ? '즐겨찾기한 문제셋이 없습니다.'
+                    : '아직 공개된 문제셋이 없습니다.'}
             </div>
           )}
           <ProblemsPager
@@ -182,7 +242,12 @@ function WorkbookRow({
         <div>
           <div className="workbook-list-title">
             <strong>{workbook.title}</strong>
-            {mine && <WorkbookVisibility value={workbook.visibility} />}
+            {mine && (
+              <WorkbookVisibility
+                value={workbook.visibility}
+                group={Boolean(workbook.group_id)}
+              />
+            )}
           </div>
           {workbook.description && (
             <p className="workbook-list-description">{workbook.description}</p>
@@ -191,6 +256,15 @@ function WorkbookRow({
             @{workbook.author_handle}
             <span aria-hidden="true">·</span>
             <ProblemsDate value={workbook.updated_at} />
+            {isPublicWorkbook(workbook) &&
+              workbook.favorite_count !== undefined && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    즐겨찾기 {workbook.favorite_count.toLocaleString('ko-KR')}
+                  </span>
+                </>
+              )}
           </span>
         </div>
         <span className="workbook-list-count">
@@ -202,10 +276,18 @@ function WorkbookRow({
   );
 }
 
-function WorkbookVisibility({ value }: { value: Workbook['visibility'] }) {
+function WorkbookVisibility({
+  value,
+  group = false,
+}: {
+  value: Workbook['visibility'];
+  group?: boolean;
+}) {
   return (
     <span className="practice-chip workbook-visibility" data-visibility={value}>
-      {workbookVisibilityLabels[value]}
+      {group && value === 'private'
+        ? '그룹 전용'
+        : workbookVisibilityLabels[value]}
     </span>
   );
 }
@@ -232,7 +314,15 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
       void queryClient.invalidateQueries({
         queryKey: ['practice', 'overview'],
       });
-      navigate(workbooksPath + '?scope=mine', { replace: true });
+      const groupId = query.data?.group_id;
+      if (groupId) {
+        void queryClient.invalidateQueries({
+          queryKey: ['practice', 'groups'],
+        });
+      }
+      navigate(groupId ? groupPath(groupId) : workbooksPath + '?scope=mine', {
+        replace: true,
+      });
     },
   });
 
@@ -240,8 +330,8 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
     const token = access.token;
     if (!token || !query.data?.can_edit || deletion.isPending) return;
     if (
-      await confirm('이 문제집을 삭제할까요?', {
-        title: '문제집 삭제',
+      await confirm('이 문제셋을 삭제할까요?', {
+        title: '문제셋 삭제',
         confirmLabel: '삭제',
       })
     ) {
@@ -250,16 +340,16 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
   }
 
   if (query.isPending)
-    return <ProblemsLoading>문제집을 불러오고 있습니다.</ProblemsLoading>;
+    return <ProblemsLoading>문제셋을 불러오고 있습니다.</ProblemsLoading>;
   if (query.isError) {
     return (
       <>
         <Link className="practice-back" to={workbooksPath}>
-          <InterfaceIcon name="arrowLeft" size={15} /> 문제집
+          <InterfaceIcon name="arrowLeft" size={15} /> 문제셋
         </Link>
         <ProblemsError
           error={query.error}
-          message="문제집을 불러오지 못했습니다"
+          message="문제셋을 불러오지 못했습니다"
         />
       </>
     );
@@ -270,15 +360,25 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
     <>
       <header className="practice-page-heading practice-page-heading--actions workbook-heading">
         <div>
-          <Link className="practice-back" to={workbooksPath}>
-            <InterfaceIcon name="arrowLeft" size={15} /> 문제집
+          <Link
+            className="practice-back"
+            to={
+              workbook.group_id ? groupPath(workbook.group_id) : workbooksPath
+            }
+          >
+            <InterfaceIcon name="arrowLeft" size={15} />{' '}
+            {workbook.group_id ? '그룹 문제셋' : '문제셋'}
           </Link>
           <h1>{workbook.title}</h1>
           <div className="practice-post-meta workbook-heading-meta">
-            <WorkbookVisibility value={workbook.visibility} />
+            <WorkbookVisibility
+              value={workbook.visibility}
+              group={Boolean(workbook.group_id)}
+            />
             <span>@{workbook.author_handle}</span>
             <ProblemsDate value={workbook.updated_at} />
           </div>
+          <WorkbookSocial workbook={workbook} access={access} />
         </div>
         {canEdit && (
           <div className="practice-toolbar">
@@ -303,13 +403,13 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
       {deletion.isError && (
         <ProblemsError
           error={deletion.error}
-          message="문제집을 삭제하지 못했습니다"
+          message="문제셋을 삭제하지 못했습니다"
         />
       )}
       {workbook.description && (
         <section
           className="practice-card workbook-description"
-          aria-label="문제집 소개"
+          aria-label="문제셋 소개"
         >
           <p className="practice-user-text">{workbook.description}</p>
         </section>
@@ -320,6 +420,9 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
 }
 
 function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
+  const progress = workbook.my_progress;
+  const attempted = new Set(progress?.problem_ids_attempted);
+  const solved = new Set(progress?.problem_ids_solved);
   return (
     <section className="practice-card">
       <header className="practice-section-heading">
@@ -327,6 +430,21 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
           <h2>수록 문제</h2>
           <span className="practice-count">{workbook.problem_count}개</span>
         </div>
+        {progress && (
+          <div className="workbook-progress-summary">
+            <span>
+              <strong>{progress.solved_count}</strong> /{' '}
+              {workbook.problem_count} 해결
+            </span>
+            {workbook.problem_count > 0 && (
+              <progress
+                aria-label="문제셋 풀이 진행 현황"
+                value={progress.solved_count}
+                max={workbook.problem_count}
+              />
+            )}
+          </div>
+        )}
       </header>
       <div className="practice-table-scroll">
         <table className="practice-table workbook-problem-table">
@@ -334,19 +452,46 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
             <tr>
               <th scope="col">순서</th>
               <th scope="col">번호</th>
-              <th scope="col">제목</th>
+              <th className="workbook-problem-title" scope="col">
+                제목
+              </th>
+              {progress && (
+                <th className="workbook-problem-status" scope="col">
+                  내 풀이
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {workbook.problems.map((problem, index) => (
               <tr key={problem.id}>
                 <td>{index + 1}</td>
-                <td>
+                <td className="workbook-problem-id">
                   <span className="practice-problem-number">{problem.id}</span>
                 </td>
-                <td>
+                <td className="workbook-problem-title">
                   <Link to={problemPath(problem.id)}>{problem.title}</Link>
                 </td>
+                {progress && (
+                  <td className="workbook-problem-status">
+                    <span
+                      className="practice-verdict"
+                      data-tone={
+                        solved.has(problem.id)
+                          ? 'success'
+                          : attempted.has(problem.id)
+                            ? 'waiting'
+                            : undefined
+                      }
+                    >
+                      {solved.has(problem.id)
+                        ? '해결'
+                        : attempted.has(problem.id)
+                          ? '시도'
+                          : '미시도'}
+                    </span>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -366,15 +511,29 @@ export function WorkbookEditor({
   const { workbookId } = useParams();
   const [search] = useSearchParams();
   const initialProblemId = search.get('problem_id') ?? '';
-  const title = mode === 'edit' ? '문제집 편집' : '문제집 만들기';
+  const groupId =
+    mode === 'create' ? search.get('group_id') || undefined : undefined;
+  const title =
+    mode === 'edit'
+      ? '문제셋 편집'
+      : groupId
+        ? '그룹 문제셋 만들기'
+        : '문제셋 만들기';
   return (
     <>
       <header className="practice-page-heading workbook-heading">
         <Link
           className="practice-back"
-          to={workbookId ? workbookPath(workbookId) : workbooksPath}
+          to={
+            workbookId
+              ? workbookPath(workbookId)
+              : groupId
+                ? groupPath(groupId)
+                : workbooksPath
+          }
         >
-          <InterfaceIcon name="arrowLeft" size={15} /> 문제집
+          <InterfaceIcon name="arrowLeft" size={15} />{' '}
+          {groupId ? '그룹 문제셋' : '문제셋'}
         </Link>
         <h1>{title}</h1>
       </header>
@@ -384,11 +543,13 @@ export function WorkbookEditor({
             key={JSON.stringify([
               mode,
               workbookId,
+              groupId,
               initialProblemId,
               access.profile?.handle,
             ])}
             workbookId={mode === 'edit' ? workbookId : undefined}
             initialProblemId={mode === 'create' ? initialProblemId : ''}
+            groupId={groupId}
             token={token}
           />
         )}
@@ -400,10 +561,12 @@ export function WorkbookEditor({
 function WorkbookEditorData({
   workbookId,
   initialProblemId,
+  groupId,
   token,
 }: {
   workbookId?: string;
   initialProblemId: string;
+  groupId?: string;
   token: string;
 }) {
   const workbook = useQuery({
@@ -421,28 +584,55 @@ function WorkbookEditorData({
     queryFn: ({ signal }) => getPracticeProblem(initialProblemId, signal),
     enabled: Boolean(initialProblemId),
   });
+  const scopeGroupId = workbookId ? workbook.data?.group_id : groupId;
+  const group = useQuery({
+    queryKey: [
+      'practice',
+      'groups',
+      'detail',
+      tokenQueryIdentity(token),
+      scopeGroupId,
+    ],
+    queryFn: ({ signal }) => getGroup(scopeGroupId ?? '', signal, token),
+    enabled: Boolean(scopeGroupId),
+  });
 
   if (
     (workbookId && workbook.isPending) ||
-    (initialProblemId && initialProblem.isPending)
+    (initialProblemId && initialProblem.isPending) ||
+    (scopeGroupId && group.isPending)
   ) {
     return (
-      <ProblemsLoading>문제집 편집 정보를 불러오고 있습니다.</ProblemsLoading>
+      <ProblemsLoading>문제셋 편집 정보를 불러오고 있습니다.</ProblemsLoading>
     );
   }
   if (workbookId && workbook.isError) {
     return (
       <ProblemsError
         error={workbook.error}
-        message="문제집을 불러오지 못했습니다"
+        message="문제셋을 불러오지 못했습니다"
       />
     );
   }
   if (workbookId && !workbook.data?.can_edit) {
     return (
-      <div className="practice-state">
-        내가 만든 문제집을 편집할 수 있습니다.
-      </div>
+      <div className="practice-state">이 문제셋을 편집할 권한이 없습니다.</div>
+    );
+  }
+  if (scopeGroupId && group.isError) {
+    return (
+      <ProblemsError
+        error={group.error}
+        message="그룹을 불러오지 못했습니다"
+        onRetry={() => void group.refetch()}
+      />
+    );
+  }
+  if (scopeGroupId && !canManageGroup(group.data?.role)) {
+    return (
+      <p className="practice-state">
+        그룹장이나 관리자가 그룹 문제셋을 편집할 수 있습니다.
+      </p>
     );
   }
   return (
@@ -457,6 +647,7 @@ function WorkbookEditorData({
         token={token}
         workbook={workbook.data}
         initialProblem={initialProblem.data}
+        group={group.data}
       />
     </>
   );
