@@ -76,6 +76,11 @@ server {
         proxy_send_timeout 4s;
     }
 
+    # Service-only routes are reachable through the private LAN API, never
+    # through the browser-facing proxy. Nginx matches normalized URI paths.
+    location = /problems-api/internal { return 404; }
+    location ^~ /problems-api/internal/ { return 404; }
+
     location ^~ /problems-api/ {
         proxy_pass http://${PROBLEMS_API_UPSTREAM}/api/;
         proxy_http_version 1.1;

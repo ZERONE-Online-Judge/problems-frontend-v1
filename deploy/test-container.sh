@@ -57,6 +57,23 @@ rg -qi '^Cache-Control: no-cache' "$test_dir/page.headers"
 rg -qi '^X-Content-Type-Options: nosniff' "$test_dir/page.headers"
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/assets/missing.js")" = 404
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/api/private")" = 404
+for private_path in \
+  '/api/internal/core-admin/stats' \
+  '/problems-api/internal' \
+  '/problems-api/internal/core-admin/stats' \
+  '/problems-api/internal%2Fcore-admin/stats' \
+  '/problems-api/%69nternal/core-admin/stats' \
+  '/problems-api%2Finternal/core-admin/stats' \
+  '/problems-api/%2Finternal/core-admin/stats' \
+  '/problems-api/anything/../internal/core-admin/stats' \
+  '/problems-api/anything/%2e%2e/internal/core-admin/stats' \
+  '/problems-api//internal/core-admin/stats' \
+  '/problems-api/%2e/internal/core-admin/stats'; do
+  test "$(curl --path-as-is -sS -H 'Authorization: Bearer fixture-token' \
+    -o /dev/null -w '%{http_code}' "$origin$private_path")" = 404
+done
+test "$(curl -sS -X POST -H 'Authorization: Bearer fixture-token' \
+  -o /dev/null -w '%{http_code}' "$origin/problems-api/internal/core-admin/stats")" = 404
 test "$(curl -sS -X POST -o /dev/null -w '%{http_code}' "$origin/api/public/service-notices")" = 405
 test "$(curl -sS -H 'X-Forwarded-For: 127.0.0.1' -o /dev/null -w '%{http_code}' "$origin/healthz")" = 403
 curl -fsS -D "$test_dir/resource.headers" \
