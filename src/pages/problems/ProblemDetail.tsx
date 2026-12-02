@@ -13,6 +13,7 @@ import StatementLanguageSelect from '@/components/problem/StatementLanguageSelec
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   getPracticeProblem,
+  getProblemManagementAccess,
   submitPracticeSolution,
   type PracticeLanguageLimits,
   type PracticeProblem,
@@ -121,6 +122,29 @@ function ProblemWorkspace({
 }) {
   const [search] = useSearchParams();
   const { state } = useLocation();
+  const management = useQuery({
+    queryKey: [
+      'practice',
+      'management-access',
+      tokenQueryIdentity(access.token || ''),
+    ],
+    queryFn: ({ signal }) => getProblemManagementAccess(access.token!, signal),
+    enabled: Boolean(access.token),
+    staleTime: 30_000,
+    retry: false,
+  });
+  const canManage = Boolean(
+    access.token &&
+    management.data?.permissions.some((permission) =>
+      [
+        'problems.content.view',
+        'problems.content.update',
+        'problems.judge.view',
+        'problems.judge.update',
+        'problems.rejudge',
+      ].includes(permission),
+    ),
+  );
   const returnPath = state?.catalogLocation;
   const catalogPath =
     typeof returnPath === 'string' && /^\/problems(?:\?|$)/.test(returnPath)
@@ -164,12 +188,25 @@ function ProblemWorkspace({
           >
             <InterfaceIcon name="arrowLeft" size={16} /> 문제 목록
           </Link>
-          <Link
-            className="practice-detail-secondary"
-            to={'/problems/workbooks/new' + problemQuery}
-          >
-            <InterfaceIcon name="list" size={16} /> 문제셋 만들기
-          </Link>
+          <div className="practice-detail-secondary-actions">
+            {canManage && (
+              <a
+                className="practice-detail-secondary"
+                href={
+                  'https://admin.zoj.kr/problems/manage/' +
+                  encodeURIComponent(problem.id)
+                }
+              >
+                문제 관리 <InterfaceIcon name="arrowRight" size={16} />
+              </a>
+            )}
+            <Link
+              className="practice-detail-secondary"
+              to={'/problems/workbooks/new' + problemQuery}
+            >
+              <InterfaceIcon name="list" size={16} /> 문제셋 만들기
+            </Link>
+          </div>
         </div>
         <span className="practice-detail-number">문제 {problem.id}</span>
         <h1 className="practice-detail-title" lang={language}>

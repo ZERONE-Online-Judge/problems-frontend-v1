@@ -210,7 +210,11 @@ async function request<T>(
 function practiceApiError(response: Response, payload: unknown) {
   const detail = (payload as { detail?: unknown } | null)?.detail;
   if (typeof detail === 'string') {
-    return new ApiClientError(response.status, 'problems_request_failed', detail);
+    return new ApiClientError(
+      response.status,
+      'problems_request_failed',
+      detail,
+    );
   }
   if (
     detail &&
@@ -223,10 +227,18 @@ function practiceApiError(response: Response, payload: unknown) {
         ? detail.code
         : 'problems_request_failed';
     const details =
-      'details' in detail && detail.details && typeof detail.details === 'object'
+      'details' in detail &&
+      detail.details &&
+      typeof detail.details === 'object'
         ? (detail.details as Record<string, unknown>)
         : undefined;
-    return new ApiClientError(response.status, code, detail.message, undefined, details);
+    return new ApiClientError(
+      response.status,
+      code,
+      detail.message,
+      undefined,
+      details,
+    );
   }
   return toApiError(response, payload);
 }
@@ -377,4 +389,14 @@ export function deleteCommunityEntry(
     encodeURIComponent(id) +
     (commentId ? '/comments/' + encodeURIComponent(commentId) : '');
   return request<undefined>(path, { token, method: 'DELETE' });
+}
+
+export function getProblemManagementAccess(
+  token: string,
+  signal?: AbortSignal,
+) {
+  return request<{ permissions: string[] }>('/me/management-access', {
+    token,
+    signal,
+  });
 }

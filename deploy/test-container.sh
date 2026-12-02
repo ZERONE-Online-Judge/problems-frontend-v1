@@ -137,7 +137,7 @@ import json
 import sys
 
 port = int(sys.argv[1])
-path = "/problems-api/editor/problems/publication-requests?source_revision=7"
+paths = [f"/problems-api/editor/problems/{name}?source_revision=7" for name in ("publication-requests", "publication-updates")]
 
 def probe(path, size):
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
@@ -155,16 +155,17 @@ def probe(path, size):
     finally:
         connection.close()
 
-for size in (513 * 1024**2, 2 * 1024**3):
-    status, body = probe(path, size)
-    assert status == 200, (size, status, body[:200])
-    value = json.loads(body)
-    headers = {key.lower(): item for key, item in value["headers"].items()}
-    assert value["path"] == "/api/editor/problems/publication-requests?source_revision=7"
-    assert headers["content-length"] == str(size)
-    assert headers["x-editor-signature"] == "fixture-signature"
-    assert "cookie" not in headers
-assert probe(path, 2 * 1024**3 + 1)[0] == 413
+for path in paths:
+    for size in (513 * 1024**2, 2 * 1024**3):
+        status, body = probe(path, size)
+        assert status == 200, (size, status, body[:200])
+        value = json.loads(body)
+        headers = {key.lower(): item for key, item in value["headers"].items()}
+        assert value["path"] == path.replace("/problems-api/", "/api/")
+        assert headers["content-length"] == str(size)
+        assert headers["x-editor-signature"] == "fixture-signature"
+        assert "cookie" not in headers
+    assert probe(path, 2 * 1024**3 + 1)[0] == 413
 assert probe("/problems-api/submissions", 65 * 1024**2)[0] == 413
 print("Publication proxy accepts 2 GiB and rejects one byte over without a large fixture.")
 PY
