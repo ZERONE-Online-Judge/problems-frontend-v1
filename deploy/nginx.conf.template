@@ -81,6 +81,24 @@ server {
     location = /problems-api/internal { return 404; }
     location ^~ /problems-api/internal/ { return 404; }
 
+    # Editor sends verified ZOJ packages here. Stream the shared 2 GiB
+    # package allowance; other browser API routes keep their smaller limit.
+    location = /problems-api/editor/problems/publication-requests {
+        client_max_body_size 2g;
+        proxy_request_buffering off;
+        proxy_pass http://${PROBLEMS_API_UPSTREAM}/api/editor/problems/publication-requests;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Cookie "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Connection "";
+        proxy_hide_header Set-Cookie;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
     location ^~ /problems-api/ {
         proxy_pass http://${PROBLEMS_API_UPSTREAM}/api/;
         proxy_http_version 1.1;

@@ -20,6 +20,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        # Size-boundary probes deliberately send only headers. The streamed
+        # upstream can reject/authenticate before a large body is uploaded.
+        self.do_GET()
+
     def do_GET(self):
         payload = json.dumps({"path": self.path, "headers": dict(self.headers)}).encode()
         self.send_response(200)
@@ -125,6 +130,43 @@ assert auth["path"] == "/api/auth/general/problems-id"
 assert headers["cookie"] == "zoj_identity=fixture-session"
 assert headers["origin"] == "https://problems.zoj.kr"
 assert headers["x-forwarded-proto"] == "https"
+PY
+python3 - "$port" <<'PY'
+import http.client
+import json
+import sys
+
+port = int(sys.argv[1])
+path = "/problems-api/editor/problems/publication-requests?source_revision=7"
+
+def probe(path, size):
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        connection.putrequest("POST", path)
+        for name, value in {
+            "Content-Length": str(size), "Expect": "100-continue", "Connection": "close",
+            "Content-Type": "application/zip", "Cookie": "zoj_identity=fixture-session",
+            "X-Editor-Signature": "fixture-signature",
+        }.items():
+            connection.putheader(name, value)
+        connection.endheaders()
+        response = connection.getresponse()
+        return response.status, response.read()
+    finally:
+        connection.close()
+
+for size in (513 * 1024**2, 2 * 1024**3):
+    status, body = probe(path, size)
+    assert status == 200, (size, status, body[:200])
+    value = json.loads(body)
+    headers = {key.lower(): item for key, item in value["headers"].items()}
+    assert value["path"] == "/api/editor/problems/publication-requests?source_revision=7"
+    assert headers["content-length"] == str(size)
+    assert headers["x-editor-signature"] == "fixture-signature"
+    assert "cookie" not in headers
+assert probe(path, 2 * 1024**3 + 1)[0] == 413
+assert probe("/problems-api/submissions", 65 * 1024**2)[0] == 413
+print("Publication proxy accepts 2 GiB and rejects one byte over without a large fixture.")
 PY
 docker run -d --name "$denied" --network "$network" -p 127.0.0.1::80 \
   -e "PROBLEMS_API_UPSTREAM=$api:8073" \

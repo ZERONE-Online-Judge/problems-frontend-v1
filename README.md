@@ -55,6 +55,10 @@ docker build --build-arg PROBLEMS_FRONTEND_REVISION="$(git rev-parse HEAD)" -t z
 
 `/api/auth/general/problems-sso`, `problems-id`, `problems-logout` 세 인증 경로에만 공유 SSO 쿠키를 전달합니다. `/problems-api/*`에서는 쿠키와 응답의 `Set-Cookie`를 제거하고 Bearer 인증을 유지합니다. 공통 공지사항은 내부 Core Main(`10.10.10.101:8080/api/public/service-notices`)의 별도 GET 전용 프록시를 통해 조회하며 Main 장애가 웹 서버 시작을 막지 않습니다. SPA 하위 경로 새로고침은 `index.html`을 반환하고, 없는 정적 자산/API 경로는 404를 유지합니다.
 
+Editor의 서명된 공개 요청 경로에는 검증된 ZOJ ZIP의 공통 한도인 2 GiB를 적용합니다.
+요청 본문을 버퍼링하지 않고 API로 전달하며, 나머지 브라우저 API 경로는 기존 한도를 유지합니다.
+개별 저장 파일과 생성 출력은 Editor와 같은 128 MiB 기준이며, 제출용 코드는 1 MiB입니다.
+
 폰트와 코드 편집기·워커는 Problems 자체 정적 자산으로 제공합니다. 실행 중 외부 폰트/Monaco CDN 연결이 필요하지 않습니다. 코드 편집기는 실제 필요한 화면에서만 불러옵니다.
 
 컨테이너 프록시·쿠키 격리·접근 제한 검증은 아래 명령으로 실행합니다. 실제 계정이나 서비스 데이터는 사용하지 않으며 임시 API 컨테이너와 네트워크는 종료 시 제거합니다.
