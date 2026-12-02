@@ -15,6 +15,7 @@ cleanup() {
 trap cleanup EXIT
 cat > "$test_dir/api.py" <<'PY'
 import json
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
@@ -29,11 +30,27 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
 
+# Exercise the readiness guard rather than relying on Docker's start timing.
+time.sleep(1)
 HTTPServer(("0.0.0.0", 8073), Handler).serve_forever()
 PY
 docker network create "$network" >/dev/null
 docker run -d --name "$api" --network "$network" \
   -v "$test_dir/api.py:/qa/api.py:ro" python:3.12-alpine python /qa/api.py >/dev/null
+api_ready=false
+for _ in $(seq 1 30); do
+  if docker exec "$api" python -c \
+    'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8073/", timeout=1).close()' >/dev/null 2>&1; then
+    api_ready=true
+    break
+  fi
+  sleep 1
+done
+if [[ $api_ready != true ]]; then
+  docker logs "$api"
+  echo 'The isolated API fixture did not become ready.' >&2
+  exit 1
+fi
 docker run -d --name "$web" --network "$network" -p 127.0.0.1::80 \
   -e "PROBLEMS_API_UPSTREAM=$api:8073" \
   -e PROBLEMS_INGRESS_CIDR=0.0.0.0/0 "$image" >/dev/null

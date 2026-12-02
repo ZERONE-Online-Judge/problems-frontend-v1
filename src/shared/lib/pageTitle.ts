@@ -1,0 +1,41 @@
+import { matchPath } from 'react-router-dom';
+
+export const problemsPages = {
+  home: { path: '/', title: '홈' },
+  contact: { path: '/support/contact', title: '문의' },
+  catalog: { path: '/problems', title: '문제집' },
+  publish: { path: '/problems/publish', title: '문제 제안하기' },
+  status: { path: '/problems/status', title: '제출 현황' },
+  groups: { path: '/problems/groups', title: '그룹' },
+  groupCreate: { path: '/problems/groups/new', title: '그룹 만들기' },
+  group: { path: '/problems/groups/:groupId', title: '그룹' },
+  account: { path: '/problems/account', title: '내 계정' },
+  submissions: { path: '/problems/submissions', title: '내 제출' },
+  submission: {
+    path: '/problems/submissions/:submissionId',
+    title: '제출 상세',
+  },
+  community: { path: '/problems/community', title: '커뮤니티' },
+  communityCompose: { path: '/problems/community/new', title: '글쓰기' },
+  communityThread: { path: '/problems/community/:postId', title: '커뮤니티' },
+  review: { path: '/problems/review', title: '문제 공개 심사' },
+  reviewDetail: {
+    path: '/problems/review/:problemId',
+    title: '문제 공개 심사',
+  },
+  workbooks: { path: '/problems/workbooks', title: '문제셋' },
+  workbookCreate: { path: '/problems/workbooks/new', title: '문제셋 만들기' },
+  workbookEdit: {
+    path: '/problems/workbooks/:workbookId/edit',
+    title: '문제셋 수정',
+  },
+  workbook: { path: '/problems/workbooks/:workbookId', title: '문제셋' },
+  problem: { path: '/problems/:problemId', title: '문제' },
+} as const;
+
+export function problemsPageTitle(pathname: string) {
+  const page = Object.values(problemsPages).find(({ path }) =>
+    matchPath({ path, end: true }, pathname),
+  );
+  return `ZOJ Problems | ${page?.title ?? '페이지를 찾을 수 없습니다'}`;
+}

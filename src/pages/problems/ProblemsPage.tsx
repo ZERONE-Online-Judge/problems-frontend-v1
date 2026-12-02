@@ -23,6 +23,7 @@ import {
 } from '@/domains/practice/api';
 import { isApiClientError } from '@/shared/api/errors';
 import { safeProblemsReturnPath } from '@/shared/lib/loginRedirect';
+import { problemsPages, problemsPageTitle } from '@/shared/lib/pageTitle';
 import PageNotice from '@/shared/ui/PageNotice';
 import {
   WorkbookDetail,
@@ -49,6 +50,9 @@ export default function ProblemsPage() {
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const identity = session.accountId ?? tokenQueryIdentity(token);
   const { pathname, search, hash } = useLocation();
+  useEffect(() => {
+    document.title = problemsPageTitle(pathname);
+  }, [pathname]);
   const current = pathname + search + hash;
   const loginTo = session.loginUrl(current);
   const query = useQuery({
@@ -153,7 +157,11 @@ export default function ProblemsPage() {
                 : session.pending
                   ? 'checking'
                   : 'signed-out',
-              href: token ? (accountUrl ?? legacyAccount) : session.pending ? undefined : loginTo,
+              href: token
+                ? (accountUrl ?? legacyAccount)
+                : session.pending
+                  ? undefined
+                  : loginTo,
               handle: access.profile?.handle || undefined,
               email: session.account?.email,
               'profile-url':
@@ -199,76 +207,85 @@ export default function ProblemsPage() {
           </aside>
         )}
         <Routes>
-          <Route path="/" element={<ProblemsHome />} />
+          <Route path={problemsPages.home.path} element={<ProblemsHome />} />
           <Route
-            path="/support/contact"
+            path={problemsPages.contact.path}
             element={createElement('zoj-contact-form', { service: 'problems' })}
           />
-          <Route path="/problems" element={<ProblemCatalog />} />
           <Route
-            path="/problems/publish"
+            path={problemsPages.catalog.path}
+            element={<ProblemCatalog />}
+          />
+          <Route
+            path={problemsPages.publish.path}
             element={<ProblemProposal access={access} />}
           />
-          <Route path="/problems/status" element={<PublicSubmissions />} />
           <Route
-            path="/problems/groups"
+            path={problemsPages.status.path}
+            element={<PublicSubmissions />}
+          />
+          <Route
+            path={problemsPages.groups.path}
             element={<GroupsIndex access={access} />}
           />
           <Route
-            path="/problems/groups/new"
+            path={problemsPages.groupCreate.path}
             element={<GroupCreate access={access} />}
           />
           <Route
-            path="/problems/groups/:groupId"
+            path={problemsPages.group.path}
             element={<GroupDetail access={access} />}
           />
           <Route
-            path="/problems/account"
+            path={problemsPages.account.path}
             element={<ProblemsAccount access={access} loginTo={loginTo} />}
           />
           <Route
-            path="/problems/submissions"
+            path={problemsPages.submissions.path}
             element={<MyPracticeSubmissions access={access} />}
           />
           <Route
-            path="/problems/submissions/:submissionId"
+            path={problemsPages.submission.path}
             element={<PracticeSubmissionView access={access} />}
           />
           <Route
-            path="/problems/community"
+            path={problemsPages.community.path}
             element={<CommunityIndex access={access} />}
           />
           <Route
-            path="/problems/community/new"
+            path={problemsPages.communityCompose.path}
             element={<CommunityCompose access={access} />}
           />
           <Route
-            path="/problems/community/:postId"
+            path={problemsPages.communityThread.path}
             element={<CommunityThread access={access} />}
           />
-          <Route path="/problems/review" element={<ReviewRedirect />} />
           <Route
-            path="/problems/review/:problemId"
+            path={problemsPages.review.path}
             element={<ReviewRedirect />}
           />
           <Route
-            path="/problems/workbooks"
+            path={problemsPages.reviewDetail.path}
+            element={<ReviewRedirect />}
+          />
+          <Route
+            path={problemsPages.workbooks.path}
             element={<WorkbookIndex access={access} />}
           />
           <Route
-            path="/problems/workbooks/new"
+            path={problemsPages.workbookCreate.path}
             element={<WorkbookEditor mode="create" access={access} />}
           />
           <Route
-            path="/problems/workbooks/:workbookId"
+            path={problemsPages.workbook.path}
             element={<WorkbookDetail access={access} />}
           />
           <Route
-            path="/problems/workbooks/:workbookId/edit"
+            path={problemsPages.workbookEdit.path}
             element={<WorkbookEditor mode="edit" access={access} />}
           />
           <Route
-            path="/problems/:problemId"
+            path={problemsPages.problem.path}
             element={<ProblemDetail access={access} />}
           />
           <Route
@@ -302,46 +319,54 @@ function ProblemsNavigation({
     <>
       <Link
         className={className}
-        to="/problems"
+        to={problemsPages.catalog.path}
         aria-current={catalog ? 'page' : undefined}
         onClick={onNavigate}
       >
-        문제집
+        {problemsPages.catalog.title}
       </Link>
       <NavLink
         className={className}
-        to="/problems/workbooks"
+        to={problemsPages.workbooks.path}
         onClick={onNavigate}
       >
-        문제셋
+        {problemsPages.workbooks.title}
       </NavLink>
       <Link
         className={className}
-        to="/problems/status"
+        to={problemsPages.status.path}
         aria-current={submissions ? 'page' : undefined}
         onClick={onNavigate}
       >
-        제출 현황
+        {problemsPages.status.title}
       </Link>
-      <NavLink className={className} to="/problems/groups" onClick={onNavigate}>
-        그룹
+      <NavLink
+        className={className}
+        to={problemsPages.groups.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.groups.title}
       </NavLink>
       <NavLink
         className={className}
-        to="/problems/community"
+        to={problemsPages.community.path}
         onClick={onNavigate}
       >
-        커뮤니티
+        {problemsPages.community.title}
       </NavLink>
       <NavLink
         className={className}
-        to="/problems/publish"
+        to={problemsPages.publish.path}
         onClick={onNavigate}
       >
-        문제 제안하기
+        {problemsPages.publish.title}
       </NavLink>
-      <NavLink className={className} to="/support/contact" onClick={onNavigate}>
-        문의
+      <NavLink
+        className={className}
+        to={problemsPages.contact.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.contact.title}
       </NavLink>
     </>
   );
