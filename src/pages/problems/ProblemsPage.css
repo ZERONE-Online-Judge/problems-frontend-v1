@@ -411,11 +411,6 @@
 a.practice-verdict:hover {
   text-decoration: underline;
 }
-.practice-progress {
-  margin-left: 6px;
-  color: var(--practice-muted);
-  font-size: 13px;
-}
 .practice-code {
   width: calc(100% - 36px);
   margin: 18px;

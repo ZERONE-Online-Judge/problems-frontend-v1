@@ -1,23 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
-import { problemPath } from '@/domains/practice/api';
+import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
+import {
+  practiceSubmissionResubmitPath,
+  problemPath,
+} from '@/domains/practice/api';
 import {
   getPublicSubmissionFeed,
   publicSubmissionStatuses,
   type QueueEstimate,
 } from '@/domains/practice/submissionFeed';
 import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
-import {
-  submissionStatusLabel,
-  submissionStatusTone,
-} from '@/domains/submissionScoreboard/status';
 import Select from '@/shared/ui/Select';
 import {
   ProblemsDate,
   ProblemsError,
   ProblemsLoading,
   ProblemsPager,
+  type ProblemsAccess,
 } from './parts';
 import './PublicSubmissions.css';
 
@@ -106,7 +107,11 @@ function QueueStatus({ queue }: { queue: QueueEstimate }) {
   );
 }
 
-export default function PublicSubmissions() {
+export default function PublicSubmissions({
+  access,
+}: {
+  access: ProblemsAccess;
+}) {
   const [search, setSearch] = useSearchParams();
   const pageParam = search.get('page') ?? '1';
   const page = /^\d{1,6}$/.test(pageParam)
@@ -300,17 +305,7 @@ export default function PublicSubmissions() {
                         </Link>
                       </td>
                       <td>
-                        <span
-                          className="practice-verdict"
-                          data-tone={submissionStatusTone(item.status)}
-                        >
-                          {submissionStatusLabel(item.status)}
-                        </span>
-                        {item.score != null && (
-                          <span className="practice-feed-annotation">
-                            {item.score}점
-                          </span>
-                        )}
+                        <PracticeSubmissionResult submission={item} />
                         {item.estimated_start_seconds != null && (
                           <span className="practice-feed-annotation">
                             시작까지{' '}
@@ -328,7 +323,23 @@ export default function PublicSubmissions() {
                           ? '—'
                           : item.runtime_ms.toLocaleString('ko-KR') + ' ms'}
                       </td>
-                      <td>{judgeLanguageLabel(item.language)}</td>
+                      <td>
+                        {access.token &&
+                        !access.pending &&
+                        !access.error &&
+                        access.profile?.handle &&
+                        item.author_handle === access.profile.handle ? (
+                          <Link
+                            to={practiceSubmissionResubmitPath(item)}
+                            className="practice-language-link"
+                            title="이 코드로 다시 제출"
+                          >
+                            {judgeLanguageLabel(item.language)}
+                          </Link>
+                        ) : (
+                          judgeLanguageLabel(item.language)
+                        )}
+                      </td>
                       <td>
                         <ProblemsDate value={item.created_at} />
                       </td>

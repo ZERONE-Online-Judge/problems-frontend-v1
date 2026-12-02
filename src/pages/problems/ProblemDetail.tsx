@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
@@ -13,6 +14,7 @@ import StatementLanguageSelect from '@/components/problem/StatementLanguageSelec
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   getPracticeProblem,
+  getPracticeSubmission,
   getProblemManagementAccess,
   submitPracticeSolution,
   type PracticeLanguageLimits,
@@ -26,7 +28,7 @@ import {
   submissionStatusTone,
 } from '@/domains/submissionScoreboard/status';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
-import { formatUserApiError } from '@/shared/api/errors';
+import { ApiClientError, formatUserApiError } from '@/shared/api/errors';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 import { ProblemQuestions } from './Community';
 import { ProblemSubmissionHistory } from './ProblemLibrary';
@@ -266,7 +268,14 @@ function ProblemWorkspace({
               <ProblemsGate access={access} action="코드 제출">
                 {(token) => (
                   <PracticeSubmit
-                    key={tokenQueryIdentity(token)}
+                    key={
+                      tokenQueryIdentity(token) +
+                      ':' +
+                      (search.get('submission_id') ?? '')
+                    }
+                    sourceSubmissionId={
+                      search.get('submission_id') || undefined
+                    }
                     problem={problem}
                     token={token}
                     standalone={view === 'submit'}
@@ -627,17 +636,22 @@ function PracticeSubmit({
   problem,
   token,
   standalone,
+  sourceSubmissionId,
 }: {
   problem: PracticeProblem;
   token: string;
   standalone: boolean;
+  sourceSubmissionId?: string;
 }) {
-  const available = problem.languages?.includes('python313')
-    ? [...supportedLanguages, 'python313' as const]
-    : supportedLanguages;
-  const allowed = available.filter(
-    (language) => !problem.languages || problem.languages.includes(language),
-  );
+  const navigate = useNavigate();
+  const allowed = useMemo(() => {
+    const available = problem.languages?.includes('python313')
+      ? [...supportedLanguages, 'python313' as const]
+      : supportedLanguages;
+    return available.filter(
+      (language) => !problem.languages || problem.languages.includes(language),
+    );
+  }, [problem.languages]);
   const client = useQueryClient();
   const identity = tokenQueryIdentity(token);
   const storageKey =
@@ -670,17 +684,62 @@ function PracticeSubmit({
   const language = allowed.includes(draft.language)
     ? draft.language
     : (allowed[0] ?? 'cpp17');
-  function updateDraft(update: Partial<typeof draft>) {
-    const next = { ...draftRef.current, ...update };
-    draftRef.current = next;
-    setDraft(next);
-    if (!storageKey) return;
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Storage availability does not affect editing.
-    }
-  }
+  const updateDraft = useCallback(
+    (update: Partial<typeof draft>) => {
+      const next = { ...draftRef.current, ...update };
+      draftRef.current = next;
+      setDraft(next);
+      if (!storageKey) return;
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Storage availability does not affect editing.
+      }
+    },
+    [storageKey],
+  );
+  const [sourceLoading, setSourceLoading] = useState(
+    Boolean(sourceSubmissionId),
+  );
+  const [sourceError, setSourceError] = useState<unknown>();
+  const loadedSource = useRef<string | null>(null);
+  useEffect(() => {
+    if (!sourceSubmissionId || loadedSource.current === sourceSubmissionId)
+      return;
+    const controller = new AbortController();
+    getPracticeSubmission(token, sourceSubmissionId, controller.signal)
+      .then((submission) => {
+        if (controller.signal.aborted) return;
+        if (submission.problem_id !== problem.id) {
+          throw new ApiClientError(
+            409,
+            'problems_submission_problem_mismatch',
+            '이 문제에 제출한 코드를 선택해 주세요.',
+          );
+        }
+        if (!allowed.includes(submission.language)) {
+          throw new ApiClientError(
+            409,
+            'problems_submission_language_unavailable',
+            '이 제출의 언어는 현재 이 문제에서 허용되지 않습니다. 기존 작성 코드는 유지됩니다.',
+          );
+        }
+        updateDraft({
+          language: submission.language,
+          code: submission.source_code,
+        });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setSourceError(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          loadedSource.current = sourceSubmissionId;
+          setSourceLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [sourceSubmissionId, token, problem.id, allowed, updateDraft]);
   const mutation = useMutation({
     mutationFn: () =>
       submitPracticeSolution(token, problem.id, language, draft.code),
@@ -693,6 +752,19 @@ function PracticeSubmit({
       });
     },
   });
+  function submit() {
+    if (mutation.isPending) return;
+    mutation.mutate(undefined, {
+      onSuccess: (submission) => {
+        client.setQueryData(
+          ['practice', 'submission', identity, submission.id],
+          submission,
+        );
+        navigate('/problems/submissions/' + encodeURIComponent(submission.id));
+        window.scrollTo(0, 0);
+      },
+    });
+  }
   if (!allowed.length)
     return (
       <div className="practice-state">
@@ -700,38 +772,41 @@ function PracticeSubmit({
       </div>
     );
 
+  if (sourceLoading) {
+    return (
+      <ProblemsLoading>이전에 제출한 코드를 불러오고 있습니다.</ProblemsLoading>
+    );
+  }
   return (
-    <ProblemSubmitPanel
-      allowedLanguages={allowed}
-      problemCode={problem.id}
-      problemTitle={problem.title}
-      layout={standalone ? 'standalone' : 'side'}
-      language={language}
-      sourceCode={draft.code}
-      isSubmitting={mutation.isPending}
-      messageStatus={
-        mutation.isError ? 'error' : mutation.isSuccess ? 'ready' : 'idle'
-      }
-      message={
-        mutation.isError
-          ? formatUserApiError(mutation.error, '코드를 제출하지 못했습니다')
-          : mutation.isSuccess
-            ? '코드를 제출했습니다.'
-            : ''
-      }
-      onLanguageChange={(value) => updateDraft({ language: value })}
-      onSourceCodeChange={(value) => updateDraft({ code: value })}
-      onSubmit={() => mutation.mutate()}
-      footer={
-        mutation.data && (
-          <Link
-            className="practice-button"
-            to={'/problems/submissions/' + encodeURIComponent(mutation.data.id)}
-          >
-            채점 결과 보기 <InterfaceIcon name="arrowRight" size={16} />
-          </Link>
-        )
-      }
-    />
+    <>
+      {sourceError && (
+        <ProblemsError
+          error={sourceError}
+          message="이전 제출을 불러오지 못했습니다. 기존 작성 코드는 유지됩니다."
+        />
+      )}
+      <ProblemSubmitPanel
+        allowedLanguages={allowed}
+        problemCode={problem.id}
+        problemTitle={problem.title}
+        layout={standalone ? 'standalone' : 'side'}
+        language={language}
+        sourceCode={draft.code}
+        isSubmitting={mutation.isPending}
+        messageStatus={
+          mutation.isError ? 'error' : mutation.isSuccess ? 'ready' : 'idle'
+        }
+        message={
+          mutation.isError
+            ? formatUserApiError(mutation.error, '코드를 제출하지 못했습니다')
+            : mutation.isSuccess
+              ? '코드를 제출했습니다.'
+              : ''
+        }
+        onLanguageChange={(value) => updateDraft({ language: value })}
+        onSourceCodeChange={(value) => updateDraft({ code: value })}
+        onSubmit={submit}
+      />
+    </>
   );
 }

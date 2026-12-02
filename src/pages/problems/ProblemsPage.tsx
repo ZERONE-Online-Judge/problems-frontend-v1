@@ -222,7 +222,7 @@ export default function ProblemsPage() {
           />
           <Route
             path={problemsPages.status.path}
-            element={<PublicSubmissions />}
+            element={<PublicSubmissions access={access} />}
           />
           <Route
             path={problemsPages.groups.path}

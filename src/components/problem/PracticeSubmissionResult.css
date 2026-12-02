@@ -1,0 +1,33 @@
+.practice-submission-result {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+}
+
+.practice-submission-result__verdict {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.practice-submission-result__elapsed,
+.practice-submission-result__score {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.practice-language-link {
+  color: var(--practice-accent, var(--zoj-accent));
+  text-underline-offset: 3px;
+}
+
+.practice-language-link:hover,
+.practice-language-link:focus-visible {
+  text-decoration: underline;
+}
+
+.practice-submission-result__score {
+  color: var(--practice-muted, var(--zoj-muted));
+  font-size: 13px;
+}

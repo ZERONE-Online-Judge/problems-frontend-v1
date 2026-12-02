@@ -2,18 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   getPracticeSubmission,
   listPracticeSubmissions,
+  practiceSubmissionResubmitPath,
   problemPath,
 } from '@/domains/practice/api';
 import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
-import {
-  isSubmissionPending,
-  submissionStatusLabel,
-  submissionStatusTone,
-} from '@/domains/submissionScoreboard/status';
+import { isPracticeSubmissionPending } from '@/domains/practice/submissionStatus';
 import { PracticeSubmissionTabs } from './PublicSubmissions';
 import {
   ProblemsDate,
@@ -93,11 +91,8 @@ function SubmissionHistory({
         problemId,
       ),
     refetchInterval: (request) =>
-      request.state.data?.items.some(
-        (item) =>
-          isSubmissionPending(item.status) ||
-          item.status === 'queued' ||
-          item.status === 'running',
+      request.state.data?.items.some((item) =>
+        isPracticeSubmissionPending(item.status),
       )
         ? 2_000
         : false,
@@ -132,59 +127,43 @@ function SubmissionHistory({
               </tr>
             </thead>
             <tbody>
-              {data.items.map((item) => {
-                const status =
-                  item.status === 'queued'
-                    ? 'waiting'
-                    : item.status === 'running'
-                      ? 'judging'
-                      : item.status;
-                return (
-                  <tr key={item.id}>
-                    <td>
-                      <Link to={problemPath(item.problem_id)}>
-                        {item.problem_title || '#' + item.problem_id}
-                      </Link>
-                    </td>
-                    <td>
-                      <Link
-                        to={
-                          '/problems/submissions/' + encodeURIComponent(item.id)
-                        }
-                        className="practice-verdict"
-                        data-tone={submissionStatusTone(status)}
-                      >
-                        {submissionStatusLabel(status)}
-                      </Link>
-                      {isSubmissionPending(status) &&
-                        Boolean(item.progress_total) && (
-                          <span className="practice-progress">
-                            {' '}
-                            {item.progress_current ?? 0}/{item.progress_total}
-                          </span>
-                        )}
-                      {typeof item.score === 'number' && (
-                        <span className="practice-progress">
-                          {' '}
-                          {item.score}점
-                        </span>
-                      )}
-                    </td>
-                    <td>{judgeLanguageLabel(item.language)}</td>
-                    <td>
-                      {item.runtime_ms == null ? '—' : `${item.runtime_ms} ms`}
-                    </td>
-                    <td>
-                      {item.memory_kb == null
-                        ? '—'
-                        : `${item.memory_kb.toLocaleString('ko-KR')} KB`}
-                    </td>
-                    <td>
-                      <ProblemsDate value={item.created_at} />
-                    </td>
-                  </tr>
-                );
-              })}
+              {data.items.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <Link to={problemPath(item.problem_id)}>
+                      {item.problem_title || '#' + item.problem_id}
+                    </Link>
+                  </td>
+                  <td>
+                    <PracticeSubmissionResult
+                      submission={item}
+                      to={
+                        '/problems/submissions/' + encodeURIComponent(item.id)
+                      }
+                    />
+                  </td>
+                  <td>
+                    <Link
+                      to={practiceSubmissionResubmitPath(item)}
+                      className="practice-language-link"
+                      title="이 코드로 다시 제출"
+                    >
+                      {judgeLanguageLabel(item.language)}
+                    </Link>
+                  </td>
+                  <td>
+                    {item.runtime_ms == null ? '—' : `${item.runtime_ms} ms`}
+                  </td>
+                  <td>
+                    {item.memory_kb == null
+                      ? '—'
+                      : `${item.memory_kb.toLocaleString('ko-KR')} KB`}
+                  </td>
+                  <td>
+                    <ProblemsDate value={item.created_at} />
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -235,7 +214,7 @@ function PracticeSubmissionDetail({
     queryKey: ['practice', 'submission', tokenQueryIdentity(token), id],
     queryFn: ({ signal }) => getPracticeSubmission(token, id, signal),
     refetchInterval: ({ state }) =>
-      isSubmissionPending(state.data?.status) ? 2_000 : false,
+      isPracticeSubmissionPending(state.data?.status) ? 2_000 : false,
     refetchIntervalInBackground: false,
     placeholderData: undefined,
   });
@@ -274,18 +253,20 @@ function PracticeSubmissionDetail({
       <section className="practice-card">
         <header className="practice-section-heading">
           <h2>채점 결과</h2>
-          <span
-            role="status"
-            className="practice-verdict"
-            data-tone={submissionStatusTone(item.status)}
-          >
-            {submissionStatusLabel(item.status)}
-          </span>
+          <PracticeSubmissionResult submission={item} showScore={false} />
         </header>
         <dl className="practice-limits practice-limits--submission">
           <div>
             <dt>언어</dt>
-            <dd>{judgeLanguageLabel(item.language)}</dd>
+            <dd>
+              <Link
+                to={practiceSubmissionResubmitPath(item)}
+                className="practice-language-link"
+                title="이 코드로 다시 제출"
+              >
+                {judgeLanguageLabel(item.language)}
+              </Link>
+            </dd>
           </div>
           <div>
             <dt>실행 시간</dt>
@@ -299,20 +280,13 @@ function PracticeSubmissionDetail({
                 : item.memory_kb.toLocaleString('ko-KR') + ' KB'}
             </dd>
           </div>
-          {typeof item.score === 'number' && (
-            <div>
-              <dt>점수</dt>
-              <dd>{item.score}점</dd>
-            </div>
-          )}
-          {isSubmissionPending(item.status) && Boolean(item.progress_total) && (
-            <div>
-              <dt>진행</dt>
-              <dd>
-                {item.progress_current ?? 0}/{item.progress_total}
-              </dd>
-            </div>
-          )}
+          {!isPracticeSubmissionPending(item.status) &&
+            typeof item.score === 'number' && (
+              <div>
+                <dt>점수</dt>
+                <dd>{item.score}점</dd>
+              </div>
+            )}
         </dl>
         {item.status === 'compile_error' && item.message && (
           <pre className="practice-code practice-code--message">

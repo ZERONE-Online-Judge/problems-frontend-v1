@@ -82,11 +82,10 @@ export type PracticeSubmission = {
   language: JudgeLanguage;
   status: string;
   created_at: string;
+  updated_at?: string;
+  execution_started_at?: string | null;
   runtime_ms?: number | null;
   memory_kb?: number | null;
-  progress_percent?: number | null;
-  progress_current?: number | null;
-  progress_total?: number | null;
   score?: number | null;
 };
 
@@ -248,6 +247,13 @@ export { request as requestProblems };
 export const problemPath = (id: string) =>
   '/problems/' + encodeURIComponent(id);
 
+export const practiceSubmissionResubmitPath = (
+  submission: Pick<PracticeSubmission, 'id' | 'problem_id'>,
+) =>
+  problemPath(submission.problem_id) +
+  '?view=submit&submission_id=' +
+  encodeURIComponent(submission.id);
+
 export type ProblemSort = 'number' | 'latest' | 'popular' | 'most_missed';
 
 export function listProblems(
@@ -296,7 +302,7 @@ export function submitPracticeSolution(
 ) {
   const error = checkSubmissionSource(sourceCode);
   if (error) return Promise.reject(new Error(error));
-  return request<PracticeSubmission>(problemPath(id) + '/submissions', {
+  return request<PracticeSubmissionDetail>(problemPath(id) + '/submissions', {
     token,
     method: 'POST',
     body: { language, source_code: sourceCode },
