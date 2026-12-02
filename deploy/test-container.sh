@@ -52,9 +52,9 @@ wait_health "$web"
 port=$(docker port "$web" 80/tcp | sed 's/.*://')
 origin="http://127.0.0.1:$port"
 curl -fsS -D "$test_dir/page.headers" "$origin/problems/example?view=statement" > "$test_dir/page.html"
-rg -q '<div id="root"></div>' "$test_dir/page.html"
-rg -qi '^Cache-Control: no-cache' "$test_dir/page.headers"
-rg -qi '^X-Content-Type-Options: nosniff' "$test_dir/page.headers"
+grep -q '<div id="root"></div>' "$test_dir/page.html"
+grep -qi '^Cache-Control: no-cache' "$test_dir/page.headers"
+grep -qi '^X-Content-Type-Options: nosniff' "$test_dir/page.headers"
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/assets/missing.js")" = 404
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/api/private")" = 404
 for private_path in \
@@ -85,9 +85,9 @@ curl -fsS -H 'Cookie: zoj_identity=fixture-session' \
   "$origin/api/auth/general/problems-id" > "$test_dir/auth.json"
 curl -fsS -D "$test_dir/shared.headers" \
   "$origin/assets/zoj-shared/v11/zoj-header-account.js" > "$test_dir/shared.js"
-rg -qi '^Cache-Control: no-cache' "$test_dir/shared.headers"
-rg -qi '^X-Content-Type-Options: nosniff' "$test_dir/shared.headers"
-if rg -qi '^Set-Cookie:' "$test_dir/resource.headers"; then
+grep -qi '^Cache-Control: no-cache' "$test_dir/shared.headers"
+grep -qi '^X-Content-Type-Options: nosniff' "$test_dir/shared.headers"
+if grep -qi '^Set-Cookie:' "$test_dir/resource.headers"; then
   echo 'Resource API must not set shared cookies.' >&2
   exit 1
 fi
