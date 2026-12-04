@@ -76,6 +76,13 @@ export type PracticeProblem = ProblemSummary & {
 };
 
 export type PracticeSubmission = {
+  language_catalog?: string | null;
+  language_catalog_digest?: string | null;
+  runtime_profile_id?: string | null;
+  legacy_language?: boolean;
+  rejudge_allowed?: boolean;
+  rejudge_unavailable_reason?: string | null;
+
   id: string;
   problem_id: string;
   problem_title?: string;

@@ -1,3 +1,7 @@
+import {
+  ACTIVE_LANGUAGE_IDS,
+  isActiveLanguage,
+} from '../../shared/judgeCatalog.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -30,6 +34,7 @@ import {
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
 import { ApiClientError, formatUserApiError } from '@/shared/api/errors';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
+import CodeEditor from '@/shared/ui/CodeEditor';
 import { ProblemQuestions } from './Community';
 import { ProblemSubmissionHistory } from './ProblemLibrary';
 import ProblemRecords from './ProblemRecords';
@@ -42,14 +47,7 @@ import {
 } from './parts';
 import './ProblemDetail.css';
 
-const supportedLanguages: JudgeLanguage[] = [
-  'cpp17',
-  'python311',
-  'java8',
-  'c99',
-  'pypy3',
-  'kotlin',
-];
+const supportedLanguages: JudgeLanguage[] = [...ACTIVE_LANGUAGE_IDS];
 
 const views = [
   { key: 'statement', label: '문제', needsJudging: false },
@@ -154,7 +152,11 @@ function ProblemWorkspace({
       : '/problems';
   const canJudge =
     problem.judging_enabled !== false && problem.languages?.length !== 0;
-  const tabs = views.filter(({ needsJudging }) => canJudge || !needsJudging);
+  const viewingSource = Boolean(search.get('submission_id') && access.token);
+  const tabs = views.filter(
+    ({ key, needsJudging }) =>
+      canJudge || !needsJudging || (key === 'submit' && viewingSource),
+  );
   const requestedView = search.get('view');
   const view =
     requestedView === 'combined' && canJudge
@@ -645,9 +647,7 @@ function PracticeSubmit({
 }) {
   const navigate = useNavigate();
   const allowed = useMemo(() => {
-    const available = problem.languages?.includes('python313')
-      ? [...supportedLanguages, 'python313' as const]
-      : supportedLanguages;
+    const available = supportedLanguages;
     return available.filter(
       (language) => !problem.languages || problem.languages.includes(language),
     );
@@ -681,9 +681,7 @@ function PracticeSubmit({
     }
   });
   const draftRef = useRef(draft);
-  const language = allowed.includes(draft.language)
-    ? draft.language
-    : (allowed[0] ?? 'cpp17');
+  const language = draft.language;
   const updateDraft = useCallback(
     (update: Partial<typeof draft>) => {
       const next = { ...draftRef.current, ...update };
@@ -702,11 +700,15 @@ function PracticeSubmit({
     Boolean(sourceSubmissionId),
   );
   const [sourceError, setSourceError] = useState<unknown>();
+  const [historicalSource, setHistoricalSource] = useState(false);
+  const [sourceLanguage, setSourceLanguage] = useState<string>();
   const loadedSource = useRef<string | null>(null);
   useEffect(() => {
     if (!sourceSubmissionId || loadedSource.current === sourceSubmissionId)
       return;
     const controller = new AbortController();
+    setSourceLoading(true);
+    setSourceError(undefined);
     getPracticeSubmission(token, sourceSubmissionId, controller.signal)
       .then((submission) => {
         if (controller.signal.aborted) return;
@@ -717,15 +719,12 @@ function PracticeSubmit({
             '이 문제에 제출한 코드를 선택해 주세요.',
           );
         }
-        if (!allowed.includes(submission.language)) {
-          throw new ApiClientError(
-            409,
-            'problems_submission_language_unavailable',
-            '이 제출의 언어는 현재 이 문제에서 허용되지 않습니다. 기존 작성 코드는 유지됩니다.',
-          );
-        }
+        setHistoricalSource(Boolean(submission.legacy_language));
+        setSourceLanguage(submission.language);
         updateDraft({
-          language: submission.language,
+          language: isActiveLanguage(submission.language)
+            ? submission.language
+            : draftRef.current.language,
           code: submission.source_code,
         });
       })
@@ -764,20 +763,54 @@ function PracticeSubmit({
       },
     });
   }
-  if (!allowed.length)
-    return (
-      <div className="practice-state">
-        이 문제에 제출할 수 있는 언어가 없습니다.
-      </div>
-    );
-
   if (sourceLoading) {
     return (
       <ProblemsLoading>이전에 제출한 코드를 불러오고 있습니다.</ProblemsLoading>
     );
   }
+  if (
+    problem.judging_enabled === false ||
+    !allowed.length ||
+    (sourceSubmissionId && sourceLanguage && !isActiveLanguage(sourceLanguage))
+  ) {
+    return (
+      <>
+        <p className="practice-state">
+          현재 이 코드의 언어로 제출할 수 없습니다. 기존 코드와 결과는 보존되며
+          코드를 열람할 수 있습니다.
+        </p>
+        {sourceError && (
+          <ProblemsError
+            error={sourceError}
+            message="이전 제출을 불러오지 못했습니다."
+          />
+        )}
+        {draft.code && (
+          <CodeEditor
+            value={draft.code}
+            language={sourceLanguage ?? language}
+            onChange={() => {}}
+            disabled
+          />
+        )}
+      </>
+    );
+  }
   return (
     <>
+      {historicalSource && sourceSubmissionId && (
+        <p className="practice-state">
+          이전 실행 환경의 제출 코드입니다. 아래에서 제출하면 현재 실행 환경의
+          새 제출로 처리되며 이전 결과는 변경되지 않습니다.
+        </p>
+      )}
+      {!allowed.includes(language) && (
+        <p className="practice-state">
+          이 제출의 언어는 현재 이 문제에서 허용되지 않습니다. 코드는
+          보존됩니다. 현재 허용된 언어를 직접 선택하면 새 제출을 작성할 수
+          있습니다.
+        </p>
+      )}
       {sourceError && (
         <ProblemsError
           error={sourceError}
