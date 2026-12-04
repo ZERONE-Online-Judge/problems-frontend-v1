@@ -39,6 +39,7 @@ import ProblemDetail from './ProblemDetail';
 import ProblemProposal from './ProblemProposal';
 import { ProblemsHome } from './ProblemsHome';
 import PublicSubmissions from './PublicSubmissions';
+import ProblemsJudgeGuide from './ProblemsJudgeGuide';
 import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
 
@@ -206,6 +207,7 @@ export default function ProblemsPage() {
         )}
         <Routes>
           <Route path={problemsPages.home.path} element={<ProblemsHome />} />
+          <Route path={problemsPages.judge.path} element={<ProblemsJudgeGuide />} />
           <Route
             path={problemsPages.contact.path}
             element={createElement('zoj-contact-form', { service: 'problems' })}
@@ -358,6 +360,13 @@ function ProblemsNavigation({
         onClick={onNavigate}
       >
         {problemsPages.publish.title}
+      </NavLink>
+      <NavLink
+        className={className}
+        to={problemsPages.judge.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.judge.title}
       </NavLink>
       <NavLink
         className={className}

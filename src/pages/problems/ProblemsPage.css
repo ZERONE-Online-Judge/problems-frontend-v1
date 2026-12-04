@@ -29,6 +29,10 @@
   width: var(--practice-layout-width);
   margin: 12px auto;
 }
+.problems-judge-guide { display: grid; gap: 2rem; min-width: 0; }
+.problems-judge-guide > .practice-page-heading { padding-block: 2rem 1rem; }
+.problems-judge-help h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
+.problems-judge-help p { color: var(--practice-muted); line-height: 1.8; }
 .practice-skip {
   position: fixed;
   z-index: 60;
