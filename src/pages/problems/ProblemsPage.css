@@ -29,7 +29,9 @@
   width: var(--practice-layout-width);
   margin: 12px auto;
 }
-.problems-judge-guide { display: grid; gap: 2rem; min-width: 0; }
+.practice-shell:has(> .problems-judge-guide) { width: 100%; }
+.problems-judge-guide > :is(.practice-page-heading, .problems-judge-help) { width: var(--practice-layout-width); margin-inline: auto; box-sizing: border-box; }
+.problems-judge-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; min-width: 0; }
 .problems-judge-guide > .practice-page-heading { padding-block: 2rem 1rem; }
 .problems-judge-help h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
 .problems-judge-help p { color: var(--practice-muted); line-height: 1.8; }
