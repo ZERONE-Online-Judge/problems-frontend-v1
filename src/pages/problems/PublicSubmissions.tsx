@@ -1,3 +1,4 @@
+import { ACTIVE_LANGUAGE_IDS } from '../../shared/judgeCatalog.ts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -12,7 +13,7 @@ import {
   publicSubmissionStatuses,
   type QueueEstimate,
 } from '@/domains/practice/submissionFeed';
-import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
+import { judgeLanguageLabel, submissionLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
 import { parseProblemsPage } from '@/domains/practice/submissionPagination';
 import Select from '@/shared/ui/Select';
 import {
@@ -25,15 +26,7 @@ import {
 import './PublicSubmissions.css';
 
 const pageSize = 30;
-const supportedLanguages = [
-  'cpp17',
-  'c99',
-  'java8',
-  'kotlin',
-  'python311',
-  'python313',
-  'pypy3',
-];
+const supportedLanguages = [...new Set([...ACTIVE_LANGUAGE_IDS, 'python3'])];
 const queueReasons = {
   ready: '배정 가능한 채점 슬롯이 있습니다.',
   estimated: '현재 대기열과 최근 채점 처리 기록을 반영합니다.',
@@ -363,10 +356,10 @@ export default function PublicSubmissions({
                             className="practice-language-link"
                             title="이 코드로 다시 제출"
                           >
-                            {judgeLanguageLabel(item.language)}
+                            {submissionLanguageLabel(item)}
                           </Link>
                         ) : (
-                          judgeLanguageLabel(item.language)
+                          submissionLanguageLabel(item)
                         )}
                       </td>
                       <td>

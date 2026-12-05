@@ -51,6 +51,8 @@ test('Problems renders the same packaged language, time, memory and verdict refe
   assert.match(html, /EPYC 7452/);
   assert.match(html, /2\.0GHz/);
   assert.match(html, /8GiB/);
+  assert.match(html, /14GiB/);
+  assert.match(html, /396건/);
   assert.match(html, /문제를 풀 때 확인하세요/);
   assert.match(
     html,

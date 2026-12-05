@@ -1,3 +1,7 @@
+import {
+  ACTIVE_LANGUAGES,
+  languageProfile,
+} from '../../shared/judgeCatalog.ts';
 import Select from '@/shared/ui/Select';
 import {
   type ReactNode,
@@ -52,15 +56,10 @@ type ProblemSubmitPanelProps = {
   footer?: ReactNode;
 };
 
-const languageOptions: { label: string; value: JudgeLanguage }[] = [
-  { label: 'C++17', value: 'cpp17' },
-  { label: 'Python 3.11', value: 'python311' },
-  { label: 'Python 3.13 (이전 환경)', value: 'python313' },
-  { label: 'Java 8', value: 'java8' },
-  { label: 'C99', value: 'c99' },
-  { label: 'PyPy 3.11 (8.0.1)', value: 'pypy3' },
-  { label: 'Kotlin 1.9.24', value: 'kotlin' },
-];
+const languageOptions = ACTIVE_LANGUAGES.map((profile) => ({
+  label: profile.label,
+  value: profile.id,
+}));
 
 export default function ProblemSubmitPanel({
   allowedLanguages,
@@ -207,8 +206,13 @@ export default function ProblemSubmitPanel({
             onChange={(event) =>
               onLanguageChange(event.target.value as JudgeLanguage)
             }
-            value={language}
+            value={languageAllowed ? language : ''}
           >
+            {!languageAllowed && (
+              <option value="" disabled>
+                허용된 제출 언어를 선택하세요
+              </option>
+            )}
             {languageOptions
               .filter(
                 (option) =>
@@ -223,9 +227,11 @@ export default function ProblemSubmitPanel({
         </span>
       </label>
 
-      {language === 'java8' || language === 'kotlin' ? (
+      {['java', 'kotlin'].includes(
+        languageProfile(language)?.monacoLanguage ?? '',
+      ) ? (
         <p className="mt-3 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs leading-5 text-indigo-900">
-          {language === 'java8' ? (
+          {languageProfile(language)?.monacoLanguage === 'java' ? (
             <>
               클래스 이름은 <strong className="font-mono">Main</strong>, 메인
               메서드 이름은 <strong className="font-mono">main</strong>으로
@@ -293,7 +299,7 @@ export default function ProblemSubmitPanel({
           ref={fileInput}
           className="hidden"
           type="file"
-          accept=".cpp,.cc,.c,.py,.java,.kt,.txt,text/plain"
+          accept=".cpp,.cc,.cxx,.c++,.c,.py,.java,.kt,.js,.ts,.cs,.go,.rs,.txt,text/plain"
           disabled={isSubmitting}
           onChange={async (event) => {
             const file = event.currentTarget.files?.[0];
@@ -360,7 +366,11 @@ export default function ProblemSubmitPanel({
       confirmationCurrent &&
       confirmation.check.kind === 'header-case' ? (
         <SubmissionHeaderCaseDialog
-          language={confirmation.language === 'c99' ? 'C' : 'C++'}
+          language={
+            languageProfile(confirmation.language)?.monacoLanguage === 'c'
+              ? 'C'
+              : 'C++'
+          }
           issues={confirmation.check.issues}
           onClose={() => setConfirmation(null)}
           onConfirm={() => {
