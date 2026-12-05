@@ -206,15 +206,21 @@ export default function ProblemsPage() {
           </aside>
         )}
         <Routes>
-          <Route path={problemsPages.home.path} element={<ProblemsHome />} />
-          <Route path={problemsPages.judge.path} element={<ProblemsJudgeGuide />} />
+          <Route
+            path={problemsPages.home.path}
+            element={<ProblemsHome access={access} />}
+          />
+          <Route
+            path={problemsPages.judge.path}
+            element={<ProblemsJudgeGuide />}
+          />
           <Route
             path={problemsPages.contact.path}
             element={createElement('zoj-contact-form', { service: 'problems' })}
           />
           <Route
             path={problemsPages.catalog.path}
-            element={<ProblemCatalog />}
+            element={<ProblemCatalog access={access} />}
           />
           <Route
             path={problemsPages.publish.path}
@@ -222,7 +228,7 @@ export default function ProblemsPage() {
           />
           <Route
             path={problemsPages.status.path}
-            element={<PublicSubmissions access={access} />}
+            element={<PublicSubmissions key={identity} access={access} />}
           />
           <Route
             path={problemsPages.groups.path}

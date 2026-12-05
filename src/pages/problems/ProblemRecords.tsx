@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { requestProblems, type PracticeProblem } from '@/domains/practice/api';
+import {
+  requestProblems,
+  problemPath,
+  type PracticeProblem,
+} from '@/domains/practice/api';
 import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
 import Select from '@/shared/ui/Select';
 import { ProblemsError, ProblemsLoading, ProblemsPager } from './parts';
@@ -24,8 +28,10 @@ const formats = {
 
 export default function ProblemRecords({
   problem,
+  canViewSubmissions = false,
 }: {
   problem: PracticeProblem;
+  canViewSubmissions?: boolean;
 }) {
   const [sort, setSort] = useState<keyof typeof formats>('runtime');
   const [language, setLanguage] = useState('');
@@ -128,17 +134,25 @@ export default function ProblemRecords({
             </thead>
             <tbody>
               {records.map((record, index) => {
-                const filters = new URLSearchParams({
-                  problem_id: problem.id,
-                  handle: record.author_handle,
-                });
                 return (
                   <tr key={index}>
                     <td>{page * pageSize + index + 1}</td>
                     <td>
-                      <Link to={'/problems/status?' + filters}>
-                        {record.author_handle}
-                      </Link>
+                      {canViewSubmissions ? (
+                        <Link
+                          to={
+                            problemPath(problem.id) +
+                            '?view=status&handle=' +
+                            encodeURIComponent(record.author_handle)
+                          }
+                        >
+                          {record.author_handle}
+                        </Link>
+                      ) : (
+                        <span title="로그인한 뒤 이 사용자의 제출을 확인할 수 있습니다.">
+                          {record.author_handle}
+                        </span>
+                      )}
                     </td>
                     <td>{judgeLanguageLabel(record.language)}</td>
                     {scored && <td>{record.score ?? '—'}</td>}

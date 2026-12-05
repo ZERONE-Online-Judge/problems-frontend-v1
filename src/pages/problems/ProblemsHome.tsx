@@ -6,6 +6,7 @@ import InterfaceIcon, {
 } from '@/components/common/InterfaceIcon';
 import { requestProblems } from '@/domains/practice/api';
 import ProblemsDiscovery from './ProblemsDiscovery';
+import type { ProblemsAccess } from './parts';
 import './ProblemsHome.css';
 
 type ProblemsOverview = {
@@ -114,7 +115,7 @@ function ProblemsHomeHero() {
   );
 }
 
-export function ProblemsHome() {
+export function ProblemsHome({ access }: { access: ProblemsAccess }) {
   const overview = useQuery({
     queryKey: ['practice', 'overview'],
     queryFn: ({ signal }) =>
@@ -168,7 +169,7 @@ export function ProblemsHome() {
           </p>
         )}
       </section>
-      <ProblemsDiscovery />
+      <ProblemsDiscovery access={access} />
       {createElement('zoj-public-notices')}
     </div>
   );

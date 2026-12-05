@@ -92,6 +92,9 @@ export default function CodeEditor({
               insertSpaces: true,
               lineHeight: 22,
               minimap: { enabled: false },
+              // Monaco 0.55 leaves delayed occurrence requests unhandled when
+              // an account switch disposes a focused submission editor.
+              occurrencesHighlight: 'off',
               overviewRulerBorder: false,
               padding: { top: 14, bottom: 14 },
               readOnly: disabled,

@@ -14,11 +14,12 @@ import {
 import {
   checkSubmissionSource,
   readSubmissionFile,
-  sourceBytes,
 } from '@/domains/practice/sourceLimits';
 import CodeEditor from '@/shared/ui/CodeEditor';
 import PageNotice from '@/shared/ui/PageNotice';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
+import { ResizableEditor } from '@zoj/problem-workspace-ui';
+import '@zoj/problem-workspace-ui/styles.css';
 import {
   inspectSubmissionEntryPoint,
   type SubmissionEntryPointCheck,
@@ -58,6 +59,7 @@ type ProblemSubmitPanelProps = {
   submitLabel?: string;
   submittingLabel?: string;
   footer?: ReactNode;
+  beforeSubmit?: ReactNode;
 };
 
 const languageOptions = ACTIVE_LANGUAGES.map((profile) => ({
@@ -85,12 +87,8 @@ export default function ProblemSubmitPanel({
   submitLabel = '제출하기',
   submittingLabel = '제출 중',
   footer,
+  beforeSubmit,
 }: ProblemSubmitPanelProps) {
-  const initialEditorHeight =
-    typeof editorHeight === 'number' ? editorHeight : 430;
-  const [resizedEditorHeight, setResizedEditorHeight] = useState<number | null>(
-    null,
-  );
   const [confirmation, setConfirmation] = useState<{
     language: JudgeLanguage;
     sourceCode: string;
@@ -102,7 +100,6 @@ export default function ProblemSubmitPanel({
   const [fileError, setFileError] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const fileRequest = useRef(0);
-  const sourceSize = useMemo(() => sourceBytes(sourceCode), [sourceCode]);
   const sourceError = useMemo(
     () => checkSubmissionSource(sourceCode),
     [sourceCode],
@@ -266,47 +263,26 @@ export default function ProblemSubmitPanel({
         </p>
       ) : null}
 
-      <details className="mt-3 text-xs text-slate-500">
-        <summary className="cursor-pointer py-2">편집기 높이 조절</summary>
-        <label className="mt-2 grid gap-2">
-          <span className="flex items-center justify-between">
-            <span>편집기 높이</span>
-            <span>
-              {resizedEditorHeight === null
-                ? '자동'
-                : `${resizedEditorHeight}px`}
-            </span>
-          </span>
-          <input
-            className="accent-[#6d5dfc]"
+      <ResizableEditor
+        className="mt-3 min-w-0"
+        initialHeight={editorHeight}
+        disabled={isSubmitting}
+      >
+        {(height) => (
+          <CodeEditor
             disabled={isSubmitting}
-            max={760}
-            min={280}
-            onChange={(event) =>
-              setResizedEditorHeight(Number(event.target.value))
-            }
-            step={20}
-            type="range"
-            value={resizedEditorHeight ?? initialEditorHeight}
+            height={height}
+            language={language}
+            onChange={(value) => {
+              fileRequest.current += 1;
+              setFileError('');
+              onSourceCodeChange(value);
+            }}
+            value={sourceCode}
           />
-        </label>
-      </details>
-
-      <div className="mt-3 min-w-0">
-        <CodeEditor
-          disabled={isSubmitting}
-          height={resizedEditorHeight ?? editorHeight}
-          language={language}
-          onChange={(value) => {
-            fileRequest.current += 1;
-            setFileError('');
-            onSourceCodeChange(value);
-          }}
-          value={sourceCode}
-        />
-      </div>
+        )}
+      </ResizableEditor>
       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-slate-500">
-        <span>UTF-8 {sourceSize.toLocaleString()} / 1,048,576 bytes</span>
         <button
           className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-800 disabled:text-slate-400"
           disabled={isSubmitting}
@@ -358,6 +334,7 @@ export default function ProblemSubmitPanel({
         </p>
       )}
 
+      {beforeSubmit}
       <button
         className="mt-4 flex h-11 w-full items-center justify-center rounded bg-[#6d5dfc] px-5 text-sm font-black text-white transition hover:bg-[#5b4be6] disabled:bg-slate-300"
         disabled={submitDisabled}

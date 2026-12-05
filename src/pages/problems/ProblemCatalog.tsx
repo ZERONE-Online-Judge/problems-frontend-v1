@@ -1,4 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
+import ProblemSolveState from '@/components/problem/ProblemSolveState';
+import ProblemManagementLink from '@/components/problem/ProblemManagementLink';
 import {
   Link,
   useLocation,
@@ -17,6 +20,7 @@ import {
   ProblemsLoading,
   ProblemsPager,
   ProblemsSearch,
+  type ProblemsAccess,
 } from './parts';
 import './ProblemCatalog.css';
 
@@ -64,7 +68,7 @@ function ProblemMetadata({ problem }: { problem: ProblemSummary }) {
   ) : null;
 }
 
-export default function ProblemCatalog() {
+export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -86,9 +90,23 @@ export default function ProblemCatalog() {
     sortOptions.find(({ value }) => value === search.get('sort'))?.value ??
     'number';
   const query = useQuery({
-    queryKey: ['practice', 'catalog', keyword, page, sort],
+    queryKey: [
+      'practice',
+      'catalog',
+      tokenQueryIdentity(access.token),
+      keyword,
+      page,
+      sort,
+    ],
     queryFn: ({ signal }) =>
-      listProblems(signal, page * pageSize, pageSize, keyword, sort),
+      listProblems(
+        signal,
+        page * pageSize,
+        pageSize,
+        keyword,
+        sort,
+        access.token,
+      ),
   });
   const items = query.data?.items ?? [];
   const total = query.data?.total;
@@ -97,14 +115,17 @@ export default function ProblemCatalog() {
     <>
       <header className="practice-page-heading practice-page-heading--actions">
         <h1 id="problem-catalog-title">문제집</h1>
-        <button
-          type="button"
-          className="practice-button practice-button--compact"
-          onClick={() => random.mutate()}
-          disabled={random.isPending}
-        >
-          {random.isPending ? '고르는 중' : '랜덤 문제'}
-        </button>
+        <div className="practice-catalog-header-actions">
+          <ProblemManagementLink access={access} />
+          <button
+            type="button"
+            className="practice-button practice-button--compact"
+            onClick={() => random.mutate()}
+            disabled={random.isPending}
+          >
+            {random.isPending ? '고르는 중' : '랜덤 문제'}
+          </button>
+        </div>
       </header>
       {random.isError && (
         <ProblemsError
@@ -214,6 +235,7 @@ export default function ProblemCatalog() {
                       >
                         {problem.title}
                       </Link>
+                      {access.token && <ProblemSolveState problem={problem} />}
                       <ProblemMetadata problem={problem} />
                     </td>
                     <td

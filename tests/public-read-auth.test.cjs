@@ -1,0 +1,141 @@
+const { test, beforeEach, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Module = require('node:module');
+const ts = require('typescript');
+const originalFetch = global.fetch;
+let requests, refreshed, replies;
+const cache = new Map();
+function load(relative) {
+  const filename = path.resolve(__dirname, '../src', relative);
+  if (cache.has(filename)) return cache.get(filename).exports;
+  const m = new Module(filename, module);
+  m.filename = filename;
+  m.paths = Module._nodeModulePaths(path.dirname(filename));
+  const native = m.require.bind(m);
+  m.require = (id) => {
+    if (id === '@/auth/session')
+      return {
+        handleProblemsAccountSuspension: () => {},
+        ProblemsCentralError: class extends Error {},
+        requestProblemsCentral: async () => {},
+        refreshProblemsSession: async () => {
+          refreshed++;
+          return null;
+        },
+      };
+    if (id.startsWith('@/') || id.startsWith('.')) {
+      const base = id.startsWith('@/')
+        ? path.resolve(__dirname, '../src', id.slice(2))
+        : path.resolve(path.dirname(filename), id);
+      const target = [base, base + '.ts'].find(fs.existsSync);
+      assert.ok(target, id);
+      return load(path.relative(path.resolve(__dirname, '../src'), target));
+    }
+    return native(id);
+  };
+  cache.set(filename, m);
+  const text = fs
+    .readFileSync(filename, 'utf8')
+    .replaceAll('import.meta.env.VITE_PROBLEMS_API_BASE_URL', 'undefined');
+  m._compile(
+    ts.transpileModule(text, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+      },
+    }).outputText,
+    filename,
+  );
+  return m.exports;
+}
+const api = load('domains/practice/api.ts');
+beforeEach(() => {
+  requests = [];
+  refreshed = 0;
+  replies = [];
+  global.fetch = async (url, init) => {
+    requests.push({ url, authorization: init.headers.get('Authorization') });
+    const reply = replies.shift();
+    assert.ok(reply, 'Unexpected API call');
+    return new global.Response(JSON.stringify(reply.body), {
+      status: reply.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+});
+after(() => {
+  global.fetch = originalFetch;
+});
+const expired = {
+  status: 401,
+  body: { detail: { code: 'access_token_invalid', message: 'expired' } },
+};
+
+test('public statement retries anonymously when the existing shared refresh cannot restore an expired session', async () => {
+  replies = [expired, { status: 200, body: { id: '101', title: '공개 지문' } }];
+  const result = await api.getPracticeProblem(
+    '101',
+    new global.AbortController().signal,
+    'expired-session',
+  );
+  assert.deepEqual(result, { id: '101', title: '공개 지문' });
+  assert.equal(refreshed, 1);
+  assert.deepEqual(
+    requests.map((r) => r.authorization),
+    ['Bearer expired-session', null],
+  );
+});
+
+test('public catalog retries without credentials and receives no previous personal status', async () => {
+  replies = [
+    expired,
+    { status: 200, body: { items: [{ id: '101' }], total: 1 } },
+  ];
+  const result = await api.listProblems(
+    new global.AbortController().signal,
+    0,
+    20,
+    '',
+    'number',
+    'expired-session',
+  );
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].authorization, null);
+  assert.equal(result.items[0].my_status, undefined);
+});
+
+test('private submission source never retries anonymously', async () => {
+  replies = [expired];
+  await assert.rejects(
+    api.getPracticeSubmission(
+      'expired-session',
+      'private-id',
+      new global.AbortController().signal,
+    ),
+  );
+  assert.equal(requests.length, 1);
+  assert.equal(refreshed, 1);
+});
+
+test('suspension errors keep the common account response and do not turn into an anonymous request', async () => {
+  replies = [
+    {
+      status: 401,
+      body: {
+        detail: { code: 'account_suspended', message: '정지된 계정입니다.' },
+      },
+    },
+  ];
+  await assert.rejects(
+    api.getPracticeProblem(
+      '101',
+      new global.AbortController().signal,
+      'suspended',
+    ),
+    (error) => error.code === 'account_suspended',
+  );
+  assert.equal(requests.length, 1);
+  assert.equal(refreshed, 0);
+});

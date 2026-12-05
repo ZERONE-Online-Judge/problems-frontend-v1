@@ -2,9 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import ProblemSolveState from '@/components/problem/ProblemSolveState';
+import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
+import type { ProblemsAccess } from './parts';
 import {
   problemPath,
-  requestProblems,
+  requestPublicProblems,
   type ProblemSummary,
 } from '@/domains/practice/api';
 import { workbooksPath } from '@/domains/practice/workbooks';
@@ -59,15 +62,26 @@ function shortDate(value?: string | null) {
     : '—';
 }
 
-export default function ProblemsDiscovery() {
+export default function ProblemsDiscovery({
+  access,
+}: {
+  access: ProblemsAccess;
+}) {
   const [selected, setSelected] = useState<(typeof categories)[number]>(
     categories[0],
   );
   const discovery = useQuery({
-    queryKey: ['practice', 'discovery', 30, 5],
+    queryKey: [
+      'practice',
+      'discovery',
+      tokenQueryIdentity(access.token),
+      30,
+      5,
+    ],
     queryFn: ({ signal }) =>
-      requestProblems<ProblemDiscovery>('/discovery?days=30&limit=5', {
+      requestPublicProblems<ProblemDiscovery>('/discovery?days=30&limit=5', {
         signal,
+        token: access.token,
       }),
   });
   const wrapper = discovery.data;
@@ -77,6 +91,7 @@ export default function ProblemsDiscovery() {
       ? wrapper.popular_workbooks.map((item) => ({
           ...item,
           path: workbooksPath + '/' + encodeURIComponent(item.id),
+          solveStatus: null,
           summary: item.favorite_count
             ? '즐겨찾기 ' + item.favorite_count.toLocaleString('ko-KR')
             : item.recent_submission_count === undefined
@@ -105,7 +120,14 @@ export default function ProblemsDiscovery() {
                 '건';
             }
           }
-          return { ...item, path: problemPath(item.id), summary };
+          return {
+            ...item,
+            path: problemPath(item.id),
+            summary,
+            solveStatus: access.token ? (
+              <ProblemSolveState problem={item} />
+            ) : null,
+          };
         });
 
   return (
@@ -163,10 +185,13 @@ export default function ProblemsDiscovery() {
         {wrapper &&
           (rows.length ? (
             <ul className="problems-discovery-rows" aria-label={selected.label}>
-              {rows.map(({ id, title, path, summary }) => (
+              {rows.map(({ id, title, path, summary, solveStatus }) => (
                 <li key={id}>
                   <Link to={path}>
-                    <strong>{title}</strong>
+                    <strong>
+                      {title}
+                      {solveStatus}
+                    </strong>
                     <span>{summary}</span>
                     <InterfaceIcon name="arrowRight" size={15} />
                   </Link>

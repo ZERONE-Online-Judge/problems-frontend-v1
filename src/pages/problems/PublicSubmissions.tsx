@@ -1,19 +1,20 @@
 import { ACTIVE_LANGUAGE_IDS } from '../../shared/judgeCatalog.ts';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
-import {
-  practiceSubmissionResubmitPath,
-  problemPath,
-} from '@/domains/practice/api';
+import SubmissionSourceAction, {
+  SubmissionSourceModal,
+} from '@/components/problem/SubmissionSourceAction';
+import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
+import { problemPath, type PracticeSubmission } from '@/domains/practice/api';
 import {
   getPublicSubmissionFeed,
   publicSubmissionStatuses,
   type QueueEstimate,
 } from '@/domains/practice/submissionFeed';
-import { judgeLanguageLabel, submissionLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
+import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
 import { parseProblemsPage } from '@/domains/practice/submissionPagination';
 import Select from '@/shared/ui/Select';
 import {
@@ -110,6 +111,9 @@ export default function PublicSubmissions({
   const [search, setSearch] = useSearchParams();
   const page = parseProblemsPage(search.get('page'));
   const previousPage = useRef(page);
+  const [viewedSource, setViewedSource] = useState<PracticeSubmission | null>(
+    null,
+  );
   const filters = {
     submission_id: search.get('submission_id') ?? '',
     problem_id: search.get('problem_id') ?? '',
@@ -118,13 +122,25 @@ export default function PublicSubmissions({
     status: search.get('status') ?? '',
   };
   const query = useQuery({
-    queryKey: ['practice', 'public-submissions', filters, page],
+    queryKey: [
+      'practice',
+      'public-submissions',
+      tokenQueryIdentity(access.token),
+      filters,
+      page,
+    ],
     queryFn: ({ signal }) =>
-      getPublicSubmissionFeed(signal, filters, page * pageSize, pageSize),
+      getPublicSubmissionFeed(
+        signal,
+        filters,
+        page * pageSize,
+        pageSize,
+        access.token,
+      ),
     refetchInterval: 5_000,
     refetchIntervalInBackground: false,
     placeholderData: (previous, previousQuery) =>
-      JSON.stringify(previousQuery?.queryKey[2]) === JSON.stringify(filters)
+      JSON.stringify(previousQuery?.queryKey[3]) === JSON.stringify(filters)
         ? previous
         : undefined,
   });
@@ -161,6 +177,15 @@ export default function PublicSubmissions({
         <p>전체 채점 결과를 확인하고 문제, 아이디, 언어, 결과로 검색하세요.</p>
       </header>
       <PracticeSubmissionTabs />
+      {viewedSource && access.token && (
+        <SubmissionSourceModal
+          key={viewedSource.id}
+          submission={viewedSource}
+          problemId={viewedSource.problem_id}
+          token={access.token}
+          onClose={() => setViewedSource(null)}
+        />
+      )}
       {data?.queue && <QueueStatus queue={data.queue} />}
       <section
         className="practice-card practice-feed"
@@ -303,7 +328,7 @@ export default function PublicSubmissions({
                           }}
                           title={item.id}
                         >
-                          {item.id.length > 14 ? item.id.slice(0, 8) : item.id}
+                          {item.submission_number ?? '—'}
                         </Link>
                       </td>
                       <td>
@@ -346,21 +371,21 @@ export default function PublicSubmissions({
                           : item.runtime_ms.toLocaleString('ko-KR') + ' ms'}
                       </td>
                       <td>
-                        {access.token &&
-                        !access.pending &&
-                        !access.error &&
-                        access.profile?.handle &&
-                        item.author_handle === access.profile.handle ? (
-                          <Link
-                            to={practiceSubmissionResubmitPath(item)}
-                            className="practice-language-link"
-                            title="이 코드로 다시 제출"
-                          >
-                            {submissionLanguageLabel(item)}
-                          </Link>
-                        ) : (
-                          submissionLanguageLabel(item)
-                        )}
+                        <SubmissionSourceAction
+                          submission={item}
+                          owner={Boolean(
+                            access.token &&
+                            !access.pending &&
+                            !access.error &&
+                            (item.is_own === true ||
+                              (Boolean(access.profile?.handle) &&
+                                item.author_handle === access.profile?.handle)),
+                          )}
+                          authenticated={Boolean(
+                            access.token && !access.pending && !access.error,
+                          )}
+                          onView={setViewedSource}
+                        />
                       </td>
                       <td>
                         <ProblemsDate value={item.created_at} />

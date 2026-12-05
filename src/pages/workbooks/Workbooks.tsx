@@ -1,3 +1,4 @@
+import ProblemSolveState from '@/components/problem/ProblemSolveState';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -423,6 +424,9 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
   const progress = workbook.my_progress;
   const attempted = new Set(progress?.problem_ids_attempted);
   const solved = new Set(progress?.problem_ids_solved);
+  const showPersonalStatus =
+    Boolean(progress) ||
+    workbook.problems.some((problem) => problem.my_status != null);
   return (
     <section className="practice-card">
       <header className="practice-section-heading">
@@ -455,7 +459,7 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
               <th className="workbook-problem-title" scope="col">
                 제목
               </th>
-              {progress && (
+              {showPersonalStatus && (
                 <th className="workbook-problem-status" scope="col">
                   내 풀이
                 </th>
@@ -472,24 +476,20 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
                 <td className="workbook-problem-title">
                   <Link to={problemPath(problem.id)}>{problem.title}</Link>
                 </td>
-                {progress && (
+                {showPersonalStatus && (
                   <td className="workbook-problem-status">
-                    <span
-                      className="practice-verdict"
-                      data-tone={
-                        solved.has(problem.id)
-                          ? 'success'
-                          : attempted.has(problem.id)
-                            ? 'waiting'
-                            : undefined
-                      }
-                    >
-                      {solved.has(problem.id)
-                        ? '해결'
-                        : attempted.has(problem.id)
-                          ? '시도'
-                          : '미시도'}
-                    </span>
+                    <ProblemSolveState
+                      problem={{
+                        ...problem,
+                        my_status:
+                          problem.my_status ??
+                          (solved.has(problem.id)
+                            ? 'accepted'
+                            : attempted.has(problem.id)
+                              ? 'wrong_answer'
+                              : 'unsubmitted'),
+                      }}
+                    />
                   </td>
                 )}
               </tr>
@@ -580,8 +580,14 @@ function WorkbookEditorData({
     enabled: Boolean(workbookId),
   });
   const initialProblem = useQuery({
-    queryKey: ['practice', 'problem', initialProblemId],
-    queryFn: ({ signal }) => getPracticeProblem(initialProblemId, signal),
+    queryKey: [
+      'practice',
+      'problem',
+      initialProblemId,
+      tokenQueryIdentity(token),
+    ],
+    queryFn: ({ signal }) =>
+      getPracticeProblem(initialProblemId, signal, token),
     enabled: Boolean(initialProblemId),
   });
   const scopeGroupId = workbookId ? workbook.data?.group_id : groupId;

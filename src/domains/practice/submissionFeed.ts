@@ -1,4 +1,4 @@
-import { requestProblems, type PracticeSubmission } from './api';
+import { requestPublicProblems, type PracticeSubmission } from './api';
 
 export type PublicPracticeSubmission = PracticeSubmission & {
   author_handle: string | null;
@@ -51,6 +51,7 @@ export function getPublicSubmissionFeed(
   },
   offset: number,
   limit: number,
+  token?: string,
 ) {
   const params = new URLSearchParams({
     offset: String(offset),
@@ -59,7 +60,11 @@ export function getPublicSubmissionFeed(
   for (const [key, value] of Object.entries(filters)) {
     if (value) params.set(key, value);
   }
-  return requestProblems<SubmissionFeed>('/public/submissions?' + params, {
-    signal,
-  });
+  return requestPublicProblems<SubmissionFeed>(
+    '/public/submissions?' + params,
+    {
+      signal,
+      token,
+    },
+  );
 }

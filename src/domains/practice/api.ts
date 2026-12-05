@@ -18,7 +18,18 @@ export type ProblemsAccount = {
   is_service_master: boolean;
 };
 
+export type ProblemSolveStatus =
+  | 'unsubmitted'
+  | 'wrong_answer'
+  | 'accepted'
+  | 'pending';
+
 export type ProblemSummary = {
+  my_status?: ProblemSolveStatus | null;
+  my_score?: number | null;
+  max_score?: number | null;
+  my_score_max?: number | null;
+  has_solved?: boolean;
   id: string;
   title: string;
   description?: string;
@@ -84,6 +95,12 @@ export type PracticeSubmission = {
   rejudge_unavailable_reason?: string | null;
 
   id: string;
+  submission_number?: number;
+  code_public?: boolean;
+  can_view_source?: boolean;
+  is_own?: boolean;
+  source_access_reason?: string;
+  author_handle?: string | null;
   problem_id: string;
   problem_title?: string;
   language: JudgeLanguage;
@@ -213,6 +230,26 @@ async function request<T>(
   }
 }
 
+/** Public reads remain available after a failed refresh, without retaining personal data. */
+export async function requestPublicProblems<T>(
+  path: string,
+  options: { token?: string; signal?: AbortSignal } = {},
+): Promise<T> {
+  try {
+    return await request<T>(path, options);
+  } catch (error) {
+    if (
+      !options.token ||
+      options.signal?.aborted ||
+      !(error instanceof ApiClientError) ||
+      error.status !== 401 ||
+      error.code === 'account_suspended'
+    )
+      throw error;
+    return request<T>(path, { signal: options.signal });
+  }
+}
+
 function practiceApiError(response: Response, payload: unknown) {
   const detail = (payload as { detail?: unknown } | null)?.detail;
   if (typeof detail === 'string') {
@@ -269,6 +306,7 @@ export function listProblems(
   limit: number,
   keyword: string,
   sort?: ProblemSort,
+  token?: string,
 ) {
   const query = new URLSearchParams({
     offset: String(offset),
@@ -276,11 +314,24 @@ export function listProblems(
   });
   if (keyword) query.set('q', keyword);
   if (sort) query.set('sort', sort);
-  return request<Collection<ProblemSummary>>('/problems?' + query, { signal });
+  return requestPublicProblems<Collection<ProblemSummary>>(
+    '/problems?' + query,
+    {
+      signal,
+      token,
+    },
+  );
 }
 
-export function getPracticeProblem(id: string, signal: AbortSignal) {
-  return request<PracticeProblem>(problemPath(id), { signal });
+export function getPracticeProblem(
+  id: string,
+  signal: AbortSignal,
+  token?: string,
+) {
+  return requestPublicProblems<PracticeProblem>(problemPath(id), {
+    signal,
+    token,
+  });
 }
 
 export function listPracticeSubmissions(
@@ -301,18 +352,41 @@ export function listPracticeSubmissions(
   });
 }
 
+export function listProblemSubmissions(
+  token: string,
+  problemId: string,
+  scope: 'mine' | 'all',
+  signal: AbortSignal,
+  offset: number,
+  limit: number,
+  filters: { handle?: string; language?: string; status?: string } = {},
+) {
+  const query = new URLSearchParams({
+    scope,
+    offset: String(offset),
+    limit: String(limit),
+  });
+  for (const [key, value] of Object.entries(filters))
+    if (value) query.set(key, value);
+  return request<Collection<PracticeSubmission>>(
+    problemPath(problemId) + '/submissions?' + query,
+    { token, signal },
+  );
+}
+
 export function submitPracticeSolution(
   token: string,
   id: string,
   language: JudgeLanguage,
   sourceCode: string,
+  codePublic = false,
 ) {
   const error = checkSubmissionSource(sourceCode);
   if (error) return Promise.reject(new Error(error));
   return request<PracticeSubmissionDetail>(problemPath(id) + '/submissions', {
     token,
     method: 'POST',
-    body: { language, source_code: sourceCode },
+    body: { language, source_code: sourceCode, code_public: codePublic },
   });
 }
 
@@ -349,10 +423,13 @@ export function listCommunityPosts(
   if (category) search.set('category', category);
   if (keyword) search.set('q', keyword);
   if (problemId) search.set('problem_id', problemId);
-  return request<Collection<CommunityPost>>(postsPath + '?' + search, {
-    token,
-    signal,
-  });
+  return requestPublicProblems<Collection<CommunityPost>>(
+    postsPath + '?' + search,
+    {
+      token,
+      signal,
+    },
+  );
 }
 
 export function getCommunityPost(
@@ -366,7 +443,7 @@ export function getCommunityPost(
     comment_offset: String(offset),
     comment_limit: String(limit),
   });
-  return request<{
+  return requestPublicProblems<{
     post: CommunityPost;
     comments: CommunityComment[];
     comments_total: number;

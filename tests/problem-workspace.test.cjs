@@ -1,0 +1,534 @@
+const { test, beforeEach, afterEach, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Module = require('node:module');
+const ts = require('typescript');
+const { JSDOM } = require('jsdom');
+const dom = new JSDOM('<body></body>', {
+  url: 'https://problems.zoj.kr/problems/101',
+  pretendToBeVisual: true,
+});
+global.window = dom.window;
+global.document = dom.window.document;
+global.IS_REACT_ACT_ENVIRONMENT = true;
+window.scrollTo = () => {};
+window.HTMLElement.prototype.scrollIntoView = () => {};
+window.HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+window.HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+};
+const React = require('react');
+const { act, createElement: h } = React;
+const { createRoot } = require('react-dom/client');
+const {
+  MemoryRouter,
+  Routes,
+  Route,
+  useLocation,
+} = require('react-router-dom');
+const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
+let problem, submissions, calls, detailError;
+const baseProblem = {
+  id: '101',
+  title: '워크스페이스 확인',
+  description: '같은 문제 지문',
+  input: '',
+  output: '',
+  examples: [],
+  time_limit_ms: 1000,
+  memory_limit_mb: 1024,
+  created_at: '2026-12-06T00:00:00Z',
+  languages: ['cpp17'],
+  judging_enabled: true,
+  score_mode: 'acm',
+  attempted_count: 2,
+  solved_count: 1,
+  submission_count: 2,
+  accepted_count: 1,
+  verdict_counts: { accepted: 1 },
+  my_status: 'unsubmitted',
+};
+const apiMocks = {
+  getPracticeProblem: async (...args) => {
+    calls.push(['problem', ...args]);
+    return problem;
+  },
+  getProblemManagementAccess: async () => ({ permissions: [] }),
+  listProblemSubmissions: async (...args) => {
+    calls.push(['submissions', ...args]);
+    return { items: submissions, total: submissions.length };
+  },
+  listPracticeSubmissions: async () => ({
+    items: submissions,
+    total: submissions.length,
+  }),
+  getPracticeSubmission: async (token, id) => {
+    calls.push(['source', token, id]);
+    if (detailError) throw detailError;
+    return {
+      ...submissions.find((item) => item.id === id),
+      source_code: 'int main() { return 0; }',
+    };
+  },
+  submitPracticeSolution: async (...args) => {
+    calls.push(['submit', ...args]);
+    return { id: 'new', problem_id: problem.id };
+  },
+  listCommunityPosts: async (...args) => {
+    calls.push(['questions', ...args]);
+    return {
+      items: [
+        {
+          post_id: 'question-one',
+          problem_id: '101',
+          title: '문제 질문 제목',
+          body: '질문 본문',
+          category: 'question',
+          author_handle: 'reader',
+          comment_count: 0,
+          created_at: '2026-12-06T00:00:00Z',
+          can_delete: false,
+        },
+      ],
+      total: 1,
+    };
+  },
+  getCommunityPost: async (id) => ({
+    post: {
+      post_id: id,
+      problem_id: '101',
+      title: '문제 질문 제목',
+      body: '질문 본문',
+      category: 'question',
+      author_handle: 'reader',
+      comment_count: 0,
+      created_at: '2026-12-06T00:00:00Z',
+      can_delete: false,
+    },
+    comments: [],
+    comments_total: 0,
+  }),
+  requestProblems: async () => ({ items: [], total: 0 }),
+  problemPath: (id) => '/problems/' + encodeURIComponent(id),
+  practiceSubmissionResubmitPath: (item) =>
+    '/problems/' + item.problem_id + '?view=submit&submission_id=' + item.id,
+  postPath: (id) => '/problems/community/' + id,
+};
+const cache = new Map();
+function source(relative) {
+  const filename = path.resolve(__dirname, '../src', relative);
+  if (cache.has(filename)) return cache.get(filename).exports;
+  const loaded = new Module(filename, module);
+  loaded.filename = filename;
+  loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  const native = loaded.require.bind(loaded);
+  loaded.require = (id) => {
+    if (id.endsWith('.css')) return {};
+    if (id.endsWith('?raw'))
+      return fs.readFileSync(
+        path.resolve(
+          __dirname,
+          '../src',
+          id.replace(/^@\//, '').replace(/\?raw$/, ''),
+        ),
+        'utf8',
+      );
+    if (id.endsWith('/judgeCatalog.ts'))
+      return require('../src/shared/judgeCatalog.ts');
+    if (id === '@/domains/practice/api') return apiMocks;
+    if (id === '@/domains/identityAccess/queryIdentity')
+      return { tokenQueryIdentity: (token) => token || 'guest' };
+    if (id === '@/auth/session')
+      return {
+        problemsLoginUrl: (next) => '/login?next=' + encodeURIComponent(next),
+        accountIdentityLabel: '아이디',
+      };
+    if (id === '@/shared/ui/useConfirmation')
+      return {
+        __esModule: true,
+        default: () => ({ confirm: async () => true, dialog: null }),
+      };
+    if (id === '@/shared/ui/MarkdownPreview')
+      return {
+        __esModule: true,
+        default: ({ statement }) => h('p', null, statement),
+      };
+    if (id === '@/shared/ui/CodeEditor')
+      return {
+        __esModule: true,
+        default: ({ value, onChange, disabled }) =>
+          h('textarea', {
+            'aria-label': '제출 코드',
+            value,
+            disabled,
+            onChange: (event) => onChange(event.target.value),
+          }),
+      };
+    if (id === '@/components/problem/ProblemSubmitPanel')
+      return {
+        __esModule: true,
+        default: (props) =>
+          h(
+            'aside',
+            { 'data-submit-panel': true },
+            h('textarea', {
+              'aria-label': '제출 코드',
+              value: props.sourceCode,
+              onChange: (event) => props.onSourceCodeChange(event.target.value),
+            }),
+            props.beforeSubmit,
+            h(
+              'button',
+              { type: 'button', onClick: props.onSubmit },
+              '제출하기',
+            ),
+          ),
+      };
+    if (id === '@zoj/problem-workspace-ui')
+      return {
+        ResizableProblemWorkspace: ({ statement, editor, mode }) =>
+          h(
+            'div',
+            { 'data-workspace-mode': mode },
+            h('div', { hidden: mode === 'submit' }, statement),
+            h('div', { hidden: mode === 'problem' }, editor),
+          ),
+        WorkspaceViewControls: ({ value, onChange, canUseEditor }) =>
+          h(
+            'div',
+            { role: 'group', 'aria-label': '문제 화면 구성' },
+            ...[
+              ['combined', '전체'],
+              ['problem', '문제만'],
+              ['submit', '코드만'],
+            ].map(([mode, label]) =>
+              h(
+                'button',
+                {
+                  key: mode,
+                  type: 'button',
+                  disabled: mode !== 'problem' && !canUseEditor,
+                  'aria-pressed': value === mode,
+                  onClick: () => onChange(mode),
+                },
+                label,
+              ),
+            ),
+          ),
+      };
+    if (id.startsWith('@/') || id.startsWith('.')) {
+      const base = id.startsWith('@/')
+        ? path.resolve(__dirname, '../src', id.slice(2))
+        : path.resolve(path.dirname(filename), id);
+      const target = [base, base + '.ts', base + '.tsx'].find((file) =>
+        fs.existsSync(file),
+      );
+      assert.ok(target, `Cannot resolve ${id}`);
+      if (target === path.resolve(__dirname, '../src/domains/practice/api.ts'))
+        return apiMocks;
+      return source(path.relative(path.resolve(__dirname, '../src'), target));
+    }
+    return native(id);
+  };
+  cache.set(filename, loaded);
+  loaded._compile(
+    ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+    }).outputText,
+    filename,
+  );
+  return loaded.exports;
+}
+const Detail = source('pages/problems/ProblemDetail.tsx').default;
+const privacy = source('domains/practice/problemWorkspace.ts');
+let root, client;
+const signedIn = {
+  token: 'reader-token',
+  pending: false,
+  profile: { handle: 'reader', is_service_master: false },
+  retry: () => {},
+};
+const guest = { pending: false, retry: () => {} };
+function Location() {
+  const loc = useLocation();
+  return h('output', { 'data-location': true }, loc.pathname + loc.search);
+}
+async function mount(access = guest, url = '/problems/101') {
+  await act(async () =>
+    root.render(
+      h(
+        QueryClientProvider,
+        { client },
+        h(
+          MemoryRouter,
+          { initialEntries: [url] },
+          h(
+            Routes,
+            null,
+            h(Route, {
+              path: '/problems/:problemId',
+              element: h(
+                React.Fragment,
+                null,
+                h(Detail, { access }),
+                h(Location),
+              ),
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  await flush();
+}
+async function flush() {
+  await act(async () => new Promise((done) => global.setTimeout(done, 15)));
+}
+function button(label) {
+  return [...document.querySelectorAll('button')].find(
+    (el) => el.textContent.trim() === label,
+  );
+}
+async function click(el) {
+  assert.ok(el);
+  await act(async () => el.click());
+  await flush();
+}
+function nav(label) {
+  return [...document.querySelector('[aria-label="문제 메뉴"]').children].find(
+    (el) => el.textContent === label,
+  );
+}
+function location() {
+  return document.querySelector('[data-location]').textContent;
+}
+beforeEach(() => {
+  problem = { ...baseProblem };
+  submissions = [];
+  calls = [];
+  detailError = null;
+  window.localStorage.clear();
+  document.body.innerHTML = '<main></main>';
+  root = createRoot(document.querySelector('main'));
+  client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity, refetchOnWindowFocus: false },
+      mutations: { gcTime: Infinity },
+    },
+  });
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  client.clear();
+});
+after(() => dom.window.close());
+
+test('anonymous readers keep a full-width statement and only private tabs or code layouts disabled', async () => {
+  await mount();
+  assert.deepEqual(
+    [...document.querySelector('[aria-label="문제 메뉴"]').children].map(
+      (el) => el.textContent,
+    ),
+    ['문제', '내 제출', '채점현황', '질문', '풀이통계'],
+  );
+  assert.equal(nav('내 제출').disabled, true);
+  assert.equal(nav('채점현황').disabled, true);
+  assert.equal(button('전체').disabled, true);
+  assert.equal(button('코드만').disabled, true);
+  assert.equal(
+    document.querySelector('[data-workspace-mode]').dataset.workspaceMode,
+    'problem',
+  );
+  assert.equal(document.querySelector('[data-submit-panel]'), null);
+  await click(nav('질문'));
+  assert.equal(location(), '/problems/101?view=questions');
+  assert.match(document.querySelector('h1').textContent, /워크스페이스 확인/);
+  assert.equal(button('질문 작성').disabled, true);
+  const question = [...document.querySelectorAll('a')].find((el) =>
+    el.textContent.includes('문제 질문 제목'),
+  );
+  await click(question);
+  assert.equal(location(), '/problems/101?view=questions&post_id=question-one');
+  assert.match(document.body.textContent, /질문 본문/);
+  assert.ok(document.querySelector('[aria-label="문제 메뉴"]'));
+  assert.equal(
+    calls.filter(([kind]) => kind === 'source' || kind === 'submissions')
+      .length,
+    0,
+  );
+});
+
+test('personal and public submission tabs stay in the same problem and show per-problem numbers', async () => {
+  submissions = [
+    {
+      id: 'mine',
+      submission_number: 3,
+      problem_id: '101',
+      language: 'cpp17',
+      status: 'accepted',
+      created_at: '2026-12-06T00:00:00Z',
+      is_own: true,
+      author_handle: 'reader',
+      code_public: false,
+    },
+  ];
+  await mount(signedIn);
+  await click(nav('내 제출'));
+  assert.equal(location(), '/problems/101?view=mine');
+  assert.equal(
+    document.querySelector('.practice-submission-number').textContent,
+    '3',
+  );
+  assert.equal(calls.find(([kind]) => kind === 'submissions')[3], 'mine');
+  await click(nav('채점현황'));
+  assert.equal(location(), '/problems/101?view=status');
+  assert.equal(
+    calls.filter(([kind]) => kind === 'submissions').at(-1)[3],
+    'all',
+  );
+  const ownSource = document.querySelector('.practice-language-link');
+  await click(ownSource);
+  assert.equal(location(), '/problems/101?view=submit&submission_id=mine');
+  assert.equal(
+    document.querySelector('[data-workspace-mode]').dataset.workspaceMode,
+    'submit',
+  );
+  assert.ok(calls.some(([kind, , id]) => kind === 'source' && id === 'mine'));
+});
+
+test('locked codes never fetch source; unlocked public codes open a read-only modal inside this problem', async () => {
+  const other = {
+    id: 'other',
+    submission_number: 1,
+    problem_id: '101',
+    language: 'cpp17',
+    status: 'accepted',
+    created_at: '2026-12-06T00:00:00Z',
+    is_own: false,
+    author_handle: 'author',
+    code_public: true,
+    can_view_source: false,
+    source_access_reason: 'solve_required',
+  };
+  submissions = [other];
+  await mount(signedIn, '/problems/101?view=status');
+  assert.equal(
+    document.querySelector('.practice-source-action').disabled,
+    true,
+  );
+  assert.match(
+    document.querySelector('.practice-source-action').title,
+    /문제를 맞힌 뒤/,
+  );
+  assert.equal(calls.filter(([kind]) => kind === 'source').length, 0);
+  submissions = [{ ...other, source_access_reason: 'private' }];
+  await act(async () =>
+    client.invalidateQueries({ queryKey: ['practice', 'submissions'] }),
+  );
+  await flush();
+  assert.equal(
+    document.querySelector('.practice-source-action').disabled,
+    true,
+  );
+  assert.match(
+    document.querySelector('.practice-source-action').title,
+    /작성자가 비공개로 제출/,
+  );
+  assert.equal(calls.filter(([kind]) => kind === 'source').length, 0);
+  submissions = [{ ...other, can_view_source: true }];
+  await act(async () =>
+    client.invalidateQueries({ queryKey: ['practice', 'submissions'] }),
+  );
+  await flush();
+  await click(document.querySelector('.practice-source-action'));
+  assert.ok(document.querySelector('dialog').open);
+  assert.equal(document.querySelector('dialog textarea').disabled, true);
+  assert.equal(location(), '/problems/101?view=status');
+  assert.equal(calls.filter(([kind]) => kind === 'source').length, 1);
+});
+
+test('a changed source permission or another problem source is rejected without rendering its source', async () => {
+  submissions = [
+    {
+      id: 'other',
+      submission_number: 1,
+      problem_id: '202',
+      language: 'cpp17',
+      status: 'accepted',
+      created_at: '2026-12-06T00:00:00Z',
+      is_own: false,
+      author_handle: 'author',
+      code_public: true,
+      can_view_source: true,
+    },
+  ];
+  await mount(signedIn, '/problems/101?view=status');
+  await click(document.querySelector('.practice-source-action'));
+  assert.match(
+    document.querySelector('dialog').textContent,
+    /이 코드를 볼 수 없습니다/,
+  );
+  assert.equal(document.querySelector('dialog textarea'), null);
+});
+
+test('privacy defaults private, restores per account, and submitted code returns to the same problem mine tab', async () => {
+  assert.equal(privacy.readCodePublicPreference('reader-token'), false);
+  privacy.saveCodePublicPreference('reader-token', true);
+  privacy.saveCodePublicPreference('other-token', false);
+  assert.equal(privacy.readCodePublicPreference('other-token'), false);
+  await mount(signedIn);
+  assert.equal(document.querySelector('input[type="checkbox"]').checked, true);
+  await click(button('제출하기'));
+  assert.equal(calls.find(([kind]) => kind === 'submit').at(-1), true);
+  assert.equal(location(), '/problems/101?view=mine');
+});
+
+test('deep links cannot expose private tabs for guests and layout state retains safe search parameters', () => {
+  assert.deepEqual(
+    privacy.problemWorkspaceState(
+      new global.URLSearchParams('view=mine&layout=code'),
+      false,
+    ),
+    { tab: 'statement', layout: 'statement' },
+  );
+  const next = privacy.problemWorkspaceSearch(
+    new global.URLSearchParams(
+      'view=questions&post_id=old&compose=1&submission_page=3&layout=code&submission_id=secret',
+    ),
+    'mine',
+  );
+  assert.equal(next.get('view'), 'mine');
+  assert.equal(next.get('layout'), 'code');
+  for (const key of ['post_id', 'compose', 'submission_page', 'submission_id'])
+    assert.equal(next.has(key), false);
+});
+
+test('logging out clears personal status and source controls without reusing a previous account cache', async () => {
+  const original = apiMocks.getPracticeProblem;
+  apiMocks.getPracticeProblem = async (id, signal, token) => ({
+    ...problem,
+    my_status: token ? 'accepted' : undefined,
+  });
+  try {
+    await mount(signedIn);
+    assert.equal(
+      document.querySelector('.practice-solve-state').textContent,
+      '정답',
+    );
+    await mount(guest);
+    assert.equal(document.querySelector('.practice-solve-state'), null);
+    assert.equal(document.querySelector('[data-submit-panel]'), null);
+    assert.equal(nav('내 제출').disabled, true);
+    assert.ok(client.getQueryData(['practice', 'problem', '101', 'guest']));
+  } finally {
+    apiMocks.getPracticeProblem = original;
+  }
+});

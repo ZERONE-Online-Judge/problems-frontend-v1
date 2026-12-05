@@ -1,4 +1,8 @@
-import { requestProblems, type ProblemSummary } from './api';
+import {
+  requestProblems,
+  requestPublicProblems,
+  type ProblemSummary,
+} from './api';
 
 export const workbooksPath = '/problems/workbooks';
 export const workbookQueryKey = ['practice', 'workbooks'] as const;
@@ -83,7 +87,10 @@ export function listWorkbooks(
 }
 
 export function getWorkbook(id: string, signal: AbortSignal, token?: string) {
-  return requestProblems<WorkbookDetail>(resourcePath(id), { signal, token });
+  return requestPublicProblems<WorkbookDetail>(resourcePath(id), {
+    signal,
+    token,
+  });
 }
 
 export function saveWorkbook(token: string, input: WorkbookInput, id?: string) {

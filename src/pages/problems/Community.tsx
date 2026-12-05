@@ -97,6 +97,44 @@ export function ProblemQuestions({
   problemId: string;
   access: ProblemsAccess;
 }) {
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const postId = search.get('post_id');
+  const canWrite = Boolean(
+    access.token && !access.pending && !access.error && access.profile?.handle,
+  );
+  if (postId)
+    return (
+      <ThreadContent
+        key={problemId + ':' + postId + ':' + tokenQueryIdentity(access.token)}
+        postId={postId}
+        access={access}
+        embeddedProblemId={problemId}
+      />
+    );
+  if (search.get('compose') === '1' && canWrite) {
+    return (
+      <section className="practice-card practice-question-compose">
+        <header className="practice-section-heading">
+          <h2>질문 작성</h2>
+        </header>
+        <PostForm
+          token={access.token!}
+          linkedProblem={problemId}
+          fromProblem
+          back={questionPath(problemId)}
+          onSaved={(post) =>
+            navigate(
+              questionPath(problemId) +
+                '&post_id=' +
+                encodeURIComponent(post.post_id),
+              { replace: true },
+            )
+          }
+        />
+      </section>
+    );
+  }
   return <PostList access={access} problemId={problemId} key={problemId} />;
 }
 
@@ -174,14 +212,27 @@ function PostList({
             </select>
           </label>
         )}
-        {problemId && (
-          <Link
-            className="practice-button practice-button--primary ml-auto"
-            to={communityPath + '/new' + questionContext(problemId)}
-          >
-            질문 작성
-          </Link>
-        )}
+        {problemId &&
+          (access.token &&
+          !access.pending &&
+          !access.error &&
+          access.profile?.handle ? (
+            <Link
+              className="practice-button practice-button--primary ml-auto"
+              to={questionPath(problemId) + '&compose=1'}
+            >
+              질문 작성
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="practice-button ml-auto"
+              disabled
+              title="로그인한 뒤 질문을 작성할 수 있습니다."
+            >
+              질문 작성
+            </button>
+          ))}
         <ProblemsSearch
           label={problemId ? '질문 검색' : '게시글 검색'}
           onSearch={(value) => {
@@ -215,8 +266,11 @@ function PostList({
                   <Link
                     className="practice-post-link"
                     to={
-                      postPath(post.post_id) +
-                      (problemId ? questionContext(problemId) : '')
+                      problemId
+                        ? questionPath(problemId) +
+                          '&post_id=' +
+                          encodeURIComponent(post.post_id)
+                        : postPath(post.post_id)
                     }
                   >
                     <span className="practice-post-title">
@@ -309,11 +363,13 @@ function PostForm({
   linkedProblem,
   fromProblem,
   back,
+  onSaved,
 }: {
   token: string;
   linkedProblem: string;
   fromProblem: boolean;
   back: string;
+  onSaved?: (post: CommunityPost) => void;
 }) {
   const [category, setCategory] = useState<CommunityCategory>(
     linkedProblem ? 'question' : 'general',
@@ -334,6 +390,10 @@ function PostForm({
       }),
     onSuccess: (post) => {
       void client.invalidateQueries({ queryKey: ['practice', 'community'] });
+      if (onSaved) {
+        onSaved(post);
+        return;
+      }
       navigate(
         postPath(post.post_id) +
           (fromProblem ? questionContext(linkedProblem) : ''),
@@ -440,9 +500,11 @@ export function CommunityThread({ access }: { access: ProblemsAccess }) {
 function ThreadContent({
   postId,
   access,
+  embeddedProblemId,
 }: {
   postId: string;
   access: ProblemsAccess;
+  embeddedProblemId?: string;
 }) {
   const [page, setPage] = useState(0);
   const [search] = useSearchParams();
@@ -469,8 +531,11 @@ function ThreadContent({
     search.get('from') === 'problem' &&
     linkedProblem === search.get('problem_id'),
   );
-  const back =
-    fromProblem && linkedProblem ? questionPath(linkedProblem) : communityPath;
+  const back = embeddedProblemId
+    ? questionPath(embeddedProblemId)
+    : fromProblem && linkedProblem
+      ? questionPath(linkedProblem)
+      : communityPath;
   const remove = useMutation({
     mutationFn: (commentId?: string) =>
       deleteCommunityEntry(access.token!, postId, commentId),
@@ -508,14 +573,35 @@ function ThreadContent({
       />
     );
   const { post, comments, comments_total: total } = query.data;
+  if (
+    embeddedProblemId &&
+    (post.problem_id !== embeddedProblemId || post.category !== 'question')
+  ) {
+    return (
+      <section className="practice-card practice-state">
+        <p>이 문제에 등록된 질문이 아닙니다.</p>
+        <Link to={back}>질문 목록으로 돌아가기</Link>
+      </section>
+    );
+  }
 
   return (
     <>
       {dialog}
-      <header className="practice-page-heading">
+      <header
+        className={
+          embeddedProblemId
+            ? 'practice-question-heading'
+            : 'practice-page-heading'
+        }
+      >
         <Link className="practice-back" to={back}>
           <InterfaceIcon name="arrowLeft" size={15} />{' '}
-          {fromProblem ? '문제 질문' : '커뮤니티'}
+          {embeddedProblemId
+            ? '질문 목록'
+            : fromProblem
+              ? '문제 질문'
+              : '커뮤니티'}
         </Link>
         <h1>{post.title}</h1>
         <div className="practice-post-meta">

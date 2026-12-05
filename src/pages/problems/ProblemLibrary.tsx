@@ -1,15 +1,22 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, type RefObject } from 'react';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
+import SubmissionSourceAction, {
+  SubmissionSourceModal,
+} from '@/components/problem/SubmissionSourceAction';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   listPracticeSubmissions,
-  practiceSubmissionResubmitPath,
+  listProblemSubmissions,
+  type PracticeSubmission,
   problemPath,
 } from '@/domains/practice/api';
-import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
 import { isPracticeSubmissionPending } from '@/domains/practice/submissionStatus';
 import {
   submissionPageFromSearch,
@@ -56,23 +63,26 @@ export function ProblemSubmissionHistory({
   access,
   problemId,
   pageParameter = 'submission_page',
+  scope = 'mine',
 }: {
   access: ProblemsAccess;
   problemId?: string;
   pageParameter?: SubmissionPaginationScope['parameter'];
+  scope?: 'mine' | 'all';
 }) {
   const section = useRef<HTMLElement>(null);
   return (
     <section
       ref={section}
       className="practice-card practice-submission-history"
-      aria-label="내 제출 내역"
+      aria-label={scope === 'mine' ? '내 제출 내역' : '이 문제의 채점현황'}
     >
       <ProblemsGate access={access} action="제출 내역 확인">
         {(token) => (
           <SubmissionHistory
             key={tokenQueryIdentity(token) + ':' + (problemId ?? '')}
             token={token}
+            scope={scope}
             problemId={problemId}
             pageParameter={pageParameter}
             containerRef={section}
@@ -88,34 +98,60 @@ function SubmissionHistory({
   problemId,
   pageParameter,
   containerRef,
+  scope,
 }: {
   token: string;
+  scope: 'mine' | 'all';
   problemId?: string;
   pageParameter: SubmissionPaginationScope['parameter'];
   containerRef: RefObject<HTMLElement | null>;
 }) {
   const [search, setSearch] = useSearchParams();
+  const client = useQueryClient();
   const page = submissionPageFromSearch(search, {
     parameter: pageParameter,
     problemId,
   });
   const previousPage = useRef(page);
+  const [viewedSource, setViewedSource] = useState<PracticeSubmission | null>(
+    null,
+  );
+  const filters =
+    scope === 'all'
+      ? {
+          handle: search.get('handle') || '',
+          language: search.get('language') || '',
+          status: search.get('status') || '',
+        }
+      : {};
   const query = useQuery({
     queryKey: [
       'practice',
       'submissions',
       tokenQueryIdentity(token),
       problemId,
+      scope,
+      filters,
       page,
     ],
     queryFn: ({ signal }) =>
-      listPracticeSubmissions(
-        token,
-        signal,
-        page * pageSize,
-        pageSize,
-        problemId,
-      ),
+      problemId
+        ? listProblemSubmissions(
+            token,
+            problemId,
+            scope,
+            signal,
+            page * pageSize,
+            pageSize,
+            filters,
+          )
+        : listPracticeSubmissions(
+            token,
+            signal,
+            page * pageSize,
+            pageSize,
+            problemId,
+          ),
     refetchInterval: (request) =>
       request.state.data?.items.some((item) =>
         isPracticeSubmissionPending(item.status),
@@ -172,8 +208,70 @@ function SubmissionHistory({
     setSearch,
   ]);
   const data = query.data;
+  const settledSnapshot =
+    data?.items
+      .filter((item) => !isPracticeSubmissionPending(item.status))
+      .map((item) => `${item.id}:${item.status}:${item.score ?? ''}`)
+      .join(',') ?? '';
+  const lastSettled = useRef('');
+  useEffect(() => {
+    if (
+      !settledSnapshot ||
+      settledSnapshot === lastSettled.current ||
+      query.isPlaceholderData
+    )
+      return;
+    lastSettled.current = settledSnapshot;
+    if (problemId)
+      void client.invalidateQueries({
+        queryKey: ['practice', 'problem', problemId],
+      });
+    void client.invalidateQueries({ queryKey: ['practice', 'catalog'] });
+  }, [client, problemId, settledSnapshot, query.isPlaceholderData]);
   return (
     <>
+      <header className="practice-section-heading">
+        <h2>{scope === 'mine' ? '내 제출' : '채점현황'}</h2>
+        <button
+          type="button"
+          className="practice-button practice-button--compact"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          새로고침
+        </button>
+      </header>
+      {scope === 'all' && (
+        <form
+          className="practice-problem-submission-filters"
+          role="search"
+          aria-label="이 문제의 제출 검색"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const next = new URLSearchParams(search);
+            for (const [key, value] of new FormData(event.currentTarget)) {
+              if (typeof value === 'string' && value.trim())
+                next.set(key, value.trim());
+              else next.delete(key);
+            }
+            next.delete(pageParameter);
+            setSearch(next);
+          }}
+        >
+          <label>
+            아이디
+            <input
+              name="handle"
+              maxLength={16}
+              defaultValue={filters.handle}
+              key={filters.handle}
+            />
+          </label>
+          <button type="submit" className="practice-button">
+            검색
+          </button>
+        </form>
+      )}
       {(query.isPending || query.isPlaceholderData) && (
         <ProblemsLoading>제출 내역을 불러오고 있습니다.</ProblemsLoading>
       )}
@@ -184,33 +282,45 @@ function SubmissionHistory({
             <table className="practice-table">
               <thead>
                 <tr>
-                  <th scope="col">문제</th>
+                  <th scope="col">제출 번호</th>
+                  {scope === 'all' && <th scope="col">아이디</th>}
+                  {!problemId && <th scope="col">문제</th>}
                   <th scope="col">결과</th>
                   <th scope="col">언어</th>
                   <th scope="col">실행 시간</th>
                   <th scope="col">메모리</th>
+                  <th scope="col">공개</th>
                   <th scope="col">제출 시간</th>
                 </tr>
               </thead>
               <tbody>
                 {data.items.map((item) => (
                   <tr key={item.id}>
-                    <td>
-                      <Link to={problemPath(item.problem_id)}>
-                        {item.problem_title || '#' + item.problem_id}
-                      </Link>
+                    <td className="practice-submission-number">
+                      {item.submission_number ?? '—'}
                     </td>
+                    {scope === 'all' && (
+                      <td>
+                        {item.author_handle ? '@' + item.author_handle : '—'}
+                      </td>
+                    )}
+                    {!problemId && (
+                      <td>
+                        <Link to={problemPath(item.problem_id)}>
+                          {item.problem_title || '#' + item.problem_id}
+                        </Link>
+                      </td>
+                    )}
                     <td>
                       <PracticeSubmissionResult submission={item} />
                     </td>
                     <td>
-                      <Link
-                        to={practiceSubmissionResubmitPath(item)}
-                        className="practice-language-link"
-                        title="이 코드로 다시 제출"
-                      >
-                        {judgeLanguageLabel(item.language)}
-                      </Link>
+                      <SubmissionSourceAction
+                        submission={item}
+                        owner={scope === 'mine' || item.is_own === true}
+                        authenticated
+                        onView={setViewedSource}
+                      />
                     </td>
                     <td>
                       {item.runtime_ms == null ? '—' : `${item.runtime_ms} ms`}
@@ -221,6 +331,14 @@ function SubmissionHistory({
                         : `${item.memory_kb.toLocaleString('ko-KR')} KB`}
                     </td>
                     <td>
+                      <span
+                        className="practice-code-sharing"
+                        data-public={item.code_public === true}
+                      >
+                        {item.code_public ? '공개' : '비공개'}
+                      </span>
+                    </td>
+                    <td>
                       <ProblemsDate value={item.created_at} />
                     </td>
                   </tr>
@@ -229,13 +347,26 @@ function SubmissionHistory({
             </table>
           </div>
         ) : (
-          <div className="practice-state">제출한 코드가 없습니다.</div>
+          <div className="practice-state">
+            {scope === 'mine'
+              ? '제출한 코드가 없습니다.'
+              : '조건에 맞는 제출이 없습니다.'}
+          </div>
         ))}
       {query.isError && (
         <ProblemsError
           error={query.error}
           message="최신 채점 결과를 불러오지 못했습니다"
           onRetry={() => void query.refetch()}
+        />
+      )}
+      {viewedSource && (
+        <SubmissionSourceModal
+          key={viewedSource.id}
+          submission={viewedSource}
+          problemId={problemId ?? viewedSource.problem_id}
+          token={token}
+          onClose={() => setViewedSource(null)}
         />
       )}
       <ProblemsPager

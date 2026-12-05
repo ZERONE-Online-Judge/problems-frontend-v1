@@ -15,11 +15,22 @@ import InterfaceIcon from '@/components/common/InterfaceIcon';
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import ProblemSubmitPanel from '@/components/problem/ProblemSubmitPanel';
 import StatementLanguageSelect from '@/components/problem/StatementLanguageSelect';
+import ProblemSolveState from '@/components/problem/ProblemSolveState';
+import ProblemManagementLink from '@/components/problem/ProblemManagementLink';
+import {
+  problemWorkspaceTabs,
+  problemWorkspaceState,
+  problemWorkspaceSearch,
+  readCodePublicPreference,
+  saveCodePublicPreference,
+  type ProblemWorkspaceTab,
+  type ProblemWorkspaceView,
+} from '@/domains/practice/problemWorkspace';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   getPracticeProblem,
+  problemPath,
   getPracticeSubmission,
-  getProblemManagementAccess,
   submitPracticeSolution,
   type PracticeLanguageLimits,
   type PracticeProblem,
@@ -45,17 +56,14 @@ import {
   ProblemsLoading,
   type ProblemsAccess,
 } from './parts';
+import {
+  ResizableProblemWorkspace,
+  WorkspaceViewControls,
+} from '@zoj/problem-workspace-ui';
+import '@zoj/problem-workspace-ui/styles.css';
 import './ProblemDetail.css';
 
 const supportedLanguages: JudgeLanguage[] = [...ACTIVE_LANGUAGE_IDS];
-
-const views = [
-  { key: 'statement', label: '문제', needsJudging: false },
-  { key: 'submit', label: '코드 제출', needsJudging: true },
-  { key: 'mine', label: '내 제출', needsJudging: false },
-  { key: 'questions', label: '질문', needsJudging: false },
-  { key: 'statistics', label: '풀이 통계', needsJudging: false },
-] as const;
 
 const numberFormatter = new Intl.NumberFormat('ko-KR');
 const percentageFormatter = new Intl.NumberFormat('ko-KR', {
@@ -93,8 +101,14 @@ function adjustmentDisabled(limits: PracticeLanguageLimits) {
 export default function ProblemDetail({ access }: { access: ProblemsAccess }) {
   const { problemId = '' } = useParams();
   const query = useQuery({
-    queryKey: ['practice', 'problem', problemId],
-    queryFn: ({ signal }) => getPracticeProblem(problemId, signal),
+    queryKey: [
+      'practice',
+      'problem',
+      problemId,
+      tokenQueryIdentity(access.token),
+    ],
+    queryFn: ({ signal }) =>
+      getPracticeProblem(problemId, signal, access.token),
   });
 
   if (query.isPending)
@@ -120,31 +134,8 @@ function ProblemWorkspace({
   problem: PracticeProblem;
   access: ProblemsAccess;
 }) {
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const { state } = useLocation();
-  const management = useQuery({
-    queryKey: [
-      'practice',
-      'management-access',
-      tokenQueryIdentity(access.token || ''),
-    ],
-    queryFn: ({ signal }) => getProblemManagementAccess(access.token!, signal),
-    enabled: Boolean(access.token),
-    staleTime: 30_000,
-    retry: false,
-  });
-  const canManage = Boolean(
-    access.token &&
-    management.data?.permissions.some((permission) =>
-      [
-        'problems.content.view',
-        'problems.content.update',
-        'problems.judge.view',
-        'problems.judge.update',
-        'problems.rejudge',
-      ].includes(permission),
-    ),
-  );
   const returnPath = state?.catalogLocation;
   const catalogPath =
     typeof returnPath === 'string' && /^\/problems(?:\?|$)/.test(returnPath)
@@ -153,17 +144,18 @@ function ProblemWorkspace({
   const canJudge =
     problem.judging_enabled !== false && problem.languages?.length !== 0;
   const viewingSource = Boolean(search.get('submission_id') && access.token);
-  const tabs = views.filter(
-    ({ key, needsJudging }) =>
-      canJudge || !needsJudging || (key === 'submit' && viewingSource),
+  const authenticated = Boolean(access.token);
+  const privateReady = Boolean(
+    authenticated && !access.pending && !access.error && access.profile?.handle,
   );
-  const requestedView = search.get('view');
-  const view =
-    requestedView === 'combined' && canJudge
-      ? 'combined'
-      : (tabs.find(({ key }) => key === requestedView)?.key ?? 'statement');
-  const showStatement = view === 'combined' || view === 'statement';
-  const showSubmit = view === 'combined' || view === 'submit';
+  const { tab: view, layout: selectedLayout } = problemWorkspaceState(
+    search,
+    authenticated,
+  );
+  const layout: ProblemWorkspaceView =
+    canJudge || viewingSource ? selectedLayout : 'statement';
+  const workspaceMode =
+    layout === 'full' ? 'combined' : layout === 'code' ? 'submit' : 'problem';
   const problemQuery = '?problem_id=' + encodeURIComponent(problem.id);
   const defaultLanguage = problem.default_language || 'ko';
   const versions = problem.statement_translations ?? {};
@@ -175,11 +167,17 @@ function ProblemWorkspace({
   const document =
     language === defaultLanguage ? problem : (versions[language] ?? problem);
 
-  function tabLocation(key: (typeof views)[number]['key'] | 'combined') {
-    const next = new URLSearchParams(search);
-    if (key === 'statement') next.delete('view');
-    else next.set('view', key);
-    return { search: next.toString() };
+  function tabLocation(key: ProblemWorkspaceTab) {
+    return { search: problemWorkspaceSearch(search, key).toString() };
+  }
+  function selectLayout(value: ProblemWorkspaceView) {
+    if (!privateReady && value !== 'statement') return;
+    const next = problemWorkspaceSearch(search, 'statement');
+    if (value === 'full') next.delete('layout');
+    else next.set('layout', value);
+    if (search.get('submission_id'))
+      next.set('submission_id', search.get('submission_id')!);
+    setSearch(next);
   }
 
   return (
@@ -193,69 +191,101 @@ function ProblemWorkspace({
             <InterfaceIcon name="arrowLeft" size={16} /> 문제 목록
           </Link>
           <div className="practice-detail-secondary-actions">
-            {canManage && (
-              <a
+            <ProblemManagementLink access={access} problemId={problem.id} />
+            {privateReady ? (
+              <Link
                 className="practice-detail-secondary"
-                href={
-                  'https://admin.zoj.kr/problems/manage/' +
-                  encodeURIComponent(problem.id)
-                }
+                to={'/problems/workbooks/new' + problemQuery}
               >
-                문제 관리 <InterfaceIcon name="arrowRight" size={16} />
-              </a>
+                <InterfaceIcon name="list" size={16} /> 문제셋 만들기
+              </Link>
+            ) : (
+              <button
+                className="practice-detail-secondary"
+                type="button"
+                disabled
+                title="로그인한 뒤 문제셋을 만들 수 있습니다."
+              >
+                <InterfaceIcon name="list" size={16} /> 문제셋 만들기
+              </button>
             )}
-            <Link
-              className="practice-detail-secondary"
-              to={'/problems/workbooks/new' + problemQuery}
-            >
-              <InterfaceIcon name="list" size={16} /> 문제셋 만들기
-            </Link>
           </div>
         </div>
-        <span className="practice-detail-number">문제 {problem.id}</span>
+        <div className="practice-detail-status-line">
+          <span className="practice-detail-number">문제 {problem.id}</span>
+          {authenticated && <ProblemSolveState problem={problem} />}
+        </div>
         <h1 className="practice-detail-title" lang={language}>
           {document.title || problem.title}
         </h1>
+        <ProblemMetadata problem={problem} />
       </header>
       <div className="practice-detail-toolbar">
         <nav className="practice-detail-tabs" aria-label="문제 메뉴">
-          {tabs.map(({ key, label }) => (
-            <Link
-              key={key}
-              to={tabLocation(key)}
-              state={state}
-              aria-current={
-                view === key || (key === 'statement' && view === 'combined')
-                  ? 'page'
-                  : undefined
-              }
-            >
-              {label}
-            </Link>
-          ))}
-          <Link to={'/problems/status' + problemQuery}>전체 제출</Link>
+          {problemWorkspaceTabs.map(
+            ({ key, label, authenticated: needsLogin }) =>
+              needsLogin && !privateReady ? (
+                <button
+                  key={key}
+                  type="button"
+                  disabled
+                  title="로그인한 뒤 이용할 수 있습니다."
+                  aria-label={`${label} · 로그인 필요`}
+                >
+                  {label}
+                </button>
+              ) : (
+                <Link
+                  key={key}
+                  to={tabLocation(key)}
+                  state={state}
+                  aria-current={view === key ? 'page' : undefined}
+                >
+                  {label}
+                </Link>
+              ),
+          )}
         </nav>
-        {canJudge && showStatement && (
-          <Link
-            className="practice-button practice-detail-split"
-            to={tabLocation(view === 'combined' ? 'statement' : 'combined')}
-            state={state}
-          >
-            <InterfaceIcon
-              name={view === 'combined' ? 'list' : 'code'}
-              size={16}
-            />
-            {view === 'combined' ? '지문 넓게 보기' : '문제와 코드 나란히 보기'}
-          </Link>
+        {view === 'statement' && (
+          <WorkspaceViewControls
+            value={workspaceMode}
+            onChange={(value) =>
+              selectLayout(
+                value === 'combined'
+                  ? 'full'
+                  : value === 'submit'
+                    ? 'code'
+                    : 'statement',
+              )
+            }
+            canUseEditor={privateReady && (canJudge || viewingSource)}
+            disabledReason={
+              !privateReady
+                ? '로그인한 뒤 코드 화면을 이용할 수 있습니다.'
+                : '현재 이 문제는 코드 제출을 지원하지 않습니다.'
+            }
+          />
         )}
       </div>
       {view === 'mine' ? (
         <ProblemSubmissionHistory problemId={problem.id} access={access} />
+      ) : view === 'status' ? (
+        <ProblemSubmissionHistory
+          problemId={problem.id}
+          access={access}
+          scope="all"
+        />
       ) : view === 'questions' ? (
         <ProblemQuestions problemId={problem.id} access={access} />
+      ) : view === 'statistics' ? (
+        <div className="practice-detail-workspace">
+          <ProblemStatistics problem={problem} authenticated={privateReady} />
+        </div>
       ) : (
-        <div className="practice-detail-workspace" data-view={view}>
-          {showStatement && (
+        <ResizableProblemWorkspace
+          className="practice-detail-workspace"
+          mode={workspaceMode}
+          statement={
             <ProblemStatement
               problem={problem}
               document={document}
@@ -264,30 +294,31 @@ function ProblemWorkspace({
               defaultLanguage={defaultLanguage}
               selectLanguage={selectLanguage}
             />
-          )}
-          {showSubmit && (
-            <div className="practice-detail-submit">
-              <ProblemsGate access={access} action="코드 제출">
-                {(token) => (
-                  <PracticeSubmit
-                    key={
-                      tokenQueryIdentity(token) +
-                      ':' +
-                      (search.get('submission_id') ?? '')
-                    }
-                    sourceSubmissionId={
-                      search.get('submission_id') || undefined
-                    }
-                    problem={problem}
-                    token={token}
-                    standalone={view === 'submit'}
-                  />
-                )}
-              </ProblemsGate>
-            </div>
-          )}
-          {view === 'statistics' && <ProblemStatistics problem={problem} />}
-        </div>
+          }
+          editor={
+            authenticated ? (
+              <div className="practice-detail-submit">
+                <ProblemsGate access={access} action="코드 제출">
+                  {(token) => (
+                    <PracticeSubmit
+                      key={
+                        tokenQueryIdentity(token) +
+                        ':' +
+                        (search.get('submission_id') ?? '')
+                      }
+                      sourceSubmissionId={
+                        search.get('submission_id') || undefined
+                      }
+                      problem={problem}
+                      token={token}
+                      standalone={layout === 'code'}
+                    />
+                  )}
+                </ProblemsGate>
+              </div>
+            ) : null
+          }
+        />
       )}
     </div>
   );
@@ -323,7 +354,6 @@ function ProblemStatement({
   return (
     <article className="practice-detail-document" lang={language}>
       <header className="practice-detail-document-header">
-        <ProblemMetadata problem={problem} />
         <StatementLanguageSelect
           languages={languages}
           defaultLanguage={defaultLanguage}
@@ -425,7 +455,7 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
         : undefined;
 
   return (
-    <>
+    <div className="practice-detail-info">
       <dl className="practice-detail-pills">
         <div>
           <dt>시간</dt>
@@ -445,65 +475,67 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
         </div>
       </dl>
       <details className="practice-detail-settings">
-        <summary>지원 언어·채점 설정</summary>
-        <dl className="practice-detail-facts">
-          <div>
-            <dt>제출 언어</dt>
-            <dd>
-              {problem.languages?.length
-                ? problem.languages.map(judgeLanguageLabel).join(', ')
-                : problem.languages
-                  ? '없음'
-                  : '지원 정보 없음'}
-            </dd>
-          </div>
-          <div>
-            <dt>지문 언어</dt>
-            <dd>
-              {statementLanguages.length
-                ? statementLanguages.map(statementLanguageLabel).join(', ')
-                : '언어 정보 없음'}
-            </dd>
-          </div>
-          <div>
-            <dt>시간·메모리 자동 보정</dt>
-            <dd>{adjustment}</dd>
-          </div>
-          {problem.author_name && (
+        <summary>지원 정보</summary>
+        <div className="practice-detail-settings-content">
+          <dl className="practice-detail-facts">
             <div>
-              <dt>출제</dt>
-              <dd>@{problem.author_name}</dd>
-            </div>
-          )}
-          {origin && (
-            <div>
-              <dt>공개 경로</dt>
-              <dd>{origin}</dd>
-            </div>
-          )}
-          {problem.difficulty && (
-            <div>
-              <dt>난이도</dt>
-              <dd>{problem.difficulty}</dd>
-            </div>
-          )}
-          {problem.published_at && (
-            <div>
-              <dt>공개일</dt>
+              <dt>제출 언어</dt>
               <dd>
-                <ProblemsDate value={problem.published_at} />
+                {problem.languages?.length
+                  ? problem.languages.map(judgeLanguageLabel).join(', ')
+                  : problem.languages
+                    ? '없음'
+                    : '지원 정보 없음'}
               </dd>
             </div>
+            <div>
+              <dt>지문 언어</dt>
+              <dd>
+                {statementLanguages.length
+                  ? statementLanguages.map(statementLanguageLabel).join(', ')
+                  : '언어 정보 없음'}
+              </dd>
+            </div>
+            <div>
+              <dt>시간·메모리 자동 보정</dt>
+              <dd>{adjustment}</dd>
+            </div>
+            {problem.author_name && (
+              <div>
+                <dt>출제</dt>
+                <dd>@{problem.author_name}</dd>
+              </div>
+            )}
+            {origin && (
+              <div>
+                <dt>공개 경로</dt>
+                <dd>{origin}</dd>
+              </div>
+            )}
+            {problem.difficulty && (
+              <div>
+                <dt>난이도</dt>
+                <dd>{problem.difficulty}</dd>
+              </div>
+            )}
+            {problem.published_at && (
+              <div>
+                <dt>공개일</dt>
+                <dd>
+                  <ProblemsDate value={problem.published_at} />
+                </dd>
+              </div>
+            )}
+          </dl>
+          {languageLimits.length > 0 && (
+            <LanguageLimits
+              limits={languageLimits}
+              effective={effectiveLimits.length > 0}
+            />
           )}
-        </dl>
-        {languageLimits.length > 0 && (
-          <LanguageLimits
-            limits={languageLimits}
-            effective={effectiveLimits.length > 0}
-          />
-        )}
+        </div>
       </details>
-    </>
+    </div>
   );
 }
 
@@ -543,7 +575,13 @@ function LanguageLimits({
   );
 }
 
-function ProblemStatistics({ problem }: { problem: PracticeProblem }) {
+function ProblemStatistics({
+  problem,
+  authenticated,
+}: {
+  problem: PracticeProblem;
+  authenticated: boolean;
+}) {
   const userRate =
     problem.attempted_count && problem.solved_count != null
       ? (problem.solved_count / problem.attempted_count) * 100
@@ -631,7 +669,7 @@ function ProblemStatistics({ problem }: { problem: PracticeProblem }) {
           </p>
         )}
       </section>
-      <ProblemRecords problem={problem} />
+      <ProblemRecords problem={problem} canViewSubmissions={authenticated} />
     </section>
   );
 }
@@ -656,6 +694,9 @@ function PracticeSubmit({
   }, [problem.languages]);
   const client = useQueryClient();
   const identity = tokenQueryIdentity(token);
+  const [codePublic, setCodePublic] = useState(() =>
+    readCodePublicPreference(identity),
+  );
   const storageKey =
     identity === 'previous-session'
       ? null
@@ -743,7 +784,13 @@ function PracticeSubmit({
   }, [sourceSubmissionId, token, problem.id, allowed, updateDraft]);
   const mutation = useMutation({
     mutationFn: () =>
-      submitPracticeSolution(token, problem.id, language, draft.code),
+      submitPracticeSolution(
+        token,
+        problem.id,
+        language,
+        draft.code,
+        codePublic,
+      ),
     onSuccess: () => {
       void client.invalidateQueries({
         queryKey: ['practice', 'submissions', identity],
@@ -751,16 +798,17 @@ function PracticeSubmit({
       void client.invalidateQueries({
         queryKey: ['practice', 'public-submissions'],
       });
+      void client.invalidateQueries({
+        queryKey: ['practice', 'problem', problem.id],
+      });
+      void client.invalidateQueries({ queryKey: ['practice', 'catalog'] });
     },
   });
   function submit() {
     if (mutation.isPending) return;
     mutation.mutate(undefined, {
       onSuccess: (submission) => {
-        navigate(
-          '/problems/submissions?problem_id=' +
-            encodeURIComponent(submission.problem_id),
-        );
+        navigate(problemPath(submission.problem_id) + '?view=mine');
         window.scrollTo(0, 0);
       },
     });
@@ -821,8 +869,7 @@ function PracticeSubmit({
       )}
       <ProblemSubmitPanel
         allowedLanguages={allowed}
-        problemCode={problem.id}
-        problemTitle={problem.title}
+        submissionContextKey={problem.id + ':' + codePublic}
         layout={standalone ? 'standalone' : 'side'}
         language={language}
         sourceCode={draft.code}
@@ -840,6 +887,27 @@ function PracticeSubmit({
         onLanguageChange={(value) => updateDraft({ language: value })}
         onSourceCodeChange={(value) => updateDraft({ code: value })}
         onSubmit={submit}
+        beforeSubmit={
+          <label className="practice-code-public-choice">
+            <input
+              type="checkbox"
+              checked={codePublic}
+              disabled={mutation.isPending}
+              onChange={(event) => {
+                const value = event.currentTarget.checked;
+                setCodePublic(value);
+                saveCodePublicPreference(identity, value);
+              }}
+            />
+            <span>
+              <strong>코드 공개</strong>
+              <small>
+                이 문제를 맞힌 사용자에게만 공개합니다. 선택은 다음 제출에도
+                유지됩니다.
+              </small>
+            </span>
+          </label>
+        }
       />
     </>
   );
