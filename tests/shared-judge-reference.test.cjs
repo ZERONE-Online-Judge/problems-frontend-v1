@@ -50,7 +50,8 @@ test('Problems renders the same packaged language, time, memory and verdict refe
   assert.match(html, /현재 채점 장비와 실행 자원/);
   assert.match(html, /EPYC 7452/);
   assert.match(html, /2\.0GHz/);
-  assert.match(html, /8GiB/);
+  assert.doesNotMatch(html, /8GiB|256GiB|호스트 전체|실측 부모/);
+  assert.match(html, /64코어 중 채점 전용 24코어/);
   assert.match(html, /14GiB/);
   assert.match(html, /396건/);
   assert.match(html, /문제를 풀 때 확인하세요/);

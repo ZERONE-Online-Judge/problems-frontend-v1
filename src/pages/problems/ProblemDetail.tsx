@@ -402,7 +402,9 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
       adjustmentValues.length !== problem.languages?.length
       ? '언어별 설정'
       : formatAdjustment(adjustmentValues[0])
-    : '설정 정보 없음';
+    : languageLimits.length
+      ? '언어별 설정'
+      : '기본 자동 보정 적용';
   const judging =
     problem.judging_enabled == null
       ? '상태 정보 없음'
