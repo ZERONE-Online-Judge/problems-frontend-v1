@@ -56,7 +56,11 @@ beforeEach(() => {
   refreshed = 0;
   replies = [];
   global.fetch = async (url, init) => {
-    requests.push({ url, authorization: init.headers.get('Authorization') });
+    requests.push({
+      url,
+      authorization: init.headers.get('Authorization'),
+      body: init.body ? JSON.parse(init.body) : undefined,
+    });
     const reply = replies.shift();
     assert.ok(reply, 'Unexpected API call');
     return new global.Response(JSON.stringify(reply.body), {
@@ -72,6 +76,40 @@ const expired = {
   status: 401,
   body: { detail: { code: 'access_token_invalid', message: 'expired' } },
 };
+
+test('conditional source sharing stays private on the legacy wire flag', async () => {
+  for (const [visible, acceptedOnly] of [
+    [false, false],
+    [true, false],
+    [true, true],
+    [false, true],
+  ]) {
+    replies.push({ status: 200, body: { id: 'new', problem_id: '101' } });
+    await api.submitPracticeSolution(
+      'session',
+      '101',
+      'cpp17',
+      'int main() {}',
+      visible,
+      acceptedOnly,
+    );
+  }
+  assert.deepEqual(
+    requests.map(({ body }) => [
+      body.code_public,
+      body.code_public_only_when_accepted,
+    ]),
+    [
+      [false, false],
+      [true, false],
+      [false, true],
+      [false, false],
+    ],
+  );
+  assert.ok(
+    requests.every(({ authorization }) => authorization === 'Bearer session'),
+  );
+});
 
 test('public statement retries anonymously when the existing shared refresh cannot restore an expired session', async () => {
   replies = [expired, { status: 200, body: { id: '101', title: '공개 지문' } }];

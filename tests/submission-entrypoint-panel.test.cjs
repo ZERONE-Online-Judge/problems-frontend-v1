@@ -420,7 +420,7 @@ test('a legacy source waits for an explicit allowed language without rewriting t
     sourceCode: original,
     editorLanguage: 'python3',
   });
-  const select = host.querySelector('select');
+  const select = host.querySelector('select[aria-label="제출 언어"]');
   assert.equal(select.value, '');
   assert.equal(button('제출하기').disabled, true);
   assert.equal(host.querySelector('textarea').value, original);
@@ -529,7 +529,9 @@ test('server all-22 language response renders all choices while explicit subsets
     sourceCode: 'void main(){}',
   });
   assert.deepEqual(
-    [...host.querySelector('select').options].map((o) => o.value),
+    [...host.querySelector('select[aria-label="제출 언어"]').options].map(
+      (o) => o.value,
+    ),
     [...ids],
   );
   assert.match(host.textContent, /최상위 void main/);
@@ -541,7 +543,9 @@ test('server all-22 language response renders all choices while explicit subsets
     sourceCode: 'print(42)',
   });
   assert.deepEqual(
-    [...host.querySelector('select').options].map((o) => o.value),
+    [...host.querySelector('select[aria-label="제출 언어"]').options].map(
+      (o) => o.value,
+    ),
     ids.filter((id) => ['python314', 'kotlin24'].includes(id)),
   );
 });

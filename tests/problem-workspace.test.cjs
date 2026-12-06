@@ -11,6 +11,8 @@ const dom = new JSDOM('<body></body>', {
 });
 global.window = dom.window;
 global.document = dom.window.document;
+global.FormData = dom.window.FormData;
+global.Node = dom.window.Node;
 global.IS_REACT_ACT_ENVIRONMENT = true;
 window.scrollTo = () => {};
 window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -111,6 +113,10 @@ const apiMocks = {
     comments: [],
     comments_total: 0,
   }),
+  addCommunityPost: async (token, body) => {
+    calls.push(['question-submit', token, body]);
+    return { post_id: 'new-question', ...body };
+  },
   requestProblems: async () => ({ items: [], total: 0 }),
   problemPath: (id) => '/problems/' + encodeURIComponent(id),
   practiceSubmissionResubmitPath: (item) =>
@@ -189,6 +195,8 @@ function source(relative) {
       };
     if (id === '@zoj/problem-workspace-ui')
       return {
+        WorkspaceFontSizeControl: () => null,
+        StatementFontScope: ({ children }) => h('div', null, children),
         ResizableProblemWorkspace: ({ statement, editor, mode }) =>
           h(
             'div',
@@ -487,7 +495,8 @@ test('privacy defaults private, restores per account, and submitted code returns
   await mount(signedIn);
   assert.equal(document.querySelector('input[type="checkbox"]').checked, true);
   await click(button('제출하기'));
-  assert.equal(calls.find(([kind]) => kind === 'submit').at(-1), true);
+  assert.equal(calls.find(([kind]) => kind === 'submit')[5], true);
+  assert.equal(calls.find(([kind]) => kind === 'submit')[6], false);
   assert.equal(location(), '/problems/101?view=mine');
 });
 
@@ -531,4 +540,122 @@ test('logging out clears personal status and source controls without reusing a p
   } finally {
     apiMocks.getPracticeProblem = original;
   }
+});
+
+test('submission filters combine family, exact version and outcome without leaving this problem', async () => {
+  await mount(signedIn, '/problems/101?view=status');
+  const form = document.querySelector('form[aria-label="이 문제의 제출 검색"]');
+  assert.ok(form);
+  assert.equal(form.querySelector('option[value="system_error"]'), null);
+  assert.ok(form.querySelector('option[value="output_limit_exceeded"]'));
+  form.querySelector('input[name="handle"]').value = 'reader';
+  const family = form.querySelector('select[name="language_family"]');
+  const language = form.querySelector('select[name="language"]');
+  const outcome = form.querySelector('select[name="status"]');
+  await act(async () => {
+    family.value = 'python';
+    family.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await act(async () => {
+    language.value = 'python313';
+    language.dispatchEvent(new window.Event('change', { bubbles: true }));
+    outcome.value = 'time_limit_exceeded';
+    outcome.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await act(async () =>
+    form.dispatchEvent(
+      new window.Event('submit', { bubbles: true, cancelable: true }),
+    ),
+  );
+  await flush();
+  assert.match(location(), /^\/problems\/101\?view=status&/);
+  const filters = calls
+    .filter(([kind]) => kind === 'submissions')
+    .at(-1)
+    .at(-1);
+  assert.deepEqual(filters, {
+    handle: 'reader',
+    language_family: 'python',
+    language: 'python313',
+    status: 'time_limit_exceeded',
+  });
+  await click(button('초기화'));
+  assert.equal(location(), '/problems/101?view=status');
+});
+
+test('source lengths and waiting estimates appear without exposing test counts', async () => {
+  submissions = [
+    {
+      id: 'waiting',
+      submission_number: 4,
+      problem_id: '101',
+      language: 'cpp17',
+      status: 'waiting',
+      created_at: '2026-12-06T00:00:00Z',
+      source_length_bytes: 1025,
+      estimated_start_seconds: 72,
+      estimate_reason: 'estimated',
+      is_own: true,
+    },
+  ];
+  await mount(signedIn, '/problems/101?view=mine');
+  assert.match(document.querySelector('table').textContent, /코드 길이/);
+  assert.match(document.querySelector('table').textContent, /1,025 B/);
+  assert.match(
+    document.querySelector('table').textContent,
+    /시작까지 약 1분 12초/,
+  );
+  assert.doesNotMatch(document.querySelector('table').textContent, /테스트/);
+});
+
+test('accepted-only sharing is account scoped and transmitted only while public sharing is enabled', async () => {
+  privacy.saveCodePublicPreference('reader-token', true);
+  privacy.saveCodeAcceptedOnlyPreference('reader-token', true);
+  assert.equal(privacy.readCodeAcceptedOnlyPreference('other-token'), false);
+  await mount(signedIn);
+  const choices = document.querySelectorAll(
+    '.practice-code-public-choice input',
+  );
+  assert.equal(choices[0].checked, true);
+  assert.equal(choices[1].checked, true);
+  await click(button('제출하기'));
+  const submitted = calls.find(([kind]) => kind === 'submit');
+  assert.equal(submitted[5], true);
+  assert.equal(submitted[6], true);
+});
+
+test('a problem question chooses a type without a redundant problem field', async () => {
+  await mount(signedIn, '/problems/101?view=questions&compose=1');
+  assert.doesNotMatch(
+    document.querySelector('.practice-form').textContent,
+    /관련 문제 번호/,
+  );
+  const type = document.querySelector('.practice-form select');
+  assert.ok(type);
+  await act(async () => {
+    type.value = 'judge_error';
+    type.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  const fields = document.querySelectorAll(
+    '.practice-form input, .practice-form textarea',
+  );
+  const inputSetter = Object.getOwnPropertyDescriptor(
+    window.HTMLInputElement.prototype,
+    'value',
+  ).set;
+  const textSetter = Object.getOwnPropertyDescriptor(
+    window.HTMLTextAreaElement.prototype,
+    'value',
+  ).set;
+  await act(async () => {
+    inputSetter.call(fields[0], '채점 문의');
+    fields[0].dispatchEvent(new window.Event('input', { bubbles: true }));
+    textSetter.call(fields[1], '예제 결과를 확인하고 싶습니다.');
+    fields[1].dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await click(button('등록하기'));
+  const submitted = calls.find(([kind]) => kind === 'question-submit');
+  assert.ok(submitted);
+  assert.equal(submitted[2].problem_id, '101');
+  assert.equal(submitted[2].question_type, 'judge_error');
 });

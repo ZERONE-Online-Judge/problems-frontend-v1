@@ -52,12 +52,43 @@ export function problemWorkspaceSearch(
   ])
     next.delete(key);
   if (tab !== 'status')
-    for (const key of ['handle', 'language', 'status']) next.delete(key);
+    for (const key of ['handle', 'language_family', 'language', 'status'])
+      next.delete(key);
   if (tab !== 'statement') next.delete('submission_id');
   return next;
 }
 
 const sharingPreferencePrefix = 'zoj.practiceCodePublic.';
+const acceptedOnlyPreferencePrefix = 'zoj.practiceCodePublicOnlyWhenAccepted.';
+
+export function readCodeAcceptedOnlyPreference(identity: string): boolean {
+  if (identity === 'previous-session' || typeof window === 'undefined')
+    return false;
+  try {
+    return (
+      window.localStorage.getItem(
+        acceptedOnlyPreferencePrefix + encodeURIComponent(identity),
+      ) === 'true'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function saveCodeAcceptedOnlyPreference(
+  identity: string,
+  value: boolean,
+) {
+  if (identity === 'previous-session' || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      acceptedOnlyPreferencePrefix + encodeURIComponent(identity),
+      String(value),
+    );
+  } catch {
+    // The account-scoped preference must not block submitting code.
+  }
+}
 
 export function readCodePublicPreference(identity: string): boolean {
   if (identity === 'previous-session' || typeof window === 'undefined')
@@ -89,6 +120,8 @@ export function sourceAccessLabel(record: {
   source_access_reason?: string;
   code_public?: boolean;
 }) {
+  if (record.source_access_reason === 'accepted_required')
+    return '이 제출이 정답을 받은 뒤 공개됩니다.';
   if (record.source_access_reason === 'solve_required')
     return '이 문제를 맞힌 뒤 공개 코드를 볼 수 있습니다.';
   if (!record.code_public || record.source_access_reason === 'private')

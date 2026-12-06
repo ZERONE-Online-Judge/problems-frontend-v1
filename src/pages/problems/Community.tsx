@@ -18,6 +18,7 @@ import {
   problemPath,
   type CommunityCategory,
   type CommunityPost,
+  type QuestionType,
 } from '@/domains/practice/api';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import {
@@ -36,6 +37,20 @@ const labels: Record<CommunityCategory, string> = {
   general: '자유',
   question: '문제 질문',
 };
+const questionTypes: { value: QuestionType; label: string }[] = [
+  { value: 'question', label: '질문' },
+  { value: 'statement_error', label: '지문 오류' },
+  { value: 'judge_error', label: '채점 오류' },
+  { value: 'translation_error', label: '번역 오류' },
+  { value: 'other', label: '기타' },
+];
+
+function questionLabel(post: CommunityPost) {
+  return (
+    questionTypes.find((item) => item.value === post.question_type)?.label ??
+    '질문'
+  );
+}
 
 const communityPath = '/problems/community';
 
@@ -283,6 +298,11 @@ function PostList({
                       </span>
                     </span>
                     <span className="practice-post-meta">
+                      {problemId && (
+                        <span className="practice-chip">
+                          {questionLabel(post)}
+                        </span>
+                      )}
                       <span>@{post.author_handle}</span>
                       <ProblemsDate value={post.created_at} />
                     </span>
@@ -290,7 +310,9 @@ function PostList({
                   {!problemId && (
                     <div className="practice-post-meta">
                       <span className="practice-chip">
-                        {labels[post.category]}
+                        {post.category === 'question'
+                          ? questionLabel(post)
+                          : labels[post.category]}
                       </span>
                       <LinkedProblem {...post} />
                     </div>
@@ -375,6 +397,7 @@ function PostForm({
     linkedProblem ? 'question' : 'general',
   );
   const [problemId, setProblemId] = useState(linkedProblem);
+  const [questionType, setQuestionType] = useState<QuestionType>('question');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const client = useQueryClient();
@@ -385,8 +408,11 @@ function PostForm({
         body: body.trim(),
         title: title.trim(),
         category,
+        question_type: category === 'question' ? questionType : null,
         problem_id:
-          category === 'question' ? problemId.trim() || undefined : undefined,
+          category === 'question'
+            ? (fromProblem ? linkedProblem : problemId.trim()) || undefined
+            : undefined,
       }),
     onSuccess: (post) => {
       void client.invalidateQueries({ queryKey: ['practice', 'community'] });
@@ -429,7 +455,7 @@ function PostForm({
             </select>
           </label>
         )}
-        {category === 'question' && (
+        {category === 'question' && !fromProblem && (
           <label className="practice-field">
             관련 문제 번호
             <input
@@ -440,8 +466,28 @@ function PostForm({
               value={problemId}
               onChange={(event) => setProblemId(event.target.value)}
               placeholder="선택"
-              readOnly={fromProblem}
             />
+          </label>
+        )}
+        {category === 'question' && (
+          <label className="practice-field">
+            질문 유형
+            <select
+              value={questionType}
+              required
+              onChange={(event) => {
+                const value = questionTypes.find(
+                  (item) => item.value === event.currentTarget.value,
+                )?.value;
+                if (value) setQuestionType(value);
+              }}
+            >
+              {questionTypes.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </label>
         )}
       </div>
@@ -605,8 +651,12 @@ function ThreadContent({
         </Link>
         <h1>{post.title}</h1>
         <div className="practice-post-meta">
-          <span className="practice-chip">{labels[post.category]}</span>
-          <LinkedProblem {...post} />
+          <span className="practice-chip">
+            {post.category === 'question'
+              ? questionLabel(post)
+              : labels[post.category]}
+          </span>
+          {!embeddedProblemId && !fromProblem && <LinkedProblem {...post} />}
         </div>
         <div className="practice-post-meta">
           <strong>@{post.author_handle}</strong>

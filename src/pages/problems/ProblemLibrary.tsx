@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
+import SubmissionFilters from '@/components/problem/SubmissionFilters';
 import SubmissionSourceAction, {
   SubmissionSourceModal,
 } from '@/components/problem/SubmissionSourceAction';
@@ -18,6 +19,11 @@ import {
   problemPath,
 } from '@/domains/practice/api';
 import { isPracticeSubmissionPending } from '@/domains/practice/submissionStatus';
+import {
+  readSubmissionFilters,
+  submissionFiltersSearch,
+} from '@/domains/practice/submissionFilters';
+import { sourceLengthLabel } from '@/domains/practice/submissionDisplay';
 import {
   submissionPageFromSearch,
   submissionPageSearch,
@@ -116,14 +122,7 @@ function SubmissionHistory({
   const [viewedSource, setViewedSource] = useState<PracticeSubmission | null>(
     null,
   );
-  const filters =
-    scope === 'all'
-      ? {
-          handle: search.get('handle') || '',
-          language: search.get('language') || '',
-          status: search.get('status') || '',
-        }
-      : {};
+  const filters = readSubmissionFilters(search);
   const query = useQuery({
     queryKey: [
       'practice',
@@ -151,6 +150,7 @@ function SubmissionHistory({
             page * pageSize,
             pageSize,
             problemId,
+            filters,
           ),
     refetchInterval: (request) =>
       request.state.data?.items.some((item) =>
@@ -241,37 +241,17 @@ function SubmissionHistory({
           새로고침
         </button>
       </header>
-      {scope === 'all' && (
-        <form
-          className="practice-problem-submission-filters"
-          role="search"
-          aria-label="이 문제의 제출 검색"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const next = new URLSearchParams(search);
-            for (const [key, value] of new FormData(event.currentTarget)) {
-              if (typeof value === 'string' && value.trim())
-                next.set(key, value.trim());
-              else next.delete(key);
-            }
-            next.delete(pageParameter);
-            setSearch(next);
-          }}
-        >
-          <label>
-            아이디
-            <input
-              name="handle"
-              maxLength={16}
-              defaultValue={filters.handle}
-              key={filters.handle}
-            />
-          </label>
-          <button type="submit" className="practice-button">
-            검색
-          </button>
-        </form>
-      )}
+      <SubmissionFilters
+        key={JSON.stringify(filters)}
+        filters={filters}
+        label={problemId ? '이 문제의 제출 검색' : '내 제출 검색'}
+        onApply={(values) =>
+          setSearch(submissionFiltersSearch(search, values, pageParameter))
+        }
+        onReset={() =>
+          setSearch(submissionFiltersSearch(search, {}, pageParameter))
+        }
+      />
       {(query.isPending || query.isPlaceholderData) && (
         <ProblemsLoading>제출 내역을 불러오고 있습니다.</ProblemsLoading>
       )}
@@ -287,6 +267,7 @@ function SubmissionHistory({
                   {!problemId && <th scope="col">문제</th>}
                   <th scope="col">결과</th>
                   <th scope="col">언어</th>
+                  <th scope="col">코드 길이</th>
                   <th scope="col">실행 시간</th>
                   <th scope="col">메모리</th>
                   <th scope="col">공개</th>
@@ -322,6 +303,7 @@ function SubmissionHistory({
                         onView={setViewedSource}
                       />
                     </td>
+                    <td>{sourceLengthLabel(item.source_length_bytes)}</td>
                     <td>
                       {item.runtime_ms == null ? '—' : `${item.runtime_ms} ms`}
                     </td>
@@ -333,9 +315,17 @@ function SubmissionHistory({
                     <td>
                       <span
                         className="practice-code-sharing"
-                        data-public={item.code_public === true}
+                        data-public={
+                          item.code_public === true &&
+                          (!item.code_public_only_when_accepted ||
+                            item.status === 'accepted')
+                        }
                       >
-                        {item.code_public ? '공개' : '비공개'}
+                        {!item.code_public
+                          ? '비공개'
+                          : item.code_public_only_when_accepted
+                            ? '정답 시 공개'
+                            : '공개'}
                       </span>
                     </td>
                     <td>

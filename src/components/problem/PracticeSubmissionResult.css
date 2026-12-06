@@ -31,3 +31,10 @@
   color: var(--practice-muted, var(--zoj-muted));
   font-size: 13px;
 }
+
+.practice-submission-result__estimate {
+  flex-basis: 100%;
+  color: var(--practice-muted, var(--zoj-muted));
+  font-size: 12px;
+  white-space: nowrap;
+}

@@ -204,6 +204,10 @@ td.practice-catalog-limit {
     background: var(--zoj-surface);
   }
 
+  .practice-catalog-table td.practice-catalog-rate {
+    grid-column: 1 / -1;
+  }
+
   td.practice-catalog-limit {
     padding-inline: 8px;
     font-size: 13px;

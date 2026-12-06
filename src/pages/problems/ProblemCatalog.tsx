@@ -31,6 +31,10 @@ const sortOptions: { value: ProblemSort; label: string }[] = [
   { value: 'latest', label: '최신 공개순' },
   { value: 'popular', label: '최근 30일 풀이 시도순' },
   { value: 'most_missed', label: '최근 30일 오답 많은 순' },
+  { value: 'attempted_asc', label: '시도 인원 오름차순' },
+  { value: 'attempted_desc', label: '시도 인원 내림차순' },
+  { value: 'solve_rate_asc', label: '정답 비율 오름차순' },
+  { value: 'solve_rate_desc', label: '정답 비율 내림차순' },
 ];
 
 function Count({ value }: { value?: number | null }) {
@@ -212,6 +216,13 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
                   <th scope="col" className="practice-catalog-stat">
                     정답 인원
                   </th>
+                  <th
+                    scope="col"
+                    className="practice-catalog-stat"
+                    title="정답 인원 / 시도 인원"
+                  >
+                    정답 비율
+                  </th>
                   <th scope="col" className="practice-catalog-limit">
                     제한 시간
                   </th>
@@ -264,6 +275,23 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
                       </span>
                       <strong className="practice-catalog-count">
                         <Count value={problem.solved_count} />
+                      </strong>
+                    </td>
+                    <td
+                      className="practice-catalog-stat practice-catalog-rate"
+                      role="cell"
+                      title="정답 인원 / 시도 인원"
+                    >
+                      <span
+                        className="practice-catalog-mobile-label"
+                        aria-hidden="true"
+                      >
+                        정답 비율
+                      </span>
+                      <strong className="practice-catalog-count">
+                        {problem.attempted_count && problem.solved_count != null
+                          ? `${((problem.solved_count / problem.attempted_count) * 100).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`
+                          : '—'}
                       </strong>
                     </td>
                     <td

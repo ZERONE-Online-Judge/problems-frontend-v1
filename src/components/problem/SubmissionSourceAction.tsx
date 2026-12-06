@@ -10,6 +10,7 @@ import { sourceAccessLabel } from '@/domains/practice/problemWorkspace';
 import { submissionLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
 import Modal from '@/shared/ui/Modal';
 import CodeEditor from '@/shared/ui/CodeEditor';
+import { sourceLengthLabel } from '@/domains/practice/submissionDisplay';
 import { ProblemsError, ProblemsLoading } from '@/pages/problems/parts';
 
 type SourceActionProps = {
@@ -114,6 +115,11 @@ export function SubmissionSourceModal({
                 ? `@${submission.author_handle} · `
                 : ''}
               {submissionLanguageLabel(submission)}
+              {' · 코드 길이 '}
+              {sourceLengthLabel(
+                query.data?.source_length_bytes ??
+                  submission.source_length_bytes,
+              )}
             </p>
           </div>
           <button type="button" className="practice-button" onClick={onClose}>

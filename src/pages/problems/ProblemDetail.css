@@ -588,6 +588,21 @@
   line-height: 1.6;
 }
 
+.practice-code-public-settings {
+  display: grid;
+  gap: 9px;
+  margin-top: 17px;
+}
+.practice-code-public-settings .practice-code-public-choice {
+  margin-top: 0;
+}
+.practice-code-public-choice--conditional {
+  margin-left: 22px;
+}
+.practice-code-public-choice:has(input:disabled) {
+  opacity: 0.6;
+}
+
 .practice-source-action {
   display: inline-flex;
   align-items: center;

@@ -1,9 +1,9 @@
-import { ACTIVE_LANGUAGE_IDS } from '../../shared/judgeCatalog.ts';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
+import SubmissionFilters from '@/components/problem/SubmissionFilters';
 import SubmissionSourceAction, {
   SubmissionSourceModal,
 } from '@/components/problem/SubmissionSourceAction';
@@ -11,12 +11,17 @@ import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import { problemPath, type PracticeSubmission } from '@/domains/practice/api';
 import {
   getPublicSubmissionFeed,
-  publicSubmissionStatuses,
   type QueueEstimate,
 } from '@/domains/practice/submissionFeed';
-import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
+import {
+  readSubmissionFilters,
+  submissionFiltersSearch,
+} from '@/domains/practice/submissionFilters';
+import {
+  judgeStartWait,
+  sourceLengthLabel,
+} from '@/domains/practice/submissionDisplay';
 import { parseProblemsPage } from '@/domains/practice/submissionPagination';
-import Select from '@/shared/ui/Select';
 import {
   ProblemsDate,
   ProblemsError,
@@ -27,7 +32,6 @@ import {
 import './PublicSubmissions.css';
 
 const pageSize = 30;
-const supportedLanguages = [...new Set([...ACTIVE_LANGUAGE_IDS, 'python3'])];
 const queueReasons = {
   ready: '배정 가능한 채점 슬롯이 있습니다.',
   estimated: '현재 대기열과 최근 채점 처리 기록을 반영합니다.',
@@ -35,16 +39,6 @@ const queueReasons = {
   paused: '채점 작업 배정이 일시 중지되었습니다.',
   insufficient_data: '예상 대기 시간을 계산할 기록이 충분하지 않습니다.',
 };
-
-function timeEstimate(seconds: number) {
-  if (seconds < 1) return '즉시';
-  const rounded = Math.ceil(seconds);
-  const minutes = Math.floor(rounded / 60);
-  const remainder = rounded % 60;
-  return minutes
-    ? [minutes + '분', remainder ? remainder + '초' : ''].join(' ').trim()
-    : remainder + '초';
-}
 
 export function PracticeSubmissionTabs({ mine = false }: { mine?: boolean }) {
   return (
@@ -73,7 +67,7 @@ function QueueStatus({ queue }: { queue: QueueEstimate }) {
           <strong>
             {queue.estimated_start_seconds == null
               ? '계산 불가'
-              : timeEstimate(queue.estimated_start_seconds)}
+              : judgeStartWait(queue.estimated_start_seconds)}
           </strong>
           <span>채점 시작까지 예상 대기</span>
         </p>
@@ -117,9 +111,7 @@ export default function PublicSubmissions({
   const filters = {
     submission_id: search.get('submission_id') ?? '',
     problem_id: search.get('problem_id') ?? '',
-    handle: search.get('handle') ?? '',
-    language: search.get('language') ?? '',
-    status: search.get('status') ?? '',
+    ...readSubmissionFilters(search),
   };
   const query = useQuery({
     queryKey: [
@@ -209,82 +201,23 @@ export default function PublicSubmissions({
             <InterfaceIcon name="refresh" size={14} /> 새로고침
           </button>
         </header>
-        <form
+        <SubmissionFilters
           key={JSON.stringify(filters)}
-          className="practice-feed-filters"
-          role="search"
-          aria-label="전체 제출 검색"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const next = new URLSearchParams();
-            for (const [key, value] of new FormData(event.currentTarget)) {
-              if (typeof value === 'string' && value.trim())
-                next.set(key, value.trim());
-            }
+          filters={filters}
+          label="전체 제출 검색"
+          extraFields={filters}
+          onApply={(values) =>
+            setSearch(submissionFiltersSearch(search, values))
+          }
+          onApplyExtra={(values, extra) => {
+            const next = submissionFiltersSearch(new URLSearchParams(), values);
+            if (extra.submission_id)
+              next.set('submission_id', extra.submission_id);
+            if (extra.problem_id) next.set('problem_id', extra.problem_id);
             setSearch(next);
           }}
-        >
-          <label>
-            제출 번호
-            <input
-              name="submission_id"
-              type="search"
-              maxLength={36}
-              defaultValue={filters.submission_id}
-            />
-          </label>
-          <label>
-            문제 번호
-            <input
-              name="problem_id"
-              type="search"
-              maxLength={64}
-              defaultValue={filters.problem_id}
-            />
-          </label>
-          <label>
-            아이디
-            <input
-              name="handle"
-              type="search"
-              maxLength={16}
-              defaultValue={filters.handle}
-            />
-          </label>
-          <label>
-            제출 언어
-            <Select name="language" defaultValue={filters.language}>
-              <option value="">전체</option>
-              {supportedLanguages.map((language) => (
-                <option key={language} value={language}>
-                  {judgeLanguageLabel(language)}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label>
-            결과
-            <Select name="status" defaultValue={filters.status}>
-              <option value="">전체</option>
-              {publicSubmissionStatuses.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <div className="practice-feed-filter-actions">
-            <button
-              className="practice-button practice-button--primary"
-              type="submit"
-            >
-              <InterfaceIcon name="search" size={15} /> 검색
-            </button>
-            <Link to="/problems/status" className="practice-button">
-              초기화
-            </Link>
-          </div>
-        </form>
+          onReset={() => setSearch(new URLSearchParams())}
+        />
         {(query.isPending || query.isPlaceholderData) && (
           <ProblemsLoading>제출 현황을 불러오고 있습니다.</ProblemsLoading>
         )}
@@ -314,6 +247,7 @@ export default function PublicSubmissions({
                     <th scope="col">메모리</th>
                     <th scope="col">실행 시간</th>
                     <th scope="col">언어</th>
+                    <th scope="col">코드 길이</th>
                     <th scope="col">제출 시각</th>
                   </tr>
                 </thead>
@@ -353,12 +287,6 @@ export default function PublicSubmissions({
                       </td>
                       <td>
                         <PracticeSubmissionResult submission={item} />
-                        {item.estimated_start_seconds != null && (
-                          <span className="practice-feed-annotation">
-                            시작까지{' '}
-                            {timeEstimate(item.estimated_start_seconds)}
-                          </span>
-                        )}
                       </td>
                       <td>
                         {item.memory_kb == null
@@ -387,6 +315,7 @@ export default function PublicSubmissions({
                           onView={setViewedSource}
                         />
                       </td>
+                      <td>{sourceLengthLabel(item.source_length_bytes)}</td>
                       <td>
                         <ProblemsDate value={item.created_at} />
                       </td>

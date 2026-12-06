@@ -22,7 +22,9 @@ import {
   problemWorkspaceState,
   problemWorkspaceSearch,
   readCodePublicPreference,
+  readCodeAcceptedOnlyPreference,
   saveCodePublicPreference,
+  saveCodeAcceptedOnlyPreference,
   type ProblemWorkspaceTab,
   type ProblemWorkspaceView,
 } from '@/domains/practice/problemWorkspace';
@@ -58,6 +60,8 @@ import {
 } from './parts';
 import {
   ResizableProblemWorkspace,
+  StatementFontScope,
+  WorkspaceFontSizeControl,
   WorkspaceViewControls,
 } from '@zoj/problem-workspace-ui';
 import '@zoj/problem-workspace-ui/styles.css';
@@ -247,24 +251,27 @@ function ProblemWorkspace({
           )}
         </nav>
         {view === 'statement' && (
-          <WorkspaceViewControls
-            value={workspaceMode}
-            onChange={(value) =>
-              selectLayout(
-                value === 'combined'
-                  ? 'full'
-                  : value === 'submit'
-                    ? 'code'
-                    : 'statement',
-              )
-            }
-            canUseEditor={privateReady && (canJudge || viewingSource)}
-            disabledReason={
-              !privateReady
-                ? '로그인한 뒤 코드 화면을 이용할 수 있습니다.'
-                : '현재 이 문제는 코드 제출을 지원하지 않습니다.'
-            }
-          />
+          <div className="zoj-workspace-font-toolbar">
+            <WorkspaceFontSizeControl target="statement" />
+            <WorkspaceViewControls
+              value={workspaceMode}
+              onChange={(value) =>
+                selectLayout(
+                  value === 'combined'
+                    ? 'full'
+                    : value === 'submit'
+                      ? 'code'
+                      : 'statement',
+                )
+              }
+              canUseEditor={privateReady && (canJudge || viewingSource)}
+              disabledReason={
+                !privateReady
+                  ? '로그인한 뒤 코드 화면을 이용할 수 있습니다.'
+                  : '현재 이 문제는 코드 제출을 지원하지 않습니다.'
+              }
+            />
+          </div>
         )}
       </div>
       {view === 'mine' ? (
@@ -286,14 +293,16 @@ function ProblemWorkspace({
           className="practice-detail-workspace"
           mode={workspaceMode}
           statement={
-            <ProblemStatement
-              problem={problem}
-              document={document}
-              language={language}
-              languages={languages}
-              defaultLanguage={defaultLanguage}
-              selectLanguage={selectLanguage}
-            />
+            <StatementFontScope>
+              <ProblemStatement
+                problem={problem}
+                document={document}
+                language={language}
+                languages={languages}
+                defaultLanguage={defaultLanguage}
+                selectLanguage={selectLanguage}
+              />
+            </StatementFontScope>
           }
           editor={
             authenticated ? (
@@ -427,7 +436,10 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
       const width = panel.getBoundingClientRect().width;
       const viewport = document.documentElement.clientWidth;
       const left = Math.max(16, Math.min(anchor.left, viewport - width - 16));
-      panel.style.setProperty('--support-info-offset', `${left - anchor.left}px`);
+      panel.style.setProperty(
+        '--support-info-offset',
+        `${left - anchor.left}px`,
+      );
     };
     const reposition = () => {
       place();
@@ -756,6 +768,9 @@ function PracticeSubmit({
   const [codePublic, setCodePublic] = useState(() =>
     readCodePublicPreference(identity),
   );
+  const [acceptedOnly, setAcceptedOnly] = useState(() =>
+    readCodeAcceptedOnlyPreference(identity),
+  );
   const storageKey =
     identity === 'previous-session'
       ? null
@@ -849,6 +864,7 @@ function PracticeSubmit({
         language,
         draft.code,
         codePublic,
+        codePublic && acceptedOnly,
       ),
     onSuccess: () => {
       void client.invalidateQueries({
@@ -928,7 +944,7 @@ function PracticeSubmit({
       )}
       <ProblemSubmitPanel
         allowedLanguages={allowed}
-        submissionContextKey={problem.id + ':' + codePublic}
+        submissionContextKey={`${problem.id}:${codePublic}:${codePublic && acceptedOnly}`}
         layout={standalone ? 'standalone' : 'side'}
         language={language}
         sourceCode={draft.code}
@@ -947,25 +963,43 @@ function PracticeSubmit({
         onSourceCodeChange={(value) => updateDraft({ code: value })}
         onSubmit={submit}
         beforeSubmit={
-          <label className="practice-code-public-choice">
-            <input
-              type="checkbox"
-              checked={codePublic}
-              disabled={mutation.isPending}
-              onChange={(event) => {
-                const value = event.currentTarget.checked;
-                setCodePublic(value);
-                saveCodePublicPreference(identity, value);
-              }}
-            />
-            <span>
-              <strong>코드 공개</strong>
-              <small>
-                이 문제를 맞힌 사용자에게만 공개합니다. 선택은 다음 제출에도
-                유지됩니다.
-              </small>
-            </span>
-          </label>
+          <div className="practice-code-public-settings">
+            <label className="practice-code-public-choice">
+              <input
+                type="checkbox"
+                checked={codePublic}
+                disabled={mutation.isPending}
+                onChange={(event) => {
+                  const value = event.currentTarget.checked;
+                  setCodePublic(value);
+                  saveCodePublicPreference(identity, value);
+                }}
+              />
+              <span>
+                <strong>코드 공개</strong>
+                <small>
+                  이 문제를 맞힌 사용자에게만 공개합니다. 선택은 다음 제출에도
+                  유지됩니다.
+                </small>
+              </span>
+            </label>
+            <label className="practice-code-public-choice practice-code-public-choice--conditional">
+              <input
+                type="checkbox"
+                checked={acceptedOnly}
+                disabled={!codePublic || mutation.isPending}
+                onChange={(event) => {
+                  const value = event.currentTarget.checked;
+                  setAcceptedOnly(value);
+                  saveCodeAcceptedOnlyPreference(identity, value);
+                }}
+              />
+              <span>
+                <strong>정답일 때만 공개</strong>
+                <small>이 제출이 정답을 받았을 때만 공개합니다.</small>
+              </span>
+            </label>
+          </div>
         }
       />
     </>

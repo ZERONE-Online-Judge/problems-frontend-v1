@@ -8,6 +8,7 @@ import { ApiClientError, toApiError } from '@/shared/api/errors';
 import type { ProblemExample } from '@/domains/problemManagement/types';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
 import { checkSubmissionSource } from './sourceLimits';
+import type { SubmissionFilters } from './submissionFilters';
 
 const baseUrl = (
   import.meta.env.VITE_PROBLEMS_API_BASE_URL || '/problems-api'
@@ -97,6 +98,7 @@ export type PracticeSubmission = {
   id: string;
   submission_number?: number;
   code_public?: boolean;
+  code_public_only_when_accepted?: boolean;
   can_view_source?: boolean;
   is_own?: boolean;
   source_access_reason?: string;
@@ -111,6 +113,9 @@ export type PracticeSubmission = {
   runtime_ms?: number | null;
   memory_kb?: number | null;
   score?: number | null;
+  source_length_bytes?: number;
+  estimated_start_seconds?: number | null;
+  estimate_reason?: string | null;
 };
 
 export type PracticeSubmissionDetail = PracticeSubmission & {
@@ -119,12 +124,19 @@ export type PracticeSubmissionDetail = PracticeSubmission & {
 };
 
 export type CommunityCategory = 'general' | 'question';
+export type QuestionType =
+  | 'question'
+  | 'statement_error'
+  | 'judge_error'
+  | 'translation_error'
+  | 'other';
 export type CommunityPost = {
   post_id: string;
   author_handle: string;
   title: string;
   body: string;
   category: CommunityCategory;
+  question_type?: QuestionType | null;
   problem_id?: string | null;
   problem_title?: string | null;
   created_at: string;
@@ -298,7 +310,15 @@ export const practiceSubmissionResubmitPath = (
   '?view=submit&submission_id=' +
   encodeURIComponent(submission.id);
 
-export type ProblemSort = 'number' | 'latest' | 'popular' | 'most_missed';
+export type ProblemSort =
+  | 'number'
+  | 'latest'
+  | 'popular'
+  | 'most_missed'
+  | 'attempted_asc'
+  | 'attempted_desc'
+  | 'solve_rate_asc'
+  | 'solve_rate_desc';
 
 export function listProblems(
   signal: AbortSignal,
@@ -340,12 +360,15 @@ export function listPracticeSubmissions(
   offset: number,
   limit: number,
   problemId?: string,
+  filters: SubmissionFilters = {},
 ) {
   const query = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
   });
   if (problemId) query.set('problem_id', problemId);
+  for (const [key, value] of Object.entries(filters))
+    if (value) query.set(key, value);
   return request<Collection<PracticeSubmission>>('/submissions?' + query, {
     token,
     signal,
@@ -359,7 +382,7 @@ export function listProblemSubmissions(
   signal: AbortSignal,
   offset: number,
   limit: number,
-  filters: { handle?: string; language?: string; status?: string } = {},
+  filters: SubmissionFilters = {},
 ) {
   const query = new URLSearchParams({
     scope,
@@ -380,13 +403,20 @@ export function submitPracticeSolution(
   language: JudgeLanguage,
   sourceCode: string,
   codePublic = false,
+  codePublicOnlyWhenAccepted = false,
 ) {
   const error = checkSubmissionSource(sourceCode);
   if (error) return Promise.reject(new Error(error));
+  const acceptedOnly = codePublic && codePublicOnlyWhenAccepted;
   return request<PracticeSubmissionDetail>(problemPath(id) + '/submissions', {
     token,
     method: 'POST',
-    body: { language, source_code: sourceCode, code_public: codePublic },
+    body: {
+      language,
+      source_code: sourceCode,
+      code_public: codePublic && !acceptedOnly,
+      code_public_only_when_accepted: acceptedOnly,
+    },
   });
 }
 
@@ -456,7 +486,10 @@ export function getCommunityPost(
 
 export function addCommunityPost(
   token: string,
-  body: Pick<CommunityPost, 'title' | 'body' | 'category' | 'problem_id'>,
+  body: Pick<
+    CommunityPost,
+    'title' | 'body' | 'category' | 'problem_id' | 'question_type'
+  >,
 ) {
   return request<CommunityPost>(postsPath, { token, method: 'POST', body });
 }

@@ -11,11 +11,17 @@ import {
   submissionStatusTone,
 } from '@/domains/submissionScoreboard/status';
 import './PracticeSubmissionResult.css';
+import { submissionStartEstimate } from '@/domains/practice/submissionDisplay';
 
 type Props = {
   submission: Pick<
     PracticeSubmission,
-    'status' | 'created_at' | 'execution_started_at' | 'score'
+    | 'status'
+    | 'created_at'
+    | 'execution_started_at'
+    | 'score'
+    | 'estimated_start_seconds'
+    | 'estimate_reason'
   >;
   to?: string;
   showScore?: boolean;
@@ -29,6 +35,10 @@ export default function PracticeSubmissionResult({
   const [, tick] = useState(0);
   const status = normalizePracticeSubmissionStatus(submission.status);
   const pending = isPracticeSubmissionPending(status);
+  const estimate = submissionStartEstimate({
+    ...submission,
+    status: status ?? submission.status,
+  });
 
   useEffect(() => {
     if (!pending) return;
@@ -73,6 +83,9 @@ export default function PracticeSubmissionResult({
         <span className="practice-submission-result__score">
           {submission.score}점
         </span>
+      )}
+      {estimate && (
+        <span className="practice-submission-result__estimate">{estimate}</span>
       )}
     </span>
   );
