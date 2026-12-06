@@ -1,9 +1,37 @@
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
+import { execFileSync } from 'node:child_process';
+import { frontendVersionPlugin } from '@zoj/frontend-update-ui/vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
+  let revision: string | null =
+    process.env.PROBLEMS_FRONTEND_REVISION?.trim() || null;
+  if (command === 'build' && !revision) {
+    try {
+      revision = execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: fileURLToPath(new URL('.', import.meta.url)),
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+        timeout: 2_000,
+      }).trim();
+    } catch {
+      /* Archive builds must supply ZOJ_FRONTEND_VERSION. */
+    }
+  }
+  const version =
+    command === 'build'
+      ? process.env.ZOJ_FRONTEND_VERSION?.trim() ||
+        process.env.VITE_FRONTEND_VERSION?.trim() ||
+        revision
+      : '';
+  if (
+    command === 'build' &&
+    (!version || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(version))
+  ) {
+    throw new Error('Set ZOJ_FRONTEND_VERSION to a valid release identifier');
+  }
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
   if (mode === 'production') {
     const sso = env.VITE_ZOJ_SSO_ORIGIN;
@@ -11,14 +39,28 @@ export default defineConfig(({ mode }) => {
     try {
       const url = new URL(sso ?? '');
       valid = url.protocol === 'https:' && url.origin + '/' === url.href;
-    } catch { /* Production must use the independent HTTPS identity service. */ }
-    if (!valid) throw new Error('VITE_ZOJ_SSO_ORIGIN must be an HTTPS origin in production.');
+    } catch {
+      /* Production must use the independent HTTPS identity service. */
+    }
+    if (!valid)
+      throw new Error(
+        'VITE_ZOJ_SSO_ORIGIN must be an HTTPS origin in production.',
+      );
     if (env.VITE_PROBLEMS_API_BASE_URL !== '/problems-api') {
-      throw new Error('Production Problems API must use the same-origin /problems-api proxy.');
+      throw new Error(
+        'Production Problems API must use the same-origin /problems-api proxy.',
+      );
     }
   }
   return {
-    plugins: [react(), tailwindcss()],
+    define: {
+      'import.meta.env.VITE_FRONTEND_VERSION': JSON.stringify(version),
+    },
+    plugins: [
+      react(),
+      tailwindcss(),
+      frontendVersionPlugin(version ?? '', revision),
+    ],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

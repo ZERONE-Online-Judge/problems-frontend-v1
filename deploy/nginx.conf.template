@@ -130,6 +130,12 @@ server {
     location /api/ { return 404; }
     location = /problems-api { return 404; }
 
+    location = /version.json {
+        try_files $uri =404;
+        include /etc/nginx/snippets/problems-security-headers.conf;
+        add_header Cache-Control "no-store, no-cache, must-revalidate" always;
+    }
+
     # Shared modules have stable names; revalidate them after a release.
     location ^~ /assets/zoj-shared/ {
         try_files $uri =404;

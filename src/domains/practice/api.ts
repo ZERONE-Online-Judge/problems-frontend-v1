@@ -1,3 +1,4 @@
+import { protectFrontendWrite } from '@zoj/frontend-update-ui';
 import {
   handleProblemsAccountSuspension,
   ProblemsCentralError,
@@ -225,20 +226,25 @@ async function request<T>(
     return payload as T;
   };
 
+  const release = protectFrontendWrite(init);
   try {
-    return await send(options.token);
-  } catch (error) {
-    if (
-      !(error instanceof ApiClientError) ||
-      error.status !== 401 ||
-      error.code === 'account_suspended' ||
-      !options.token ||
-      options.signal?.aborted
-    )
-      throw error;
-    const token = await refreshProblemsSession(options.token);
-    if (!token || options.signal?.aborted) throw error;
-    return send(token);
+    try {
+      return await send(options.token);
+    } catch (error) {
+      if (
+        !(error instanceof ApiClientError) ||
+        error.status !== 401 ||
+        error.code === 'account_suspended' ||
+        !options.token ||
+        options.signal?.aborted
+      )
+        throw error;
+      const token = await refreshProblemsSession(options.token);
+      if (!token || options.signal?.aborted) throw error;
+      return await send(token);
+    }
+  } finally {
+    release();
   }
 }
 

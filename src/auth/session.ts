@@ -1,3 +1,4 @@
+import { protectFrontendWrite } from '@zoj/frontend-update-ui';
 import { useSyncExternalStore } from 'react';
 import { safeProblemsReturnPath } from '@/shared/lib/loginRedirect';
 
@@ -108,42 +109,47 @@ async function central<T>(path: string, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
   if (init.body) headers.set('Content-Type', 'application/json');
-  const response = await fetch('/api/auth/general/' + path, {
-    ...init,
-    cache: 'no-store',
-    redirect: 'error',
-    headers,
-    signal: init.signal ?? AbortSignal.timeout(8_000),
-  });
-  const raw: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const failure = raw as CentralErrorEnvelope | null;
-    const error =
-      failure?.error ??
-      (typeof failure?.detail === 'string'
-        ? { message: failure.detail }
-        : failure?.detail);
-    const code =
-      error?.code === 'handle_taken'
-        ? 'problems_id_taken'
-        : error?.code === 'handle_already_set'
-          ? 'problems_id_registered'
-          : error?.code;
-    throw new ProblemsCentralError(
-      response.status,
-      code ?? 'problems_auth_failed',
-      error?.message ?? '계정 요청을 처리하지 못했습니다.',
-      error?.details,
-    );
+  const release = protectFrontendWrite(init);
+  try {
+    const response = await fetch('/api/auth/general/' + path, {
+      ...init,
+      cache: 'no-store',
+      redirect: 'error',
+      headers,
+      signal: init.signal ?? AbortSignal.timeout(8_000),
+    });
+    const raw: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const failure = raw as CentralErrorEnvelope | null;
+      const error =
+        failure?.error ??
+        (typeof failure?.detail === 'string'
+          ? { message: failure.detail }
+          : failure?.detail);
+      const code =
+        error?.code === 'handle_taken'
+          ? 'problems_id_taken'
+          : error?.code === 'handle_already_set'
+            ? 'problems_id_registered'
+            : error?.code;
+      throw new ProblemsCentralError(
+        response.status,
+        code ?? 'problems_auth_failed',
+        error?.message ?? '계정 요청을 처리하지 못했습니다.',
+        error?.details,
+      );
+    }
+    if (raw === null || typeof raw !== 'object' || !('data' in raw)) {
+      throw new ProblemsCentralError(
+        502,
+        'problems_auth_response_invalid',
+        '계정 응답을 확인할 수 없습니다.',
+      );
+    }
+    return raw.data as T;
+  } finally {
+    release();
   }
-  if (raw === null || typeof raw !== 'object' || !('data' in raw)) {
-    throw new ProblemsCentralError(
-      502,
-      'problems_auth_response_invalid',
-      '계정 응답을 확인할 수 없습니다.',
-    );
-  }
-  return raw.data as T;
 }
 
 export function restoreProblemsSession(

@@ -5,7 +5,7 @@ const path = require('node:path');
 const Module = require('node:module');
 const ts = require('typescript');
 const originalFetch = global.fetch;
-let requests, refreshed, replies;
+let requests, refreshed, replies, refreshedToken;
 const cache = new Map();
 function load(relative) {
   const filename = path.resolve(__dirname, '../src', relative);
@@ -22,7 +22,7 @@ function load(relative) {
         requestProblemsCentral: async () => {},
         refreshProblemsSession: async () => {
           refreshed++;
-          return null;
+          return refreshedToken;
         },
       };
     if (id.startsWith('@/') || id.startsWith('.')) {
@@ -54,6 +54,7 @@ const api = load('domains/practice/api.ts');
 beforeEach(() => {
   requests = [];
   refreshed = 0;
+  refreshedToken = null;
   replies = [];
   global.fetch = async (url, init) => {
     requests.push({
@@ -176,4 +177,38 @@ test('suspension errors keep the common account response and do not turn into an
   );
   assert.equal(requests.length, 1);
   assert.equal(refreshed, 0);
+});
+
+test('a submission write stays protected through token refresh and its pending retry', async () => {
+  const { getFrontendUpdateSafety } = require('@zoj/frontend-update-ui');
+  refreshedToken = 'refreshed-session';
+  let finish,
+    count = 0;
+  global.fetch = async () => {
+    count++;
+    if (count === 1)
+      return new Response(JSON.stringify(expired.body), { status: 401 });
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  };
+  const pending = api.submitPracticeSolution(
+    'old-session',
+    '101',
+    'cpp17',
+    'int main() {}',
+    false,
+    false,
+  );
+  for (let i = 0; i < 25; i++) await Promise.resolve();
+  assert.equal(count, 2);
+  assert.equal(refreshed, 1);
+  assert.ok(getFrontendUpdateSafety().operations > 0);
+  finish(
+    new Response(JSON.stringify({ id: 'new', problem_id: '101' }), {
+      status: 200,
+    }),
+  );
+  await pending;
+  assert.equal(getFrontendUpdateSafety().operations, 0);
 });

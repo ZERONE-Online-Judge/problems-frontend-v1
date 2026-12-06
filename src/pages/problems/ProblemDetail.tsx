@@ -45,6 +45,7 @@ import {
   submissionStatusTone,
 } from '@/domains/submissionScoreboard/status';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
+import { useFrontendUpdateBlocker } from '@/shared/hooks/useFrontendUpdateBlocker';
 import { ApiClientError, formatUserApiError } from '@/shared/api/errors';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 import CodeEditor from '@/shared/ui/CodeEditor';
@@ -804,6 +805,7 @@ function PracticeSubmit({
       return empty;
     }
   });
+  useFrontendUpdateBlocker(Boolean(draft.code));
   const draftRef = useRef(draft);
   const language = draft.language;
   const updateDraft = useCallback(
@@ -827,6 +829,7 @@ function PracticeSubmit({
   const [historicalSource, setHistoricalSource] = useState(false);
   const [sourceLanguage, setSourceLanguage] = useState<string>();
   const loadedSource = useRef<string | null>(null);
+  useFrontendUpdateBlocker(sourceLoading, 'operation');
   useEffect(() => {
     if (!sourceSubmissionId || loadedSource.current === sourceSubmissionId)
       return;

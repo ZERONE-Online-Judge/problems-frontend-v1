@@ -660,3 +660,55 @@ test('a problem question chooses a type without a redundant problem field', asyn
   assert.equal(submitted[2].problem_id, '101');
   assert.equal(submitted[2].question_type, 'judge_error');
 });
+
+test('a restored code draft blocks deployment reload and survives a remount', async () => {
+  const { getFrontendUpdateSafety } = require('@zoj/frontend-update-ui');
+  const key = 'zoj.practiceDraft.reader-token.101';
+  const code = 'int main() { return 42; }';
+  window.localStorage.setItem(key, JSON.stringify({ language: 'cpp17', code }));
+  await mount(signedIn, '/problems/101?view=submit');
+  assert.equal(
+    document.querySelector('textarea[aria-label="제출 코드"]').value,
+    code,
+  );
+  assert.ok(
+    getFrontendUpdateSafety().drafts > 0,
+    'Restored Monaco state is protected without a DOM input event',
+  );
+  await act(async () => root.unmount());
+  assert.equal(getFrontendUpdateSafety().drafts, 0);
+  root = createRoot(document.querySelector('main'));
+  await mount(signedIn, '/problems/101?view=submit');
+  assert.equal(
+    document.querySelector('textarea[aria-label="제출 코드"]').value,
+    code,
+  );
+  assert.equal(JSON.parse(window.localStorage.getItem(key)).code, code);
+});
+
+test('loading a previous source blocks reload before it becomes a protected draft', async () => {
+  const { getFrontendUpdateSafety } = require('@zoj/frontend-update-ui');
+  const original = apiMocks.getPracticeSubmission;
+  let finish;
+  apiMocks.getPracticeSubmission = () =>
+    new Promise((resolve) => {
+      finish = resolve;
+    });
+  try {
+    await mount(signedIn, '/problems/101?view=submit&submission_id=previous');
+    assert.ok(getFrontendUpdateSafety().operations > 0);
+    await act(async () =>
+      finish({
+        id: 'previous',
+        problem_id: '101',
+        language: 'cpp17',
+        source_code: 'int main() {}',
+      }),
+    );
+    await flush();
+    assert.equal(getFrontendUpdateSafety().operations, 0);
+    assert.ok(getFrontendUpdateSafety().drafts > 0);
+  } finally {
+    apiMocks.getPracticeSubmission = original;
+  }
+});
