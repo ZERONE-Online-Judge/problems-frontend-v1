@@ -196,6 +196,7 @@ function source(relative) {
     if (id === '@zoj/problem-workspace-ui')
       return {
         WorkspaceFontSizeControl: () => null,
+        StatementFontSizeProvider: ({ children }) => children,
         StatementFontScope: ({ children }) => h('div', null, children),
         ResizableProblemWorkspace: ({ statement, editor, mode }) =>
           h(

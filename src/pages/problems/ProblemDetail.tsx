@@ -48,6 +48,7 @@ import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
 import { ApiClientError, formatUserApiError } from '@/shared/api/errors';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 import CodeEditor from '@/shared/ui/CodeEditor';
+import Select from '@/shared/ui/Select';
 import { ProblemQuestions } from './Community';
 import { ProblemSubmissionHistory } from './ProblemLibrary';
 import ProblemRecords from './ProblemRecords';
@@ -61,6 +62,7 @@ import {
 import {
   ResizableProblemWorkspace,
   StatementFontScope,
+  StatementFontSizeProvider,
   WorkspaceFontSizeControl,
   WorkspaceViewControls,
 } from '@zoj/problem-workspace-ui';
@@ -127,7 +129,9 @@ export default function ProblemDetail({ access }: { access: ProblemsAccess }) {
     );
 
   return (
-    <ProblemWorkspace key={problemId} problem={query.data} access={access} />
+    <StatementFontSizeProvider key={problemId}>
+      <ProblemWorkspace problem={query.data} access={access} />
+    </StatementFontSizeProvider>
   );
 }
 
@@ -252,7 +256,10 @@ function ProblemWorkspace({
         </nav>
         {view === 'statement' && (
           <div className="zoj-workspace-font-toolbar">
-            <WorkspaceFontSizeControl target="statement" />
+            <WorkspaceFontSizeControl
+              target="statement"
+              SelectComponent={Select}
+            />
             <WorkspaceViewControls
               value={workspaceMode}
               onChange={(value) =>

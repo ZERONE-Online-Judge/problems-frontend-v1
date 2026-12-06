@@ -18,7 +18,10 @@ import {
 import CodeEditor from '@/shared/ui/CodeEditor';
 import PageNotice from '@/shared/ui/PageNotice';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
-import { ResizableEditor, WorkspaceFontSizeControl } from '@zoj/problem-workspace-ui';
+import {
+  ResizableEditor,
+  WorkspaceFontSizeControl,
+} from '@zoj/problem-workspace-ui';
 import '@zoj/problem-workspace-ui/styles.css';
 import {
   inspectSubmissionEntryPoint,
@@ -208,7 +211,7 @@ export default function ProblemSubmitPanel({
           {title}
           {headingProblemLabel}
         </h2>
-        <WorkspaceFontSizeControl target="editor" />
+        <WorkspaceFontSizeControl target="editor" SelectComponent={Select} />
       </div>
 
       <label className="mt-6 grid gap-2">
