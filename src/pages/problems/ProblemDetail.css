@@ -473,11 +473,10 @@
 }
 
 .practice-detail-settings-content {
-  position: fixed;
+  position: absolute;
   z-index: 20;
-  top: 120px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: calc(100% + 8px);
+  left: var(--support-info-offset, 0px);
   width: min(36rem, calc(100vw - 48px));
   max-height: min(70dvh, 560px);
   overflow: auto;
@@ -682,10 +681,6 @@
 
 @media (max-width: 640px) {
   .practice-detail-settings-content {
-    position: fixed;
-    top: 120px;
-    left: 16px;
-    transform: none;
     width: calc(100vw - 32px);
   }
   .practice-detail-tabs {

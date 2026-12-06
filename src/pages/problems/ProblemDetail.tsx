@@ -412,6 +412,48 @@ function StatementStatistics({ problem }: { problem: PracticeProblem }) {
 }
 
 function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
+  const supportInfo = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const details = supportInfo.current;
+    if (!details) return;
+    details.open = false;
+    const place = () => {
+      if (!details.open) return;
+      const panel = details.querySelector<HTMLElement>(
+        '.practice-detail-settings-content',
+      );
+      if (!panel) return;
+      const anchor = details.getBoundingClientRect();
+      const width = panel.getBoundingClientRect().width;
+      const viewport = document.documentElement.clientWidth;
+      const left = Math.max(16, Math.min(anchor.left, viewport - width - 16));
+      panel.style.setProperty('--support-info-offset', `${left - anchor.left}px`);
+    };
+    const outside = (event: PointerEvent) => {
+      if (
+        details.open &&
+        event.target instanceof Node &&
+        !details.contains(event.target)
+      )
+        details.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !details.open) return;
+      event.preventDefault();
+      details.open = false;
+      details.querySelector('summary')?.focus();
+    };
+    details.addEventListener('toggle', place);
+    window.addEventListener('resize', place);
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', escape);
+    return () => {
+      details.removeEventListener('toggle', place);
+      window.removeEventListener('resize', place);
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [problem.id]);
   const statementLanguages = problem.statement_languages ?? [
     ...new Set([
       problem.default_language || 'ko',
@@ -474,7 +516,7 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
           <dd>{judging}</dd>
         </div>
       </dl>
-      <details className="practice-detail-settings">
+      <details ref={supportInfo} className="practice-detail-settings">
         <summary>지원 정보</summary>
         <div className="practice-detail-settings-content">
           <dl className="practice-detail-facts">
