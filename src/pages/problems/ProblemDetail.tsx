@@ -417,17 +417,25 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
     const details = supportInfo.current;
     if (!details) return;
     details.open = false;
+    const panel = details.querySelector<HTMLElement>(
+      '.practice-detail-settings-content',
+    );
+    let placementFrame: number | undefined;
     const place = () => {
-      if (!details.open) return;
-      const panel = details.querySelector<HTMLElement>(
-        '.practice-detail-settings-content',
-      );
-      if (!panel) return;
+      if (!details.open || !panel) return;
       const anchor = details.getBoundingClientRect();
       const width = panel.getBoundingClientRect().width;
       const viewport = document.documentElement.clientWidth;
       const left = Math.max(16, Math.min(anchor.left, viewport - width - 16));
       panel.style.setProperty('--support-info-offset', `${left - anchor.left}px`);
+    };
+    const reposition = () => {
+      place();
+      if (placementFrame !== undefined) cancelAnimationFrame(placementFrame);
+      placementFrame = requestAnimationFrame(() => {
+        placementFrame = undefined;
+        place();
+      });
     };
     const outside = (event: PointerEvent) => {
       if (
@@ -443,13 +451,22 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
       details.open = false;
       details.querySelector('summary')?.focus();
     };
-    details.addEventListener('toggle', place);
-    window.addEventListener('resize', place);
+    // WebKit can dispatch resize before the new media-query layout settles.
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(reposition);
+    if (panel) observer?.observe(panel);
+    if (details.parentElement) observer?.observe(details.parentElement);
+    details.addEventListener('toggle', reposition);
+    window.addEventListener('resize', reposition);
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', escape);
     return () => {
-      details.removeEventListener('toggle', place);
-      window.removeEventListener('resize', place);
+      observer?.disconnect();
+      if (placementFrame !== undefined) cancelAnimationFrame(placementFrame);
+      details.removeEventListener('toggle', reposition);
+      window.removeEventListener('resize', reposition);
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('keydown', escape);
     };
