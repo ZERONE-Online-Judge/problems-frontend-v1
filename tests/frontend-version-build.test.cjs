@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const process = require('node:process');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const vite = path.join(root, 'node_modules/vite/bin/vite.js');

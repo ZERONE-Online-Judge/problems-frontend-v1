@@ -187,7 +187,7 @@ test('a submission write stays protected through token refresh and its pending r
   global.fetch = async () => {
     count++;
     if (count === 1)
-      return new Response(JSON.stringify(expired.body), { status: 401 });
+      return new global.Response(JSON.stringify(expired.body), { status: 401 });
     return new Promise((resolve) => {
       finish = resolve;
     });
@@ -205,7 +205,7 @@ test('a submission write stays protected through token refresh and its pending r
   assert.equal(refreshed, 1);
   assert.ok(getFrontendUpdateSafety().operations > 0);
   finish(
-    new Response(JSON.stringify({ id: 'new', problem_id: '101' }), {
+    new global.Response(JSON.stringify({ id: 'new', problem_id: '101' }), {
       status: 200,
     }),
   );
