@@ -711,7 +711,7 @@
   }
   .practice-detail-toolbar {
     gap: 9px;
-    padding-bottom: 8px;
+    padding-bottom: 0;
   }
   .practice-source-modal {
     padding: 16px;
