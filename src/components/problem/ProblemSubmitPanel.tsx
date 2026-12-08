@@ -7,6 +7,7 @@ import {
   languageProfile,
 } from '../../shared/judgeCatalog.ts';
 import Select from '@/shared/ui/Select';
+import ModalDialog, { ModalButton } from '@/shared/ui/ModalDialog';
 import {
   type ReactNode,
   useEffect,
@@ -283,6 +284,8 @@ export default function ProblemSubmitPanel({
         contextKey={context}
         identityKey={languageService?.identity}
         SelectComponent={Select}
+        ModalComponent={ModalDialog}
+        ButtonComponent={ModalButton}
         onChange={(next) => {
           fileRequest.current += 1;
           setFileError('');
