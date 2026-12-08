@@ -20,19 +20,22 @@ export default defineConfig(({ mode, command }) => {
       /* Archive builds must supply ZOJ_FRONTEND_VERSION. */
     }
   }
-  const version =
+  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
+  const lspEnabled = env.VITE_LSP_ENABLED === 'true';
+  const baseVersion =
     command === 'build'
       ? process.env.ZOJ_FRONTEND_VERSION?.trim() ||
         process.env.VITE_FRONTEND_VERSION?.trim() ||
         revision
       : '';
+  const version =
+    baseVersion && lspEnabled ? baseVersion + '-lsp' : baseVersion;
   if (
     command === 'build' &&
     (!version || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(version))
   ) {
     throw new Error('Set ZOJ_FRONTEND_VERSION to a valid release identifier');
   }
-  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
   if (mode === 'production') {
     const sso = env.VITE_ZOJ_SSO_ORIGIN;
     let valid = false;
@@ -55,6 +58,9 @@ export default defineConfig(({ mode, command }) => {
   return {
     define: {
       'import.meta.env.VITE_FRONTEND_VERSION': JSON.stringify(version),
+      'import.meta.env.VITE_LSP_ENABLED': JSON.stringify(
+        lspEnabled ? 'true' : 'false',
+      ),
     },
     plugins: [
       react(),
@@ -66,6 +72,15 @@ export default defineConfig(({ mode, command }) => {
     },
     server: {
       proxy: {
+        ...(env.ZOJ_LSP_DEV_PROXY
+          ? {
+              '/lsp/ws': {
+                target: env.ZOJ_LSP_DEV_PROXY,
+                ws: true,
+                changeOrigin: false,
+              },
+            }
+          : {}),
         '^/api/public/service-notices(?:\\?.*)?$': {
           target: 'https://zoj.kr',
           changeOrigin: true,

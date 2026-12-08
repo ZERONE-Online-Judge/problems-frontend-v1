@@ -14,6 +14,7 @@ const env = {
   VITE_PROBLEMS_API_BASE_URL: '/problems-api',
   PROBLEMS_FRONTEND_REVISION: revision,
   VITE_FRONTEND_VERSION: revision,
+  VITE_LSP_ENABLED: 'false',
 };
 test('an archive build binds the runtime version and manifest to its deployment revision', () => {
   const output = fs.mkdtempSync(
@@ -43,6 +44,35 @@ test('an archive build binds the runtime version and manifest to its deployment 
       'utf8',
     );
     assert.ok(entry.includes(revision));
+  } finally {
+    fs.rmSync(output, { recursive: true, force: true });
+  }
+});
+test('enabling analysis produces an update variant without changing the source revision', () => {
+  const output = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'zoj-problems-lsp-version-'),
+  );
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [vite, 'build', '--outDir', output, '--emptyOutDir'],
+      {
+        cwd: root,
+        env: { ...env, VITE_LSP_ENABLED: 'true' },
+        encoding: 'utf8',
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(output, 'version.json'), 'utf8'),
+    );
+    assert.equal(manifest.version, revision + '-lsp');
+    assert.equal(manifest.revision, revision);
+    assert.ok(
+      fs
+        .readFileSync(path.join(output, 'index.html'), 'utf8')
+        .includes('content="' + revision + '-lsp"'),
+    );
   } finally {
     fs.rmSync(output, { recursive: true, force: true });
   }

@@ -68,3 +68,32 @@ bash deploy/test-container.sh zoj-problems-web "$(git rev-parse HEAD)"
 ```
 
 이 저장소의 CI는 빌드·린트·컨테이너 검증만 수행합니다. 운영 배포는 Problems VM의 백엔드와 웹을 함께 관리하는 배포 절차에서 수행합니다. 새 도메인을 배포해도 Home 카탈로그나 다른 플랫폼의 서비스 바로가기 설정은 변경하지 않습니다.
+
+
+## Optional language service
+
+`VITE_LSP_ENABLED` defaults to `false`. The existing editor, source drafts,
+submission checks and judging work without a language-service connection.
+Provision the separate, qualified LSP gateway and configure this application's
+scoped ticket issuer before setting the frontend flag to `true` at build time.
+The API returns the approved full WebSocket URL ending in `/lsp/ws`; production
+uses WSS. Browser messages carry a short-lived ticket, not an account token.
+The dedicated gateway ingress must remove ambient Cookie/Authorization headers.
+
+The first prepared engines are C/C++ and Python. The gateway decides which
+exact catalog profiles are qualified. Other profiles show an unavailable notice
+and remain editable/submittable. Monaco's bundled TypeScript 5.9 service is not
+enabled for the judged TypeScript 4.2 environment.
+
+Local development can set `ZOJ_LSP_DEV_PROXY=http://127.0.0.1:8766` to forward
+only `/lsp/ws` directly to the gateway, with WebSocket support. Add the actual
+local/VPN application origin to the development issuer/gateway allowlists and
+run the development server with `--host 0.0.0.0`. This does not relay analysis
+through application API workers. The common client is vendored from
+`core-services-v1/packages/code-editor`; both clients must use the same tarball.
+
+Docker builds accept `--build-arg VITE_LSP_ENABLED=true`; the default is false.
+The blue/green controller forwards this reviewed build setting with
+`--frontend-lsp-enabled true` when the gateway is provisioned.
+The release records the flag and retains the matching version for rollback. Setting backend options alone does not
+activate a previously built frontend. This source change performs no deployment.

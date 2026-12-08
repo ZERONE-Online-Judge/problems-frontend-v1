@@ -1,3 +1,4 @@
+import { problemsLanguageService } from '@/shared/lib/languageService';
 import {
   ACTIVE_LANGUAGE_IDS,
   isActiveLanguage,
@@ -953,6 +954,12 @@ function PracticeSubmit({
         />
       )}
       <ProblemSubmitPanel
+        languageService={problemsLanguageService({
+          problemId: problem.id,
+          profileId: language,
+          token,
+          enabled: allowed.includes(language),
+        })}
         allowedLanguages={allowed}
         submissionContextKey={`${problem.id}:${codePublic}:${codePublic && acceptedOnly}`}
         layout={standalone ? 'standalone' : 'side'}

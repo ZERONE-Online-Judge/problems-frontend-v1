@@ -1,3 +1,4 @@
+import type { LanguageServiceBinding } from '@zoj/code-editor';
 import {
   ACTIVE_LANGUAGES,
   languageProfile,
@@ -44,6 +45,7 @@ type SubmissionCheck =
 
 type ProblemSubmitPanelProps = {
   allowedLanguages?: JudgeLanguage[];
+  languageService?: LanguageServiceBinding;
   problemCode?: string;
   problemTitle?: string;
   submissionContextKey?: string;
@@ -72,6 +74,7 @@ const languageOptions = ACTIVE_LANGUAGES.map((profile) => ({
 
 export default function ProblemSubmitPanel({
   allowedLanguages,
+  languageService,
   problemCode,
   problemTitle,
   submissionContextKey,
@@ -277,6 +280,7 @@ export default function ProblemSubmitPanel({
       >
         {(height) => (
           <CodeEditor
+            languageService={languageService}
             disabled={isSubmitting}
             height={height}
             language={language}
