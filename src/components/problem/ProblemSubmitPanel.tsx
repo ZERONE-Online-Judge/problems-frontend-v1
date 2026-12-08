@@ -1,4 +1,7 @@
-import type { LanguageServiceBinding } from '@zoj/code-editor';
+import {
+  SubmissionTemplateControl,
+  type LanguageServiceBinding,
+} from '@zoj/code-editor';
 import {
   ACTIVE_LANGUAGES,
   languageProfile,
@@ -272,6 +275,20 @@ export default function ProblemSubmitPanel({
           )}
         </p>
       ) : null}
+
+      <SubmissionTemplateControl
+        profileId={language}
+        value={sourceCode}
+        disabled={isSubmitting}
+        contextKey={context}
+        identityKey={languageService?.identity}
+        SelectComponent={Select}
+        onChange={(next) => {
+          fileRequest.current += 1;
+          setFileError('');
+          onSourceCodeChange(next);
+        }}
+      />
 
       <ResizableEditor
         className="mt-3 min-w-0"
