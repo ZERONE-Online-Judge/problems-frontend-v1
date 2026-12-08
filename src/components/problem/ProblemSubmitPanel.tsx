@@ -279,7 +279,7 @@ export default function ProblemSubmitPanel({
       <SubmissionTemplateControl
         profileId={language}
         value={sourceCode}
-        disabled={isSubmitting}
+        disabled={isSubmitting || !languageAllowed}
         contextKey={context}
         identityKey={languageService?.identity}
         SelectComponent={Select}
