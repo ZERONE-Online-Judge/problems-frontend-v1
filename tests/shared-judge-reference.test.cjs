@@ -48,10 +48,10 @@ test('Problems renders the same packaged language, time, memory and verdict refe
   assert.equal((html.match(/class="judge-time-profile"/g) || []).length, 6);
   assert.match(html, /class="judge-time-calculator"/);
   assert.match(html, /현재 채점 장비와 실행 자원/);
-  assert.match(html, /EPYC 7452/);
-  assert.match(html, /2\.0GHz/);
+  assert.match(html, /Intel Xeon E5-2698 v4 × 2/);
+  assert.match(html, /2\.2GHz/);
   assert.doesNotMatch(html, /8GiB|256GiB|호스트 전체|실측 부모/);
-  assert.match(html, /64코어 중 채점 전용 48코어/);
+  assert.match(html, /40코어 중 채점 전용 32코어/);
   assert.match(html, /14GiB/);
   assert.match(html, /396건/);
   assert.match(html, /문제를 풀 때 확인하세요/);
