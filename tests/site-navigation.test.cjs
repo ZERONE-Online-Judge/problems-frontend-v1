@@ -30,6 +30,7 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
     );
   assert.deepEqual(active(), ['문제셋']);
   for (const [route, label] of [
+    ['/', '문제집 홈'],
     ['/problems/workbooks', '문제셋'],
     ['/problems/workbooks/new', '문제셋'],
     ['/problems/workbooks/abc/edit/?from=home', '문제셋'],
