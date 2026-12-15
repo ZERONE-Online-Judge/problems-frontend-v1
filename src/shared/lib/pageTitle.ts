@@ -2,6 +2,7 @@ import { matchPath } from 'react-router-dom';
 
 export const problemsPages = {
   home: { path: '/', title: '홈' },
+  help: { path: '/help', title: '도움말' },
   judge: { path: '/judge-status', title: '채점 안내' },
   contact: { path: '/support/contact', title: '문의' },
   catalog: { path: '/problems', title: '문제집' },

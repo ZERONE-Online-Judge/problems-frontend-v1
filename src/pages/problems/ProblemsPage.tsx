@@ -208,7 +208,7 @@ export default function ProblemsPage() {
         )}
         <Routes>
           <Route
-            path="/help"
+            path={problemsPages.help.path}
             element={
               <section className="zs-faq">
                 <h1>도움말</h1>

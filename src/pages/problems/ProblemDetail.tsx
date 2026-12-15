@@ -1,3 +1,6 @@
+import { ProblemTier } from '@/components/problem/ProblemTier';
+import { Mark } from './CatalogViews';
+import { useBookmarks } from './useBookmarks';
 import { problemsLanguageService } from '@/shared/lib/languageService';
 import {
   ACTIVE_LANGUAGE_IDS,
@@ -158,6 +161,7 @@ function ProblemWorkspace({
   const privateReady = Boolean(
     authenticated && !access.pending && !access.error && access.profile?.handle,
   );
+  const bookmarks = useBookmarks(privateReady ? access.token : undefined);
   const { tab: view, layout: selectedLayout } = problemWorkspaceState(
     search,
     authenticated,
@@ -223,6 +227,11 @@ function ProblemWorkspace({
         </div>
         <div className="practice-detail-status-line">
           <span className="practice-detail-number">문제 {problem.id}</span>
+          <ProblemTier value={problem.difficulty} />
+          {privateReady && <Mark problem={problem} bookmarks={bookmarks} />}
+          {bookmarks.error && (
+            <span role="alert">북마크를 처리하지 못했습니다.</span>
+          )}
           {authenticated && <ProblemSolveState problem={problem} />}
         </div>
         <h1 className="practice-detail-title" lang={language}>
@@ -406,6 +415,8 @@ function ProblemStatement({
 
 function StatementStatistics({ problem }: { problem: PracticeProblem }) {
   const stats = [
+    [problem.submission_count, '제출 수', '건'],
+    [problem.accepted_count, '정답 수', '건'],
     [problem.attempted_count, '시도 인원', '명'],
     [problem.solved_count, '정답 인원', '명'],
     [problem.acceptance_rate, '제출 정답률', '%'],

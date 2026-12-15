@@ -117,7 +117,14 @@ const apiMocks = {
     calls.push(['question-submit', token, body]);
     return { post_id: 'new-question', ...body };
   },
-  requestProblems: async () => ({ items: [], total: 0 }),
+  requestProblems: async (url, options) => {
+    if (url === '/me/bookmarks') return [];
+    if (url === '/problems/101/bookmark') {
+      calls.push(['bookmark', options.method, options.token]);
+      return options.method === 'PUT' ? ['101'] : [];
+    }
+    return { items: [], total: 0 };
+  },
   problemPath: (id) => '/problems/' + encodeURIComponent(id),
   practiceSubmissionResubmitPath: (item) =>
     '/problems/' + item.problem_id + '?view=submit&submission_id=' + item.id,
@@ -719,4 +726,23 @@ test('loading a previous source blocks reload before it becomes a protected draf
   } finally {
     apiMocks.getPracticeSubmission = original;
   }
+});
+
+test('problem bookmark follows signed-in changes and stays off the guest toolbar', async () => {
+  await mount(signedIn);
+  const mark = () => document.querySelector('button[aria-label$=" 북마크"]');
+  assert.equal(mark().getAttribute('aria-pressed'), 'false');
+  await click(mark());
+  assert.equal(mark().getAttribute('aria-pressed'), 'true');
+  await click(mark());
+  assert.equal(mark().getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(
+    calls.filter(([kind]) => kind === 'bookmark'),
+    [
+      ['bookmark', 'PUT', signedIn.token],
+      ['bookmark', 'DELETE', signedIn.token],
+    ],
+  );
+  await mount(guest);
+  assert.equal(mark(), null);
 });
