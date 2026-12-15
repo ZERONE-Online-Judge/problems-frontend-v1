@@ -282,7 +282,16 @@ function SubmissionHistory({
                     </td>
                     {scope === 'all' && (
                       <td>
-                        {item.author_handle ? '@' + item.author_handle : '—'}
+                        {item.author_handle ? (
+                          <span
+                            className="practice-table-handle"
+                            title={'@' + item.author_handle}
+                          >
+                            @{item.author_handle}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
                       </td>
                     )}
                     {!problemId && (

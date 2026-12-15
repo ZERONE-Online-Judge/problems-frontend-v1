@@ -140,7 +140,8 @@ export default function ProblemRecords({
                     <td>
                       {canViewSubmissions ? (
                         <Link
-                          className="practice-handle-link"
+                          className="practice-table-handle"
+                          title={record.author_handle}
                           to={
                             problemPath(problem.id) +
                             '?view=status&handle=' +
@@ -150,7 +151,10 @@ export default function ProblemRecords({
                           {record.author_handle}
                         </Link>
                       ) : (
-                        <span title="로그인한 뒤 이 사용자의 제출을 확인할 수 있습니다.">
+                        <span
+                          className="practice-table-handle"
+                          title={`${record.author_handle} · 로그인한 뒤 이 사용자의 제출을 확인할 수 있습니다.`}
+                        >
                           {record.author_handle}
                         </span>
                       )}
