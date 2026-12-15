@@ -17,12 +17,12 @@ export default function ProblemsJudgeGuide() {
       <section className="practice-card problems-judge-help">
         <h2>문제를 풀 때 확인하세요</h2>
         <p>
-          문제마다 지원 언어, 기본 시간·메모리, 자동 보정과 점수 방식이 다를 수
-          있습니다. 제출 전 문제의 지원 언어·채점 설정을 확인하세요.
+          지원 언어와 시간·메모리 제한, 언어별 보정, 점수 방식은 문제마다 다를
+          수 있습니다.
         </p>
         <p>
-          제출 현황에는 대기·준비·채점 상태와 최종 결과를 표시합니다. 테스트
-          수와 개별 테스트의 입력·정답·실패 위치는 공개하지 않습니다.
+          제출 현황에서 채점 진행 상황과 결과를 볼 수 있습니다. 테스트 수와 개별
+          테스트의 입력·정답·실패 위치는 공개하지 않습니다.
         </p>
         <div className="practice-toolbar">
           <Link className="practice-button" to="/problems/status">

@@ -33,8 +33,27 @@
 .problems-judge-guide > :is(.practice-page-heading, .problems-judge-help) { width: var(--practice-layout-width); margin-inline: auto; box-sizing: border-box; }
 .problems-judge-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; min-width: 0; }
 .problems-judge-guide > .practice-page-heading { padding-block: 2rem 1rem; }
-.problems-judge-help h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
-.problems-judge-help p { color: var(--practice-muted); line-height: 1.8; }
+.problems-judge-help {
+  display: grid;
+  gap: 6px;
+  padding: clamp(18px, 2vw, 28px);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.problems-judge-help h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.problems-judge-help p {
+  margin: 0;
+  color: var(--practice-muted);
+  line-height: 1.7;
+}
+.problems-judge-help .practice-toolbar {
+  margin-top: 10px;
+  justify-content: flex-start;
+}
 .practice-skip {
   position: fixed;
   z-index: 60;

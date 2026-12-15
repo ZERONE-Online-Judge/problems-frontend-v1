@@ -148,7 +148,10 @@ export default function ProblemsPage() {
               <ProblemsNavigation catalog={catalog} />
             </div>
           </nav>
-          {createElement('zoj-site-nav', { product: 'problems' })}
+          {createElement('zoj-site-nav', {
+            product: 'problems',
+            key: pathname,
+          })}
           <div className="zoj-header__actions" onClick={closeMobileMenu}>
             {createElement('zoj-service-links', { product: 'problems' })}
             {createElement('zoj-header-account', {
