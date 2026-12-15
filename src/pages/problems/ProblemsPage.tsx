@@ -10,6 +10,7 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
+import ServiceHelp from '@/ServiceHelp';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
@@ -193,7 +194,8 @@ export default function ProblemsPage() {
       <main
         id="practice-content"
         className={
-          pathname === '/'
+          pathname === '/' ||
+          pathname.replace(/\/$/, '') === problemsPages.help.path
             ? 'practice-shell practice-shell--home'
             : 'practice-shell'
         }
@@ -213,35 +215,61 @@ export default function ProblemsPage() {
           <Route
             path={problemsPages.help.path}
             element={
-              <section className="zs-faq">
-                <h1>도움말</h1>
-                <details open>
-                  <summary>문제는 어떻게 푸나요?</summary>
-                  <p>
-                    <Link to="/problems">문제 목록</Link>에서 문제를 선택하고
-                    언어에 맞춰 코드를 제출하세요.{' '}
-                    <Link to="/judge-status">지원 언어와 판정 기준</Link>을
-                    확인할 수 있어요.
-                  </p>
-                </details>
-                <details>
-                  <summary>채점이 오래 걸리면 어떻게 하나요?</summary>
-                  <p>
-                    <Link to="/problems/status">제출 현황</Link>에서 대기 시간과
-                    처리 상태를 확인하세요.
-                  </p>
-                </details>
-                <details>
-                  <summary>같이 풀 문제를 모을 수 있나요?</summary>
-                  <p>
-                    <Link to="/problems/workbooks">문제셋</Link>을 만들고{' '}
-                    <Link to="/problems/groups">그룹</Link>에서 공유하세요.
-                  </p>
-                </details>
-                <Link to="/support/contact?service=problems">
-                  문제집 문의 →
-                </Link>
-              </section>
+              <ServiceHelp
+                title="문제집 도움말"
+                contact={
+                  <Link to="/support/contact?service=problems">
+                    문제집 문의
+                  </Link>
+                }
+                questions={[
+                  {
+                    title: '문제는 어떻게 푸나요?',
+                    items: [
+                      '문제 목록에서 문제를 선택하고 입출력 형식과 제한을 확인하세요. 풀이를 작성한 뒤 언어를 선택해 코드를 제출하면 돼요.',
+                    ],
+                    links: (
+                      <>
+                        <Link to="/problems">문제 목록</Link>
+                        <Link to="/judge-status">지원 언어와 판정 기준</Link>
+                      </>
+                    ),
+                  },
+                  {
+                    title: '채점이 오래 걸리면 어떻게 하나요?',
+                    items: [
+                      '제출 현황에서 대기 시간과 처리 상태를 확인하세요. 상태가 계속 바뀌지 않으면 문제 번호와 제출 번호를 함께 적어 문의해 주세요.',
+                    ],
+                    links: <Link to="/problems/status">제출 현황</Link>,
+                  },
+                  {
+                    title: '이전에 제출한 코드는 어디서 보나요?',
+                    items: [
+                      '로그인하고 내 제출에서 문제와 제출 기록을 찾으세요. 제출 상세 화면에서 내 코드와 채점 결과를 확인할 수 있어요.',
+                    ],
+                    links: <Link to="/problems/submissions">내 제출</Link>,
+                  },
+                  {
+                    title: '같이 풀 문제를 모을 수 있나요?',
+                    items: ['문제셋을 만든 뒤 스터디 그룹에 공유하세요.'],
+                    links: (
+                      <>
+                        <Link to="/problems/workbooks">문제셋</Link>
+                        <Link to="/problems/groups">그룹</Link>
+                      </>
+                    ),
+                  },
+                  {
+                    title: '풀이에 대해 질문하고 싶어요.',
+                    items: ['커뮤니티에 문제 번호와 막힌 부분을 적어 주세요.'],
+                    links: <Link to="/problems/community">커뮤니티</Link>,
+                  },
+                ]}
+              >
+                <Link to="/problems">문제 목록</Link>
+                <Link to="/problems/status">제출 현황</Link>
+                <Link to="/judge-status">지원 언어</Link>
+              </ServiceHelp>
             }
           />
           <Route path={problemsPages.home.path} element={<ProblemsHome />} />

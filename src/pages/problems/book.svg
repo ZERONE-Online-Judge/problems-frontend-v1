@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340">
+ <defs>
+  <linearGradient id="binding"><stop stop-color="#3dafa0"/><stop offset=".45" stop-color="#4bceb7"/><stop offset=".5" stop-color="#208573"/><stop offset=".75" stop-color="#48ba96"/><stop offset="1" stop-color="#16907e"/></linearGradient>
+  <linearGradient id="paper"><stop stop-color="#fff"/><stop offset=".32" stop-color="#fafffc"/><stop offset=".72" stop-color="#ecfff7"/><stop offset="1" stop-color="#b4e5d8"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#b4dbd6"/><stop offset=".5" stop-color="#f6fffc"/><stop offset="1" stop-color="#82c8b6"/></linearGradient>
+  <linearGradient id="ribbon" x2=".25" y2="1"><stop stop-color="#aa95ff"/><stop offset="1" stop-color="#7354d8"/></linearGradient>
+  <radialGradient id="shadow"><stop stop-color="#238473" stop-opacity=".32"/><stop offset="1" stop-color="#3e9486" stop-opacity="0"/></radialGradient>
+  <path id="leaf" d="M200 91Q149 49 61 62L75 229Q145 214 200 260Z"/>
+  <path id="cover" d="M200 103Q139 58 37 83Q26 85 28 99L43 263Q44 273 57 271Q141 255 179 287Q200 302 221 287Q259 255 343 271Q356 273 357 263L372 99Q374 85 363 83Q261 58 200 103Z"/>
+  <g id="page">
+   <use href="#leaf" x="-12" y="21" fill="url(#edge)"/>
+   <path d="M52 82L64 241Q134 229 200 276V94Z" fill="url(#edge)" stroke="white" stroke-width="2"/>
+   <path d="M57 70L70 234Q145 222 200 266V94Z" fill="url(#edge)" stroke="white" stroke-width="2"/>
+   <use href="#leaf" fill="url(#paper)" stroke="white" stroke-width="2"/>
+   <path d="M89 101Q133 98 174 119" stroke="#55b8a2" stroke-width="11" stroke-linecap="round" fill="none"/>
+   <path d="M91 131Q133 128 174 148M94 155Q133 152 174 172M96 179Q119 177 144 185" fill="none" stroke="#abcfc8" stroke-width="7" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <ellipse cx="199" cy="297" rx="178" ry="27" fill="url(#shadow)"/>
+ <g transform="rotate(-8 200 163)">
+  <use href="#cover" fill="#157766" y="10"/>
+  <use href="#cover" fill="url(#binding)" stroke="#71e1c5" stroke-width="2"/>
+  <use href="#page"/>
+  <use href="#page" transform="translate(400 0) scale(-1 1)"/>
+  <path d="M282 62L272 151L292 135L309 144L318 59Z" fill="url(#ribbon)"/>
+ </g>
+ <circle cx="307" cy="234" r="45" fill="#218a78"/>
+ <circle cx="307" cy="229" r="44" fill="url(#binding)" stroke="white" stroke-width="5"/>
+ <path d="M287 230L301 244L327 215" fill="none" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
