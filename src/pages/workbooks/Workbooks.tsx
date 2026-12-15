@@ -1,3 +1,7 @@
+import { CollectionCard } from '@/components/problem/CollectionCard';
+import { Star, BookOpen } from 'lucide-react';
+import Select from '@/shared/ui/Select';
+import { ProblemTier } from '@/components/problem/ProblemTier';
 import ProblemSolveState from '@/components/problem/ProblemSolveState';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -78,10 +82,7 @@ export function WorkbookIndex({ access }: { access: ProblemsAccess }) {
   return (
     <>
       <header className="practice-page-heading practice-page-heading--actions workbook-heading">
-        <div>
-          <h1>문제셋</h1>
-          <p>주제별로 문제를 모아 풀고, 나만의 문제셋을 만들어 공유하세요.</p>
-        </div>
+        <h1>문제셋</h1>
         <Link
           className="practice-button practice-button--primary"
           to={workbooksPath + '/new'}
@@ -89,7 +90,7 @@ export function WorkbookIndex({ access }: { access: ProblemsAccess }) {
           문제셋 만들기
         </Link>
       </header>
-      <section className="practice-card">
+      <section className="practice-card collection-page">
         <nav className="practice-inner-nav" aria-label="문제셋 범위">
           {scopes.map(({ scope, label }) => (
             <button
@@ -162,20 +163,17 @@ function WorkbookRows({
         <div className="workbook-list-controls">
           <label className="practice-select">
             <span className="sr-only">문제셋 정렬</span>
-            <select
+            <Select
+              aria-label="문제셋 정렬"
               value={sort}
               onChange={(event) => {
                 setPage(0);
-                onSort(
-                  event.currentTarget.value === 'popular'
-                    ? 'popular'
-                    : 'recent',
-                );
+                onSort(event.target.value === 'popular' ? 'popular' : 'recent');
               }}
             >
               <option value="recent">최근 수정순</option>
               <option value="popular">즐겨찾기 많은 순</option>
-            </select>
+            </Select>
           </label>
           <ProblemsSearch
             label="문제셋 검색"
@@ -197,7 +195,7 @@ function WorkbookRows({
       ) : (
         <>
           {query.data.items.length ? (
-            <ul className="workbook-list">
+            <ul className="collection-grid">
               {query.data.items.map((workbook) => (
                 <WorkbookRow
                   key={workbook.id}
@@ -237,43 +235,56 @@ function WorkbookRow({
   workbook: Workbook;
   mine: boolean;
 }) {
+  const progress = workbook.my_progress;
   return (
-    <li>
-      <Link className="workbook-list-link" to={workbookPath(workbook.id)}>
-        <div>
-          <div className="workbook-list-title">
-            <strong>{workbook.title}</strong>
-            {mine && (
-              <WorkbookVisibility
-                value={workbook.visibility}
-                group={Boolean(workbook.group_id)}
-              />
-            )}
-          </div>
-          {workbook.description && (
-            <p className="workbook-list-description">{workbook.description}</p>
+    <CollectionCard
+      to={workbookPath(workbook.id)}
+      title={workbook.title}
+      description={workbook.description}
+      label={
+        <>
+          <BookOpen size={16} /> {workbook.problem_count}문제
+        </>
+      }
+      byline={
+        <>
+          <span>@{workbook.author_handle}</span>
+          <ProblemsDate value={workbook.updated_at} />
+          {mine && (
+            <WorkbookVisibility
+              value={workbook.visibility}
+              group={Boolean(workbook.group_id)}
+            />
           )}
-          <span className="practice-post-meta">
-            @{workbook.author_handle}
-            <span aria-hidden="true">·</span>
-            <ProblemsDate value={workbook.updated_at} />
-            {isPublicWorkbook(workbook) &&
-              workbook.favorite_count !== undefined && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    즐겨찾기 {workbook.favorite_count.toLocaleString('ko-KR')}
-                  </span>
-                </>
-              )}
+        </>
+      }
+    >
+      {progress && workbook.problem_count > 0 && (
+        <>
+          <span>
+            {progress.solved_count} / {workbook.problem_count} 해결
           </span>
-        </div>
-        <span className="workbook-list-count">
-          문제 <strong>{workbook.problem_count}</strong>개
-          <InterfaceIcon name="arrowRight" size={16} />
+          <progress
+            aria-label="풀이 진행률"
+            value={progress.solved_count}
+            max={workbook.problem_count}
+          />
+        </>
+      )}
+      {isPublicWorkbook(workbook) && workbook.favorite_count != null && (
+        <span title="즐겨찾기">
+          <Star
+            size={16}
+            fill={workbook.is_favorite ? 'currentColor' : 'none'}
+          />
+          <span className="sr-only">즐겨찾기 </span>
+          {workbook.favorite_count.toLocaleString('ko-KR')}
         </span>
-      </Link>
-    </li>
+      )}
+      {!progress && !isPublicWorkbook(workbook) && (
+        <span>문제 {workbook.problem_count}개</span>
+      )}
+    </CollectionCard>
   );
 }
 
@@ -474,6 +485,7 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
                   <span className="practice-problem-number">{problem.id}</span>
                 </td>
                 <td className="workbook-problem-title">
+                  <ProblemTier value={problem.difficulty} />{' '}
                   <Link to={problemPath(problem.id)}>{problem.title}</Link>
                 </td>
                 {showPersonalStatus && (

@@ -19,23 +19,39 @@ import {
   ProblemsError,
   ProblemsLoading,
   ProblemsPager,
-  ProblemsSearch,
   type ProblemsAccess,
 } from './parts';
+import { Shuffle } from 'lucide-react';
+import { useBookmarks } from './useBookmarks';
+import { Controls, Mark } from './CatalogViews';
+import { ProblemTier } from '@/components/problem/ProblemTier';
 import './ProblemCatalog.css';
 
 const pageSize = 20;
 const formatNumber = new Intl.NumberFormat('ko-KR');
+const quickOrders: { value: ProblemSort; label: string; title: string }[] = [
+  { value: 'number', label: '전체', title: '문제 번호순' },
+  { value: 'latest', label: '최근 공개', title: '최근에 공개된 문제부터' },
+  { value: 'popular', label: '인기 문제', title: '최근 30일 제출이 많은 순' },
+  {
+    value: 'most_missed',
+    label: '오답 많은 문제',
+    title: '최근 30일 정답 외 판정이 많은 순',
+  },
+];
 const sortOptions: { value: ProblemSort; label: string }[] = [
   { value: 'number', label: '번호 오름차순' },
-  { value: 'latest', label: '최신 공개순' },
-  { value: 'popular', label: '최근 30일 풀이 시도순' },
-  { value: 'most_missed', label: '최근 30일 오답 많은 순' },
+  { value: 'submissions_desc', label: '제출 많은 순' },
+  { value: 'acceptance_rate_asc', label: '정답 비율 낮은 순' },
+  { value: 'acceptance_rate_desc', label: '정답 비율 높은 순' },
+  { value: 'solved_desc', label: '맞힌 사람 많은 순' },
   { value: 'attempted_asc', label: '시도 인원 오름차순' },
   { value: 'attempted_desc', label: '시도 인원 내림차순' },
-  { value: 'solve_rate_asc', label: '정답 비율 오름차순' },
-  { value: 'solve_rate_desc', label: '정답 비율 내림차순' },
+  { value: 'solve_rate_asc', label: '인원별 해결률 오름차순' },
+  { value: 'solve_rate_desc', label: '인원별 해결률 내림차순' },
 ];
+
+const orders = [...quickOrders, ...sortOptions];
 
 function Count({ value }: { value?: number | null }) {
   return value == null ? (
@@ -57,8 +73,6 @@ function ProblemMetadata({ problem }: { problem: ProblemSummary }) {
         : null;
   const metadata = [
     sourceLabel,
-    problem.author_name && `출제 ${problem.author_name}`,
-    problem.difficulty,
     problem.score_mode === 'ioi' && '부분 점수',
     problem.judging_enabled === false && '채점 준비 중',
   ].filter(Boolean);
@@ -74,6 +88,17 @@ function ProblemMetadata({ problem }: { problem: ProblemSummary }) {
 
 export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   const [search, setSearch] = useSearchParams();
+  const bookmarks = useBookmarks(
+    access.profile?.handle ? access.token : undefined,
+  );
+  const filter = search.get('state') || '';
+  const state =
+    access.token &&
+    ['solved', 'unsolved', 'attempted', 'unsubmitted', 'marked'].includes(
+      filter,
+    )
+      ? filter
+      : '';
   const location = useLocation();
   const navigate = useNavigate();
   const catalogLocation = location.pathname + location.search;
@@ -91,14 +116,15 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
       ? Math.floor(pageNumber) - 1
       : 0;
   const sort =
-    sortOptions.find(({ value }) => value === search.get('sort'))?.value ??
-    'number';
+    orders.find(({ value }) => value === search.get('sort'))?.value ?? 'number';
   const query = useQuery({
     queryKey: [
       'practice',
       'catalog',
       tokenQueryIdentity(access.token),
       keyword,
+      state,
+      state === 'marked' ? bookmarks.saved : [],
       page,
       sort,
     ],
@@ -110,6 +136,7 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
         keyword,
         sort,
         access.token,
+        state,
       ),
   });
   const items = query.data?.items ?? [];
@@ -118,7 +145,12 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   return (
     <>
       <header className="practice-page-heading practice-page-heading--actions">
-        <h1 id="problem-catalog-title">문제집</h1>
+        <div className="practice-heading-group">
+          <h1 id="problem-catalog-title">문제 목록</h1>
+          <span className="practice-count" aria-live="polite">
+            {total != null && formatNumber.format(total) + '문제'}
+          </span>
+        </div>
         <div className="practice-catalog-header-actions">
           <ProblemManagementLink access={access} />
           <button
@@ -127,6 +159,7 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
             onClick={() => random.mutate()}
             disabled={random.isPending}
           >
+            <Shuffle size={17} />
             {random.isPending ? '고르는 중' : '랜덤 문제'}
           </button>
         </div>
@@ -142,44 +175,15 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
         className="practice-catalog"
         aria-labelledby="problem-catalog-title"
       >
-        <div className="practice-catalog-toolbar">
-          <span className="practice-count" aria-live="polite">
-            {total !== undefined && `${formatNumber.format(total)}문제`}
-          </span>
-          <label className="practice-select practice-catalog-sort">
-            <span className="sr-only">문제 정렬</span>
-            <select
-              value={sort}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                const next = new URLSearchParams(search);
-                if (value === 'number') next.delete('sort');
-                else next.set('sort', value);
-                next.delete('page');
-                setSearch(next);
-              }}
-            >
-              {sortOptions.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ProblemsSearch
-            key={keyword}
-            label="제목 또는 문제 번호"
-            initialValue={keyword}
-            onSearch={(value) => {
-              const next = new URLSearchParams(search);
-              if (value) next.set('q', value);
-              else next.delete('q');
-              next.delete('page');
-              setSearch(next);
-            }}
-          />
-        </div>
-
+        {bookmarks.error && (
+          <p role="alert">
+            북마크를 처리하지 못했습니다. 잠시 후 다시 시도하세요.
+          </p>
+        )}
+        <Controls
+          {...{ search, setSearch, sort, quickOrders, sortOptions }}
+          signedIn={!!access.token}
+        />
         {query.isPending ? (
           <div className="practice-card">
             <ProblemsLoading>문제 목록을 불러오는 중입니다.</ProblemsLoading>
@@ -195,129 +199,103 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
         ) : items.length === 0 ? (
           <div className="practice-state practice-card" role="status">
             <p>
-              {keyword
+              {keyword || state
                 ? '검색 조건에 맞는 문제가 없습니다.'
                 : '아직 공개된 문제가 없습니다.'}
             </p>
           </div>
         ) : (
           <div className="practice-catalog-surface">
-            <table className="practice-catalog-table" role="table">
-              <caption className="sr-only">공개 문제 목록</caption>
-              <thead role="rowgroup">
-                <tr role="row">
-                  <th scope="col" className="practice-catalog-number">
-                    문제 번호
+            <table className="practice-catalog-table" aria-label="문제 목록">
+              <thead>
+                <tr>
+                  <th scope="col" className="col-number">
+                    번호
+                  </th>
+                  <th scope="col" className="col-tier">
+                    난이도
                   </th>
                   <th scope="col">제목</th>
-                  <th scope="col" className="practice-catalog-stat">
-                    시도 인원
+                  {access.token && (
+                    <th scope="col" className="col-state">
+                      내 풀이
+                    </th>
+                  )}
+                  <th scope="col" className="col-stat">
+                    제출 수
                   </th>
-                  <th scope="col" className="practice-catalog-stat">
-                    정답 인원
+                  <th scope="col" className="col-stat">
+                    정답 수
+                  </th>
+                  <th scope="col" className="col-stat">
+                    맞힌 사람
                   </th>
                   <th
                     scope="col"
-                    className="practice-catalog-stat"
-                    title="정답 인원 / 시도 인원"
+                    className="col-stat"
+                    title="정답 제출 수 ÷ 유효 제출 수"
                   >
                     정답 비율
                   </th>
-                  <th scope="col" className="practice-catalog-limit">
-                    제한 시간
+                  <th scope="col" className="col-stat col-limit">
+                    시간 제한
                   </th>
-                  <th scope="col" className="practice-catalog-limit">
-                    제한 메모리
+                  <th scope="col" className="col-stat col-limit">
+                    메모리 제한
                   </th>
+                  {access.token && (
+                    <th scope="col" className="col-save">
+                      <span className="sr-only">북마크</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
-              <tbody role="rowgroup">
+              <tbody>
                 {items.map((problem) => (
-                  <tr key={problem.id} role="row">
-                    <td className="practice-catalog-number" role="cell">
-                      <span className="practice-problem-number">
-                        {problem.id}
-                      </span>
+                  <tr key={problem.id}>
+                    <td className="col-number">{problem.id}</td>
+                    <td className="col-tier">
+                      <ProblemTier value={problem.difficulty} />
                     </td>
-                    <td className="practice-catalog-title" role="cell">
+                    <td className="practice-catalog-title">
                       <Link
                         to={problemPath(problem.id)}
                         state={{ catalogLocation }}
                       >
                         {problem.title}
                       </Link>
-                      {access.token && <ProblemSolveState problem={problem} />}
                       <ProblemMetadata problem={problem} />
                     </td>
-                    <td
-                      className="practice-catalog-stat practice-catalog-attempts"
-                      role="cell"
-                    >
-                      <span
-                        className="practice-catalog-mobile-label"
-                        aria-hidden="true"
-                      >
-                        시도 인원
-                      </span>
-                      <strong className="practice-catalog-count">
-                        <Count value={problem.attempted_count} />
-                      </strong>
+                    {access.token && (
+                      <td className="col-state">
+                        <ProblemSolveState problem={problem} />
+                      </td>
+                    )}
+                    <td className="col-stat" data-label="제출 수">
+                      <Count value={problem.submission_count} />
                     </td>
-                    <td
-                      className="practice-catalog-stat practice-catalog-accepted"
-                      role="cell"
-                    >
-                      <span
-                        className="practice-catalog-mobile-label"
-                        aria-hidden="true"
-                      >
-                        정답 인원
-                      </span>
-                      <strong className="practice-catalog-count">
-                        <Count value={problem.solved_count} />
-                      </strong>
+                    <td className="col-stat" data-label="정답 수">
+                      <Count value={problem.accepted_count} />
                     </td>
-                    <td
-                      className="practice-catalog-stat practice-catalog-rate"
-                      role="cell"
-                      title="정답 인원 / 시도 인원"
-                    >
-                      <span
-                        className="practice-catalog-mobile-label"
-                        aria-hidden="true"
-                      >
-                        정답 비율
-                      </span>
-                      <strong className="practice-catalog-count">
-                        {problem.attempted_count && problem.solved_count != null
-                          ? `${((problem.solved_count / problem.attempted_count) * 100).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}%`
-                          : '—'}
-                      </strong>
+                    <td className="col-stat" data-label="맞힌 사람">
+                      <Count value={problem.solved_count} />
                     </td>
-                    <td
-                      className="practice-catalog-limit practice-catalog-time"
-                      role="cell"
-                    >
-                      <span
-                        className="practice-catalog-mobile-label"
-                        aria-hidden="true"
-                      >
-                        제한 시간
-                      </span>
+                    <td className="col-stat" data-label="정답 비율">
+                      {problem.acceptance_rate == null
+                        ? '—'
+                        : problem.acceptance_rate.toFixed(2) + '%'}
+                    </td>
+                    <td className="col-stat col-limit">
                       {formatNumber.format(problem.time_limit_ms / 1000)}초
                     </td>
-                    <td
-                      className="practice-catalog-limit practice-catalog-memory"
-                      role="cell"
-                    >
-                      <span
-                        className="practice-catalog-mobile-label"
-                        aria-hidden="true"
-                      >
-                        제한 메모리
-                      </span>
+                    <td className="col-stat col-limit">
                       {formatNumber.format(problem.memory_limit_mb)} MB
                     </td>
+                    {access.token && (
+                      <td className="col-save">
+                        <Mark bookmarks={bookmarks} problem={problem} />
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

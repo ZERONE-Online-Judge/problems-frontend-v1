@@ -1,0 +1,32 @@
+.zoj-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #556078;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.zoj-tier svg {
+  flex-shrink: 0;
+}
+.zoj-tier[data-tier='브론즈'] svg {
+  color: #a86131;
+}
+.zoj-tier[data-tier='실버'] svg {
+  color: #556f8b;
+}
+.zoj-tier[data-tier='골드'] svg {
+  color: #ba7805;
+}
+.zoj-tier[data-tier='플래티넘'] svg {
+  color: #148976;
+}
+.zoj-tier[data-tier='다이아'] svg {
+  color: #197fc1;
+}
+.zoj-tier[data-tier='루비'] svg {
+  color: #ca3755;
+}

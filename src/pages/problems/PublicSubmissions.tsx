@@ -84,14 +84,6 @@ function QueueStatus({ queue }: { queue: QueueEstimate }) {
           <dt>처리 중</dt>
           <dd>{queue.active_count.toLocaleString('ko-KR')}</dd>
         </div>
-        <div>
-          <dt>온라인 서버</dt>
-          <dd>{queue.online_nodes?.toLocaleString('ko-KR') ?? '—'}</dd>
-        </div>
-        <div>
-          <dt>가용 슬롯</dt>
-          <dd>{queue.free_slots?.toLocaleString('ko-KR') ?? '—'}</dd>
-        </div>
       </dl>
     </section>
   );

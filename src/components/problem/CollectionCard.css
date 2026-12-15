@@ -1,0 +1,201 @@
+#root .collection-page {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+#root .collection-page > .practice-inner-nav {
+  padding-inline: 0;
+}
+#root .collection-page > .practice-section-heading {
+  padding: 22px 0 18px;
+  border: 0;
+}
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 22px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.collection-grid > li {
+  min-width: 0;
+  --cover: #6455cc;
+  --wash: #eeedff;
+}
+.collection-grid > li:nth-child(3n + 2) {
+  --cover: #198880;
+  --wash: #e3f6f1;
+}
+.collection-grid > li:nth-child(3n) {
+  --cover: #496cca;
+  --wash: #e8efff;
+}
+.collection-tile {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  border-radius: 16px;
+  border: 1px solid #e1e5f0;
+  background: white;
+  color: #212943;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.collection-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 0 24px;
+  position: relative;
+  min-height: 108px;
+  color: var(--cover);
+  background:
+    radial-gradient(
+        circle at 1px 1px,
+        color-mix(in srgb, var(--cover) 12%, transparent) 1px,
+        transparent 1.2px
+      )
+      0 0 / 14px 14px,
+    var(--wash);
+}
+.collection-band > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 680;
+  border: 1px solid #ffffff90;
+  background: #ffffffc7;
+  padding: 5px 11px;
+  border-radius: 8px;
+}
+.collection-cover {
+  width: 122px;
+  max-width: 46%;
+  transition: transform 0.24s ease;
+}
+.collection-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+  padding: 22px 24px 17px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.collection-title,
+.collection-owner,
+.collection-stats,
+.collection-stats > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.collection-title {
+  justify-content: space-between;
+  line-height: 1.42;
+  font-size: 20px;
+  letter-spacing: -0.034em;
+}
+.collection-title strong {
+  font-weight: 710;
+}
+.collection-title svg {
+  flex: none;
+  color: #7c869d;
+}
+.collection-info p {
+  color: #535f78;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.collection-owner {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 13px;
+  color: #68748d;
+  margin-top: auto;
+  padding: 6px 0;
+}
+.collection-stats {
+  border-top: 1px solid #e9ecf4;
+  padding-top: 15px;
+  margin-top: 3px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: #475570;
+  font-size: 13px;
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+}
+.collection-stats progress {
+  flex: 1;
+  max-width: 45%;
+  height: 6px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  appearance: none;
+  accent-color: var(--cover);
+  background: #e9edf5;
+}
+.collection-stats progress::-webkit-progress-bar {
+  background: #e9edf5;
+}
+.collection-stats progress::-webkit-progress-value {
+  background: var(--cover);
+}
+.collection-tile:is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--cover) 54%, white);
+  box-shadow: 0 8px 24px #383a7510;
+}
+.collection-tile:is(:hover, :focus-visible) .collection-title,
+.collection-tile:is(:hover, :focus-visible) .collection-title svg {
+  color: var(--cover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collection-tile:is(:hover, :focus-visible) .collection-cover {
+    transform: translateY(-3px) rotate(3deg);
+  }
+}
+@media (max-width: 1120px) {
+  .collection-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .collection-info {
+    padding: 17px 18px;
+  }
+  .collection-band {
+    padding: 0 18px;
+    min-height: 88px;
+  }
+  .collection-cover {
+    width: 105px;
+  }
+  .collection-title {
+    font-size: 18px;
+  }
+}
+
+.practice-page
+  :is(.workbook-list-controls, .practice-group-progress-select)
+  select.zoj-judge-select {
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23647082' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center/16px;
+  padding-right: 34px;
+  appearance: none;
+}

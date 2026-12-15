@@ -21,10 +21,7 @@ export type ProblemsAccount = {
 };
 
 export type ProblemSolveStatus =
-  | 'unsubmitted'
-  | 'wrong_answer'
-  | 'accepted'
-  | 'pending';
+  'unsubmitted' | 'wrong_answer' | 'accepted' | 'pending';
 
 export type ProblemSummary = {
   my_status?: ProblemSolveStatus | null;
@@ -324,6 +321,10 @@ export type ProblemSort =
   | 'attempted_asc'
   | 'attempted_desc'
   | 'solve_rate_asc'
+  | 'solved_desc'
+  | 'submissions_desc'
+  | 'acceptance_rate_asc'
+  | 'acceptance_rate_desc'
   | 'solve_rate_desc';
 
 export function listProblems(
@@ -333,6 +334,7 @@ export function listProblems(
   keyword: string,
   sort?: ProblemSort,
   token?: string,
+  state?: string,
 ) {
   const query = new URLSearchParams({
     offset: String(offset),
@@ -340,6 +342,7 @@ export function listProblems(
   });
   if (keyword) query.set('q', keyword);
   if (sort) query.set('sort', sort);
+  if (state) query.set('state', state);
   return requestPublicProblems<Collection<ProblemSummary>>(
     '/problems?' + query,
     {

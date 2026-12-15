@@ -39,6 +39,7 @@ export type Workbook = {
   is_public?: boolean;
   favorite_count?: number;
   is_favorite?: boolean;
+  my_progress?: { solved_count: number } | null;
 };
 
 export type WorkbookDetail = Workbook & {

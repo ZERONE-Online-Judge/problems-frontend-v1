@@ -148,6 +148,7 @@ export default function ProblemsPage() {
               <ProblemsNavigation catalog={catalog} />
             </div>
           </nav>
+          {createElement('zoj-site-nav', { product: 'problems' })}
           <div className="zoj-header__actions" onClick={closeMobileMenu}>
             {createElement('zoj-service-links', { product: 'problems' })}
             {createElement('zoj-header-account', {
@@ -207,9 +208,40 @@ export default function ProblemsPage() {
         )}
         <Routes>
           <Route
-            path={problemsPages.home.path}
-            element={<ProblemsHome access={access} />}
+            path="/help"
+            element={
+              <section className="zs-faq">
+                <h1>도움말</h1>
+                <details open>
+                  <summary>문제는 어떻게 푸나요?</summary>
+                  <p>
+                    <Link to="/problems">문제 목록</Link>에서 문제를 선택하고
+                    언어에 맞춰 코드를 제출하세요.{' '}
+                    <Link to="/judge-status">지원 언어와 판정 기준</Link>을
+                    확인할 수 있어요.
+                  </p>
+                </details>
+                <details>
+                  <summary>채점이 오래 걸리면 어떻게 하나요?</summary>
+                  <p>
+                    <Link to="/problems/status">제출 현황</Link>에서 대기 시간과
+                    처리 상태를 확인하세요.
+                  </p>
+                </details>
+                <details>
+                  <summary>같이 풀 문제를 모을 수 있나요?</summary>
+                  <p>
+                    <Link to="/problems/workbooks">문제셋</Link>을 만들고{' '}
+                    <Link to="/problems/groups">그룹</Link>에서 공유하세요.
+                  </p>
+                </details>
+                <Link to="/support/contact?service=problems">
+                  문제집 문의 →
+                </Link>
+              </section>
+            }
           />
+          <Route path={problemsPages.home.path} element={<ProblemsHome />} />
           <Route
             path={problemsPages.judge.path}
             element={<ProblemsJudgeGuide />}

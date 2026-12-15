@@ -1,3 +1,5 @@
+import { CollectionCard } from '@/components/problem/CollectionCard';
+import { Users, LockKeyhole, Globe2, BookOpen } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -74,10 +76,7 @@ export function GroupsIndex({ access }: { access: ProblemsAccess }) {
   return (
     <>
       <header className="practice-page-heading practice-page-heading--actions">
-        <div>
-          <h1>그룹</h1>
-          <p>스터디나 팀을 만들고 함께 풀 문제를 문제셋으로 모으세요.</p>
-        </div>
+        <h1>그룹</h1>
         <Link
           className="practice-button practice-button--primary"
           to={groupsPath + '/new'}
@@ -85,7 +84,7 @@ export function GroupsIndex({ access }: { access: ProblemsAccess }) {
           그룹 만들기
         </Link>
       </header>
-      <section className="practice-card practice-group-pane">
+      <section className="practice-card practice-group-pane collection-page">
         <nav className="practice-inner-nav" aria-label="그룹 목록">
           {groupScopes.map(({ value, label }) => (
             <Link
@@ -171,7 +170,7 @@ function GroupRows({ scope, token }: { scope: GroupScope; token?: string }) {
       ) : (
         <>
           {query.data.items.length > 0 ? (
-            <ul className="practice-group-rows">
+            <ul className="collection-grid">
               {query.data.items.map((group) => (
                 <GroupRow key={group.id} group={group} />
               ))}
@@ -225,29 +224,35 @@ function GroupCounts({ group }: { group: GroupSummary }) {
 }
 
 function GroupRow({ group }: { group: GroupSummary }) {
+  const Icon = group.visibility === 'public' ? Globe2 : LockKeyhole;
   return (
-    <li>
-      <Link to={groupPath(group.id)} className="practice-group-list-link">
-        <div className="practice-group-row-body">
-          <div className="practice-group-title">
-            <strong>{group.name}</strong>
-            <GroupBadge group={group} />
-          </div>
-          {group.description && (
-            <p className="practice-group-description">{group.description}</p>
-          )}
-          <span className="practice-post-meta">
-            그룹장 @{group.owner_handle}
-          </span>
-        </div>
-        <GroupCounts group={group} />
-        <InterfaceIcon
-          name="arrowRight"
-          size={16}
-          className="practice-group-arrow"
-        />
-      </Link>
-    </li>
+    <CollectionCard
+      group
+      to={groupPath(group.id)}
+      title={group.name}
+      description={group.description}
+      label={
+        <>
+          <Icon size={15} />
+          {groupVisibilityLabels[group.visibility]}
+        </>
+      }
+      byline={
+        <>
+          <span>그룹장 @{group.owner_handle}</span>
+          {group.role && <span>{groupRoleLabels[group.role]}</span>}
+        </>
+      }
+    >
+      <span>
+        <Users size={16} />
+        멤버 {group.member_count.toLocaleString('ko-KR')}명
+      </span>
+      <span>
+        <BookOpen size={16} />
+        문제셋 {group.workbook_count.toLocaleString('ko-KR')}개
+      </span>
+    </CollectionCard>
   );
 }
 
@@ -627,7 +632,9 @@ function GroupContent({
           </nav>
         )}
         {tab === 'workbooks' && <GroupWorkbooks group={group} />}
-        {tab === 'practice' && token && <GroupPractice group={group} token={token} />}
+        {tab === 'practice' && token && (
+          <GroupPractice group={group} token={token} />
+        )}
         {tab === 'progress' && token && (
           <GroupProgress group={group} token={token} />
         )}
