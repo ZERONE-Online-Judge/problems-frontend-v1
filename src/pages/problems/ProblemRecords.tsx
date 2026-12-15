@@ -140,6 +140,7 @@ export default function ProblemRecords({
                     <td>
                       {canViewSubmissions ? (
                         <Link
+                          className="practice-handle-link"
                           to={
                             problemPath(problem.id) +
                             '?view=status&handle=' +

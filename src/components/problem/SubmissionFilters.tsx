@@ -58,6 +58,11 @@ export default function SubmissionFilters({
         <InterfaceIcon name="search" size={15} />
         <span>필터</span>
         {count > 0 && <span className="practice-filter-count">{count}</span>}
+        <InterfaceIcon
+          name="chevronDown"
+          size={16}
+          className="practice-filter-chevron"
+        />
       </summary>
       <form role="search" aria-label={label} onSubmit={submit}>
         {showHandle && (

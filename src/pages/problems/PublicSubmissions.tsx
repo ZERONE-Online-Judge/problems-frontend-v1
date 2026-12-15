@@ -260,6 +260,7 @@ export default function PublicSubmissions({
                       <td>
                         {item.author_handle ? (
                           <Link
+                            className="practice-handle-link"
                             to={{
                               search:
                                 '?handle=' +

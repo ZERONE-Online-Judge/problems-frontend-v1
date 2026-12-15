@@ -17,12 +17,11 @@
 .practice-submission-filters > summary::-webkit-details-marker {
   display: none;
 }
-.practice-submission-filters > summary::after {
-  content: '⌄';
+.practice-filter-chevron {
   margin-left: auto;
   color: var(--zoj-muted);
 }
-.practice-submission-filters[open] > summary::after {
+.practice-submission-filters[open] > summary .practice-filter-chevron {
   transform: rotate(180deg);
 }
 .practice-filter-count {

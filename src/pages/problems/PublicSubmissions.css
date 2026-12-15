@@ -124,6 +124,10 @@
   gap: 7px;
 }
 
+.practice-table.practice-feed-table :is(th, td) {
+  padding-inline: clamp(10px, 1.1vw, 18px);
+}
+
 .practice-feed-table td {
   white-space: nowrap;
 }

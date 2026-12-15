@@ -317,6 +317,12 @@
   text-decoration: none;
   font-weight: 680;
 }
+.practice-table a.practice-handle-link {
+  min-width: 0;
+  max-width: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 .practice-table a:not(.practice-verdict):hover {
   color: var(--practice-accent);
   text-decoration: underline;
