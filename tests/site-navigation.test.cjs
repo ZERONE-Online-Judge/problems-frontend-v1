@@ -29,6 +29,10 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
       (a) => a.textContent,
     );
   assert.deepEqual(active(), ['문제셋']);
+  assert.equal(
+    window.document.querySelector('.zs-tabs [href$="/problems/bookmarks"]'),
+    null,
+  );
   for (const [route, label] of [
     ['/', '문제집 홈'],
     ['/problems/workbooks', '문제셋'],
@@ -39,7 +43,6 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
     ['/problems/submissions', '제출 현황'],
     ['/problems/status/', '제출 현황'],
     ['/problems?state=marked', '문제 목록'],
-    ['/problems/bookmarks', '북마크'],
     ['/problems/workbooks-old', null],
     ['/problems/123', null],
   ]) {

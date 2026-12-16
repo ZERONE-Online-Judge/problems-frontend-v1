@@ -56,6 +56,10 @@ const baseProblem = {
   my_status: 'unsubmitted',
 };
 const apiMocks = {
+  listProblems: async (...args) => {
+    calls.push(['catalog', ...args.slice(1)]);
+    return { items: [], total: 0 };
+  },
   getPracticeProblem: async (...args) => {
     calls.push(['problem', ...args]);
     return problem;
@@ -377,6 +381,42 @@ afterEach(async () => {
   client.clear();
 });
 after(() => dom.window.close());
+
+test('bookmarks filter the same catalog and release the account scope on other tabs', async () => {
+  const Catalog = source('pages/problems/ProblemCatalog.tsx').default;
+  await act(async () =>
+    root.render(
+      h(
+        QueryClientProvider,
+        { client },
+        h(
+          MemoryRouter,
+          { initialEntries: ['/problems?q=sort&sort=popular&page=3'] },
+          h(Catalog, { access: signedIn }),
+          h(Location),
+        ),
+      ),
+    ),
+  );
+  const selected = () =>
+    document.querySelector('.catalog-orders [aria-pressed="true"]').textContent;
+  assert.equal(selected(), '인기 문제');
+  await click(button('북마크'));
+  assert.equal(selected(), '북마크');
+  assert.equal(location(), '/problems?q=sort&state=marked');
+  assert.deepEqual(calls.filter(([kind]) => kind === 'catalog').at(-1), [
+    'catalog',
+    0,
+    20,
+    'sort',
+    'number',
+    'reader-token',
+    'marked',
+  ]);
+  await click(button('최근 공개'));
+  assert.equal(selected(), '최근 공개');
+  assert.equal(location(), '/problems?q=sort&sort=latest');
+});
 
 test('anonymous readers keep a full-width statement and only private tabs or code layouts disabled', async () => {
   await mount();

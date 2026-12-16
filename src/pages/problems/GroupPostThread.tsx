@@ -1,3 +1,4 @@
+import PostFields from './PostFields';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
@@ -37,33 +38,20 @@ export function GroupPostForm({
 
   return (
     <form
-      className="practice-form practice-group-board-form"
+      className="practice-form practice-composer post-editor practice-group-board-form"
       onSubmit={(event) => {
         event.preventDefault();
         if (canSave) onSave({ title: title.trim(), body: body.trim() });
       }}
     >
-      <label className="practice-field">
-        제목
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          required
-          maxLength={120}
-          disabled={pending}
-        />
-      </label>
-      <label className="practice-field">
-        내용
-        <textarea
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          required
-          rows={5}
-          maxLength={10000}
-          disabled={pending}
-        />
-      </label>
+      <PostFields
+        title={title}
+        body={body}
+        setTitle={setTitle}
+        setBody={setBody}
+        disabled={pending}
+        titleLimit={120}
+      />
       {Boolean(error) && (
         <ProblemsError
           error={error}

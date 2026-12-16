@@ -21,6 +21,8 @@ import {
   type CommunityPost,
   type QuestionType,
 } from '@/domains/practice/api';
+import { MessageSquareText, CircleHelp } from 'lucide-react';
+import PostFields from './PostFields';
 import Select from '@/shared/ui/Select';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import {
@@ -476,35 +478,43 @@ function PostForm({
 
   return (
     <form
-      className="practice-form"
+      className="practice-form practice-composer post-editor"
       onSubmit={(event) => {
         event.preventDefault();
         if (!mutation.isPending && title.trim() && body.trim())
           mutation.mutate();
       }}
     >
-      <div className="practice-form-row">
+      <div className="post-options">
         {!fromProblem && (
-          <label className="practice-field">
-            분류
-            <select
-              value={category}
-              onChange={(event) =>
-                setCategory(
-                  event.target.value === 'question' ? 'question' : 'general',
-                )
-              }
-              required
-            >
-              <option value="general">{labels.general}</option>
-              <option value="question">{labels.question}</option>
-            </select>
-          </label>
+          <fieldset className="post-category" disabled={mutation.isPending}>
+            <legend className="sr-only">분류</legend>
+            {(['general', 'question'] as const).map((kind) => {
+              const Icon = kind === 'general' ? MessageSquareText : CircleHelp;
+              return (
+                <label key={kind}>
+                  <input
+                    type="radio"
+                    className="sr-only"
+                    name="category"
+                    value={kind}
+                    checked={category === kind}
+                    onChange={() => setCategory(kind)}
+                  />
+                  <Icon size={17} aria-hidden="true" />
+                  {labels[kind]}
+                </label>
+              );
+            })}
+          </fieldset>
         )}
         {category === 'question' && !fromProblem && (
           <label className="practice-field">
-            관련 문제 번호
+            <span>
+              <span className="sr-only">관련 </span>문제 번호
+            </span>
             <input
+              disabled={mutation.isPending}
               type="text"
               inputMode="numeric"
               pattern="[1-9][0-9]{0,17}"
@@ -517,8 +527,10 @@ function PostForm({
         )}
         {category === 'question' && (
           <label className="practice-field">
-            질문 유형
-            <select
+            <span>질문 유형</span>
+            <Select
+              aria-label="질문 유형"
+              disabled={mutation.isPending}
               value={questionType}
               required
               onChange={(event) => {
@@ -533,29 +545,18 @@ function PostForm({
                   {item.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
       </div>
-      <label className="practice-field">
-        제목
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          required
-          maxLength={150}
-        />
-      </label>
-      <label className="practice-field">
-        본문
-        <textarea
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          rows={9}
-          required
-          maxLength={10_000}
-        />
-      </label>
+      <PostFields
+        title={title}
+        body={body}
+        setTitle={setTitle}
+        setBody={setBody}
+        disabled={mutation.isPending}
+        titleLimit={150}
+      />
       {mutation.isError && (
         <ProblemsError
           error={mutation.error}

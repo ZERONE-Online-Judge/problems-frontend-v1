@@ -100,7 +100,7 @@ activate a previously built frontend. This source change performs no deployment.
 
 ### 문제집 개인 기록
 
-북마크 탭은 `/problems/bookmarks`이며, 기존 `/problems?state=marked` 링크도 지원한다.
+문제 목록의 북마크 필터는 `/problems?state=marked`에 있다. 기존 `/problems/bookmarks` 링크도 같은 필터로 연결된다.
 커뮤니티에서 `?scope=mine`과 `?scope=commented`는 로그인한 계정의 글과 댓글 단 글을 각각 조회한다.
 
 로그인한 계정의 미제출 코드와 언어는 문제별로, 공개 옵션과 지문 언어·글꼴 크기·화면 분할·템플릿은 계정별로 서버에 저장한다.

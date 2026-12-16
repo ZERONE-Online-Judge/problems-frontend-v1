@@ -3,12 +3,24 @@
   min-width: 0;
 }
 
-.practice-group-form-card {
-  max-width: 48rem;
-}
-
 .practice-group-pane .practice-inner-nav {
   padding-inline: clamp(10px, 3vw, 20px);
+}
+
+@media (max-width: 440px) {
+  .practice-group-pane .group-tabs {
+    gap: 2px;
+    padding: 6px;
+    justify-content: space-between;
+  }
+
+  .group-tabs a {
+    flex: auto;
+    justify-content: center;
+    padding-inline: clamp(3px, 1vw, 5px);
+    font-size: clamp(12px, 3.5vw, 14px);
+    min-height: 44px;
+  }
 }
 
 .practice-group-form-card .practice-form,
@@ -157,15 +169,10 @@
   line-height: 1.65;
 }
 
-.practice-group-form-row,
 .practice-group-invite-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(8rem, 12rem);
   gap: 12px;
   align-items: end;
-}
-
-.practice-group-invite-row {
   grid-template-columns: minmax(0, 22rem) auto;
   justify-content: start;
 }
@@ -186,7 +193,6 @@
 
 .practice-group-board-form {
   border-bottom: 1px solid var(--practice-border);
-  background: var(--zoj-surface);
 }
 
 .practice-group-post > summary {
@@ -305,7 +311,6 @@
     align-self: center;
   }
 
-  .practice-group-form-row,
   .practice-group-invite-row {
     grid-template-columns: minmax(0, 1fr);
   }

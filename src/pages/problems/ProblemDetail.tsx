@@ -218,10 +218,7 @@ function ProblemWorkspace({
             to={catalogPath}
             className="practice-button practice-detail-list-link"
           >
-            <InterfaceIcon name="arrowLeft" size={16} />{' '}
-            {catalogPath.startsWith('/problems/bookmarks')
-              ? '북마크'
-              : '문제 목록'}
+            <InterfaceIcon name="arrowLeft" size={16} /> 문제 목록
           </Link>
           <div className="practice-detail-secondary-actions">
             <ProblemManagementLink access={access} problemId={problem.id} />

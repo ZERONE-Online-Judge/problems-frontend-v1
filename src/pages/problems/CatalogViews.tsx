@@ -52,6 +52,23 @@ export function Controls({
     setEntry(query);
   }
   const quick = quickOrders.find((o) => o.value === sort);
+  const marked = search.get('state') === 'marked';
+  const active = marked ? 'marked' : (quick?.value ?? 'number');
+  const filters = [
+    quickOrders[0],
+    { value: 'marked' as const, label: '북마크', title: '북마크한 문제' },
+    ...quickOrders.slice(1),
+  ];
+  const chooseFilter = (value: ProblemSort | 'marked') => {
+    const next = new URLSearchParams(search);
+    if (marked && value === 'marked') return;
+    if (value === 'marked') next.set('state', 'marked');
+    else if (marked) next.delete('state');
+    if (value === 'marked' || value === 'number') next.delete('sort');
+    else next.set('sort', value);
+    next.delete('page');
+    if (next.toString() !== search.toString()) setSearch(next);
+  };
   const change = (key: string, value: string) => {
     const next = new URLSearchParams(search);
     if (value) next.set(key, value);
@@ -64,13 +81,13 @@ export function Controls({
   return (
     <div className="catalog-controls">
       <div className="catalog-orders" role="group" aria-label="문제 목록 필터">
-        {quickOrders.map(({ value, label, title }) => (
+        {filters.map(({ value, label, title }) => (
           <button
             key={value}
             type="button"
             title={title}
-            aria-pressed={value === (quick?.value || 'number')}
-            onClick={() => orderBy(value)}
+            aria-pressed={value === active}
+            onClick={() => chooseFilter(value)}
           >
             {label}
           </button>
@@ -114,11 +131,17 @@ export function Controls({
           value={sort}
           onChange={(e) => orderBy(e.target.value)}
         >
-          {quick && sort !== 'number' && (
+          {!marked && quick && sort !== 'number' && (
             <option value={sort} hidden>
               다른 정렬
             </option>
           )}
+          {marked &&
+            quickOrders.slice(1).map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           {sortOptions.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -136,7 +159,6 @@ export function Controls({
             <option value="unsolved">미해결 전체</option>
             <option value="attempted">시도 중</option>
             <option value="unsubmitted">미시도</option>
-            <option value="marked">북마크</option>
           </Select>
         )}
       </div>

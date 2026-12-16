@@ -95,6 +95,7 @@ export function GroupBoard({ group, token }: { group: Group; token: string }) {
           pending={create.isPending}
           error={create.error}
           onSave={create.mutate}
+          onCancel={() => setWriting(false)}
         />
       )}
       {dialog}

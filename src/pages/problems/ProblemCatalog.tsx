@@ -18,6 +18,7 @@ import {
 } from '@/domains/practice/api';
 import {
   ProblemsError,
+  ProblemsGate,
   ProblemsLoading,
   ProblemsPager,
   type ProblemsAccess,
@@ -87,23 +88,23 @@ function ProblemMetadata({ problem }: { problem: ProblemSummary }) {
   ) : null;
 }
 
-export default function ProblemCatalog({
-  access,
-  markedOnly = false,
-}: {
-  access: ProblemsAccess;
-  markedOnly?: boolean;
-}) {
+export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   const [search, setSearch] = useSearchParams();
   const bookmarks = useBookmarks(
     access.profile?.handle ? access.token : undefined,
   );
-  const filter = markedOnly ? 'marked' : search.get('state') || '';
+  const filter = search.get('state') || '';
+  const markedOnly = filter === 'marked';
+  const needsAccount =
+    markedOnly &&
+    (access.pending ||
+      !!access.error ||
+      !access.token ||
+      !access.profile?.handle);
   const state =
-    access.token &&
-    ['solved', 'unsolved', 'attempted', 'unsubmitted', 'marked'].includes(
-      filter,
-    )
+    markedOnly ||
+    (access.token &&
+      ['solved', 'unsolved', 'attempted', 'unsubmitted'].includes(filter))
       ? filter
       : '';
   const location = useLocation();
@@ -134,6 +135,7 @@ export default function ProblemCatalog({
       page,
       sort,
     ],
+    enabled: !needsAccount,
     staleTime: markedOnly ? 0 : undefined,
     queryFn: ({ signal }) =>
       listProblems(
@@ -147,7 +149,7 @@ export default function ProblemCatalog({
       ),
   });
   const items = query.data?.items ?? [];
-  const total = query.data?.total;
+  const total = needsAccount ? undefined : query.data?.total;
   useEffect(() => {
     if (
       !markedOnly ||
@@ -168,9 +170,7 @@ export default function ProblemCatalog({
     <>
       <header className="practice-page-heading practice-page-heading--actions">
         <div className="practice-heading-group">
-          <h1 id="problem-catalog-title">
-            {markedOnly ? '북마크' : '문제 목록'}
-          </h1>
+          <h1 id="problem-catalog-title">문제 목록</h1>
           <span className="practice-count" aria-live="polite">
             {total != null && (
               <>
@@ -180,27 +180,18 @@ export default function ProblemCatalog({
             )}
           </span>
         </div>
-        {markedOnly ? (
-          <Link
+        <div className="practice-catalog-header-actions">
+          <ProblemManagementLink access={access} />
+          <button
+            type="button"
             className="practice-button practice-button--compact"
-            to="/problems"
+            onClick={() => random.mutate()}
+            disabled={random.isPending}
           >
-            문제 목록
-          </Link>
-        ) : (
-          <div className="practice-catalog-header-actions">
-            <ProblemManagementLink access={access} />
-            <button
-              type="button"
-              className="practice-button practice-button--compact"
-              onClick={() => random.mutate()}
-              disabled={random.isPending}
-            >
-              <Shuffle size={17} />
-              {random.isPending ? '고르는 중' : '랜덤 문제'}
-            </button>
-          </div>
-        )}
+            <Shuffle size={17} />
+            {random.isPending ? '고르는 중' : '랜덤 문제'}
+          </button>
+        </div>
       </header>
       {random.isError && (
         <ProblemsError
@@ -222,7 +213,13 @@ export default function ProblemCatalog({
           {...{ search, setSearch, sort, quickOrders, sortOptions }}
           signedIn={!!access.token && !markedOnly}
         />
-        {query.isPending ? (
+        {needsAccount ? (
+          <div className="practice-card">
+            <ProblemsGate access={access} action="북마크 보기">
+              {() => null}
+            </ProblemsGate>
+          </div>
+        ) : query.isPending ? (
           <div className="practice-card">
             <ProblemsLoading>문제 목록을 불러오는 중입니다.</ProblemsLoading>
           </div>
@@ -353,7 +350,7 @@ export default function ProblemCatalog({
           </div>
         )}
 
-        {query.data && (
+        {!needsAccount && query.data && (
           <ProblemsPager
             page={page}
             pageSize={pageSize}

@@ -42,12 +42,7 @@ import ProblemProposal from './ProblemProposal';
 import { ProblemsHome } from './ProblemsHome';
 import PublicSubmissions from './PublicSubmissions';
 import ProblemsJudgeGuide from './ProblemsJudgeGuide';
-import {
-  ProblemsError,
-  ProblemsGate,
-  ProblemsLoading,
-  type ProblemsAccess,
-} from './parts';
+import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
 
 export default function ProblemsPage() {
@@ -83,7 +78,7 @@ export default function ProblemsPage() {
   }, [registeredToken]);
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(bookmarks|workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
+    !/^\/problems\/(workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
@@ -296,22 +291,9 @@ export default function ProblemsPage() {
           />
           <Route
             path={problemsPages.catalog.path}
-            element={
-              new URLSearchParams(search).get('state') === 'marked' ? (
-                <Navigate replace to={problemsPages.bookmarks.path + search} />
-              ) : (
-                <ProblemCatalog access={access} />
-              )
-            }
+            element={<ProblemCatalog access={access} />}
           />
-          <Route
-            path={problemsPages.bookmarks.path}
-            element={
-              <ProblemsGate action="북마크 보기" access={access}>
-                {() => <ProblemCatalog access={access} markedOnly />}
-              </ProblemsGate>
-            }
-          />
+          <Route path="/problems/bookmarks" element={<LegacyBookmarks />} />
           <Route
             path={problemsPages.publish.path}
             element={<ProblemProposal access={access} />}
@@ -399,6 +381,18 @@ export default function ProblemsPage() {
   );
 }
 
+function LegacyBookmarks() {
+  const { search } = useLocation();
+  const filters = new URLSearchParams(search);
+  filters.set('state', 'marked');
+  return (
+    <Navigate
+      replace
+      to={{ pathname: problemsPages.catalog.path, search: filters.toString() }}
+    />
+  );
+}
+
 function ProblemsNavigation({
   catalog,
   onNavigate,
@@ -421,13 +415,6 @@ function ProblemsNavigation({
       >
         {problemsPages.catalog.title}
       </Link>
-      <NavLink
-        className={className}
-        to={problemsPages.bookmarks.path}
-        onClick={onNavigate}
-      >
-        {problemsPages.bookmarks.title}
-      </NavLink>
       <NavLink
         className={className}
         to={problemsPages.workbooks.path}

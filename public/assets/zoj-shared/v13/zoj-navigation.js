@@ -17,7 +17,6 @@ const sections = {
   problems: [
     ['문제집 홈', '/'],
     ['문제 목록', '/problems'],
-    ['북마크', '/problems/bookmarks'],
     ['문제셋', '/problems/workbooks'],
     ['제출 현황', '/problems/status'],
     ['그룹', '/problems/groups'],

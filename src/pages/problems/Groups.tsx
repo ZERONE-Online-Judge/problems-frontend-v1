@@ -1,3 +1,4 @@
+import './PracticeComposer.css';
 import { CollectionCard } from '@/components/problem/CollectionCard';
 import { Users, LockKeyhole, Globe2, BookOpen } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -359,7 +360,9 @@ export function GroupCreate({ access }: { access: ProblemsAccess }) {
       </header>
       <section className="practice-card practice-group-form-card">
         <ProblemsGate access={access} action="그룹 만들기">
-          {(token) => <GroupForm token={token} />}
+          {(token) => (
+            <GroupForm key={tokenQueryIdentity(token)} token={token} />
+          )}
         </ProblemsGate>
       </section>
     </>
@@ -397,56 +400,66 @@ function GroupForm({ token, group }: { token: string; group?: Group }) {
   });
   return (
     <form
-      className="practice-form"
+      className="practice-form practice-composer group-editor"
       onSubmit={(event) => {
         event.preventDefault();
         if (name.trim() && !update.isPending) update.mutate();
       }}
     >
-      <div className="practice-group-form-row">
-        <label className="practice-field">
-          그룹 이름
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-            maxLength={groupLimits.name}
-            disabled={update.isPending}
-          />
-        </label>
-        <label className="practice-field">
-          공개 범위
-          <select
-            value={visibility}
-            onChange={(event) =>
-              setVisibility(
-                event.target.value === 'public' ? 'public' : 'private',
-              )
-            }
-            disabled={update.isPending}
-          >
-            <option value="private">초대 전용</option>
-            <option value="public">공개</option>
-          </select>
-        </label>
+      <div className="group-editor-fields">
+        <div className="group-editor-info">
+          <label className="practice-field">
+            그룹 이름
+            <input
+              value={name}
+              placeholder="그룹 이름을 입력하세요"
+              onChange={(event) => setName(event.target.value)}
+              required
+              maxLength={groupLimits.name}
+              disabled={update.isPending}
+            />
+          </label>
+          <label className="practice-field">
+            <span>
+              그룹 소개 <span className="practice-muted">(선택)</span>
+            </span>
+            <textarea
+              value={description}
+              placeholder="어떤 그룹인지 간단히 소개해 주세요"
+              onChange={(event) => setDescription(event.target.value)}
+              rows={4}
+              maxLength={groupLimits.description}
+              disabled={update.isPending}
+            />
+          </label>
+        </div>
+        <fieldset className="group-access" disabled={update.isPending}>
+          <legend>공개 범위</legend>
+          {(['private', 'public'] as const).map((mode) => {
+            const Icon = mode === 'private' ? LockKeyhole : Globe2;
+            return (
+              <label key={mode} className="group-access-choice">
+                <Icon size={20} aria-hidden="true" />
+                <span>
+                  <strong>{groupVisibilityLabels[mode]}</strong>
+                  <small>
+                    {mode === 'private'
+                      ? '초대를 수락한 사람만 가입할 수 있어요.'
+                      : '누구나 그룹을 찾아 가입할 수 있어요.'}
+                  </small>
+                </span>
+                <input
+                  type="radio"
+                  name="visibility"
+                  value={mode}
+                  checked={visibility === mode}
+                  onChange={() => setVisibility(mode)}
+                />
+              </label>
+            );
+          })}
+        </fieldset>
       </div>
-      <label className="practice-field">
-        <span>
-          소개 <span className="practice-muted">(선택)</span>
-        </span>
-        <textarea
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          rows={4}
-          maxLength={groupLimits.description}
-          disabled={update.isPending}
-        />
-      </label>
-      <p className="practice-muted">
-        {visibility === 'public'
-          ? '공개 그룹은 누구나 찾아보고 가입할 수 있습니다.'
-          : '초대를 수락한 사람만 가입할 수 있습니다.'}
-      </p>
       {update.isError && (
         <ProblemsError
           error={update.error}
@@ -619,7 +632,7 @@ function GroupContent({
       )}
       <section className="practice-card practice-group-pane">
         {tabs.length > 1 && (
-          <nav className="practice-inner-nav" aria-label="그룹 메뉴">
+          <nav className="practice-inner-nav group-tabs" aria-label="그룹 메뉴">
             {tabs.map(({ value, label }) => (
               <Link
                 key={value}
