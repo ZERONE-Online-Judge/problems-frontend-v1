@@ -39,6 +39,7 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
     ['/problems/submissions', '제출 현황'],
     ['/problems/status/', '제출 현황'],
     ['/problems?state=marked', '문제 목록'],
+    ['/problems/bookmarks', '북마크'],
     ['/problems/workbooks-old', null],
     ['/problems/123', null],
   ]) {

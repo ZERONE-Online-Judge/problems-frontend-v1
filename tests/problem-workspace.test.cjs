@@ -32,7 +32,9 @@ const {
   useLocation,
 } = require('react-router-dom');
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
-let problem, submissions, calls, detailError;
+let problem, submissions, calls, detailError, files;
+const settingsPath = '/me/practice-settings';
+const draftPath = '/problems/101/draft';
 const baseProblem = {
   id: '101',
   title: '워크스페이스 확인',
@@ -118,6 +120,25 @@ const apiMocks = {
     return { post_id: 'new-question', ...body };
   },
   requestProblems: async (url, options) => {
+    if (url === settingsPath || url === draftPath) {
+      const key = options.token + url;
+      const stored =
+        files.get(key) ??
+        (url === settingsPath
+          ? { ...source('domains/practice/usePracticeSettings.ts').defaults }
+          : { revision: 0, language: null, code: '' });
+      if (options.method === 'PUT') {
+        calls.push(['save', key, options.body]);
+        if (options.body.revision !== stored.revision) {
+          const { ApiClientError } = source('shared/api/errors.ts');
+          throw new ApiClientError(409, 'conflict', 'Conflict');
+        }
+        const revision = stored.revision + 1;
+        files.set(key, { ...options.body, revision });
+        return { revision };
+      }
+      return global.structuredClone(stored);
+    }
     if (url === '/me/bookmarks') return [];
     if (url === '/problems/101/bookmark') {
       calls.push(['bookmark', options.method, options.token]);
@@ -202,6 +223,7 @@ function source(relative) {
       };
     if (id === '@zoj/problem-workspace-ui')
       return {
+        WorkspacePreferenceProvider: ({ children }) => children,
         WorkspaceFontSizeControl: () => null,
         StatementFontSizeProvider: ({ children }) => children,
         StatementFontScope: ({ children }) => h('div', null, children),
@@ -338,6 +360,7 @@ beforeEach(() => {
   problem = { ...baseProblem };
   submissions = [];
   calls = [];
+  files = new Map();
   detailError = null;
   window.localStorage.clear();
   document.body.innerHTML = '<main></main>';
@@ -504,12 +527,14 @@ test('a changed source permission or another problem source is rejected without 
 });
 
 test('privacy defaults private, restores per account, and submitted code returns to the same problem mine tab', async () => {
-  assert.equal(privacy.readCodePublicPreference('reader-token'), false);
-  privacy.saveCodePublicPreference('reader-token', true);
-  privacy.saveCodePublicPreference('other-token', false);
-  assert.equal(privacy.readCodePublicPreference('other-token'), false);
   await mount(signedIn);
-  assert.equal(document.querySelector('input[type="checkbox"]').checked, true);
+  const checkbox = document.querySelector('input[type="checkbox"]');
+  assert.equal(checkbox.checked, false);
+  await click(checkbox);
+  assert.equal(checkbox.checked, true);
+  await act(async () => window.dispatchEvent(new window.Event('pagehide')));
+  assert.equal(files.get('reader-token' + settingsPath).code_public, true);
+  assert.equal(window.localStorage.length, 0);
   await click(button('제출하기'));
   assert.equal(calls.find(([kind]) => kind === 'submit')[5], true);
   assert.equal(calls.find(([kind]) => kind === 'submit')[6], false);
@@ -625,9 +650,12 @@ test('source lengths and waiting estimates appear without exposing test counts',
 });
 
 test('accepted-only sharing is account scoped and transmitted only while public sharing is enabled', async () => {
-  privacy.saveCodePublicPreference('reader-token', true);
-  privacy.saveCodeAcceptedOnlyPreference('reader-token', true);
-  assert.equal(privacy.readCodeAcceptedOnlyPreference('other-token'), false);
+  files.set('reader-token' + settingsPath, {
+    ...source('domains/practice/usePracticeSettings.ts').defaults,
+    revision: 3,
+    code_public: true,
+    accepted_only: true,
+  });
   await mount(signedIn);
   const choices = document.querySelectorAll(
     '.practice-code-public-choice input',
@@ -698,7 +726,9 @@ test('a restored code draft blocks deployment reload and survives a remount', as
     document.querySelector('textarea[aria-label="제출 코드"]').value,
     code,
   );
-  assert.equal(JSON.parse(window.localStorage.getItem(key)).code, code);
+  assert.equal(window.localStorage.getItem(key), null);
+  assert.equal(files.get('reader-token' + draftPath).code, code);
+  assert.equal(calls.filter(([kind]) => kind === 'save').length, 1);
 });
 
 test('loading a previous source blocks reload before it becomes a protected draft', async () => {
@@ -745,4 +775,146 @@ test('problem bookmark follows signed-in changes and stays off the guest toolbar
   );
   await mount(guest);
   assert.equal(mark(), null);
+});
+
+async function editCode(code) {
+  const editor = document.querySelector('textarea[aria-label="제출 코드"]');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      window.HTMLTextAreaElement.prototype,
+      'value',
+    ).set.call(editor, code);
+    editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+}
+
+test('drafts flush on navigation, restore after a fresh session, and isolate accounts', async () => {
+  await mount(signedIn);
+  await editCode('int main() {}');
+  await editCode('int main() {return 2;}');
+  await act(async () => root.unmount());
+  assert.equal(
+    files.get('reader-token' + draftPath).code,
+    'int main() {return 2;}',
+  );
+  assert.equal(window.localStorage.length, 0);
+  assert.equal(calls.filter(([kind]) => kind === 'save').length, 1);
+  client.clear();
+  root = createRoot(document.querySelector('main'));
+  await mount(signedIn);
+  assert.equal(
+    document.querySelector('textarea').value,
+    'int main() {return 2;}',
+  );
+  await mount({ ...signedIn, token: 'other-token' });
+  assert.equal(document.querySelector('textarea').value, '');
+});
+
+test('older local and concurrently edited drafts never silently replace server code', async () => {
+  const key = 'zoj.practiceDraft.reader-token.101';
+  window.localStorage.setItem(
+    key,
+    JSON.stringify({ language: 'cpp17', code: 'device' }),
+  );
+  files.set('reader-token' + draftPath, {
+    revision: 1,
+    language: 'cpp17',
+    code: 'cloud',
+  });
+  await mount(signedIn);
+  assert.equal(document.querySelector('textarea').value, 'cloud');
+  assert.ok(button('기기 초안으로 교체'));
+  files.set('reader-token' + draftPath, {
+    revision: 2,
+    language: 'cpp17',
+    code: 'other device',
+  });
+  await editCode('unsaved here');
+  await act(async () => window.dispatchEvent(new window.Event('pagehide')));
+  assert.match(document.body.textContent, /자동 저장을 멈췄습니다/);
+  assert.equal(document.querySelector('textarea').value, 'unsaved here');
+  assert.equal(files.get('reader-token' + draftPath).code, 'other device');
+  assert.ok(window.localStorage.getItem(key));
+});
+
+test('only account-specific legacy settings are imported after successful writes', async () => {
+  const key = 'zoj.practiceCodePublic.reader-token';
+  window.localStorage.setItem(key, 'true');
+  window.localStorage.setItem('zoj.practiceCodePublic.other-token', 'false');
+  window.localStorage.setItem(
+    'zoj:submission-template:v1:reader-token:cpp17',
+    'fast',
+  );
+  await mount(signedIn);
+  const settings = files.get('reader-token' + settingsPath);
+  assert.equal(settings.code_public, true);
+  assert.equal(settings.templates.cpp17, 'fast');
+  assert.equal(window.localStorage.getItem(key), null);
+  assert.equal(window.localStorage.length, 1);
+});
+
+test('opening a previous submission leaves the unsent draft intact', async () => {
+  files.set('reader-token' + draftPath, {
+    revision: 1,
+    language: 'cpp17',
+    code: 'draft',
+  });
+  submissions = [{ id: 'previous', language: 'cpp17', problem_id: '101' }];
+  await mount(signedIn, '/problems/101?view=submit&submission_id=previous');
+  assert.match(document.querySelector('textarea').value, /return 0/);
+  await act(async () => window.dispatchEvent(new window.Event('pagehide')));
+  assert.equal(files.get('reader-token' + draftPath).code, 'draft');
+});
+
+test('login imports only this account’s drafts and keeps originals on errors', async () => {
+  const { importPreviousWorkspace } = source(
+    'domains/practice/previousWorkspace.ts',
+  );
+  const key = 'zoj.practiceDraft.reader-token.102';
+  const other = 'zoj.practiceDraft.other-token.102';
+  const raw = JSON.stringify({ language: 'cpp17', code: 'previous' });
+  for (const k of [key, other]) window.localStorage.setItem(k, raw);
+  const request = apiMocks.requestProblems;
+  const controller = new global.AbortController();
+  let succeed = false;
+  try {
+    apiMocks.requestProblems = async (path, options) => {
+      calls.push([path, options.body]);
+      if (!succeed) throw new Error('offline');
+      return { revision: 1 };
+    };
+    await importPreviousWorkspace(signedIn.token, controller.signal);
+    assert.equal(window.localStorage.getItem(key), raw);
+    succeed = true;
+    await importPreviousWorkspace(signedIn.token, controller.signal);
+    assert.equal(window.localStorage.getItem(key), null);
+    assert.equal(window.localStorage.getItem(other), raw);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[0], [
+      '/problems/102/draft',
+      { revision: 0, language: 'cpp17', code: 'previous' },
+    ]);
+  } finally {
+    apiMocks.requestProblems = request;
+  }
+});
+
+test('failed navigation save can be recovered and retried without browser storage', async () => {
+  await mount(signedIn);
+  await editCode('not lost');
+  const request = apiMocks.requestProblems;
+  apiMocks.requestProblems = async () => {
+    throw new Error('offline');
+  };
+  try {
+    await act(async () => root.unmount());
+  } finally {
+    apiMocks.requestProblems = request;
+  }
+  root = createRoot(document.querySelector('main'));
+  await mount(signedIn);
+  assert.equal(document.querySelector('textarea').value, 'not lost');
+  await click(button('다시 시도'));
+  assert.equal(files.get('reader-token' + draftPath).code, 'not lost');
+  assert.equal(window.localStorage.length, 0);
 });

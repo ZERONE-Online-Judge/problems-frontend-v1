@@ -17,9 +17,11 @@ import {
   postPath,
   problemPath,
   type CommunityCategory,
+  type CommunityScope,
   type CommunityPost,
   type QuestionType,
 } from '@/domains/practice/api';
+import Select from '@/shared/ui/Select';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import {
   ProblemsDate,
@@ -85,7 +87,22 @@ function LinkedProblem({
   );
 }
 
+const scopes = [
+  { scope: 'all', label: '전체 글' },
+  { scope: 'mine', label: '내가 쓴 글' },
+  { scope: 'commented', label: '댓글 단 글' },
+] as const;
+function communityScope(search: URLSearchParams) {
+  return scopes.find((item) => item.scope === search.get('scope')) ?? scopes[0];
+}
+function scopeSearch(scope: CommunityScope) {
+  return scope === 'all' ? '' : '?scope=' + scope;
+}
+
 export function CommunityIndex({ access }: { access: ProblemsAccess }) {
+  const [search] = useSearchParams();
+  const { scope, label } = communityScope(search);
+  const posts = <PostList key={scope} access={access} scope={scope} />;
   return (
     <>
       <header className="practice-page-heading practice-page-heading--actions">
@@ -100,7 +117,26 @@ export function CommunityIndex({ access }: { access: ProblemsAccess }) {
           글쓰기
         </Link>
       </header>
-      <PostList access={access} />
+      <section className="practice-card">
+        <nav className="practice-inner-nav" aria-label="커뮤니티 보기">
+          {scopes.map((item) => (
+            <Link
+              key={item.scope}
+              to={communityPath + scopeSearch(item.scope)}
+              aria-current={scope === item.scope ? 'page' : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        {scope === 'all' ? (
+          posts
+        ) : (
+          <ProblemsGate access={access} action={label + ' 보기'}>
+            {() => posts}
+          </ProblemsGate>
+        )}
+      </section>
     </>
   );
 }
@@ -154,11 +190,13 @@ export function ProblemQuestions({
 }
 
 function PostList({
+  scope = 'all',
   access,
   problemId,
 }: {
   access: ProblemsAccess;
   problemId?: string;
+  scope?: CommunityScope;
 }) {
   const [category, setCategory] = useState<CommunityCategory | ''>('');
   const [keyword, setKeyword] = useState('');
@@ -169,6 +207,7 @@ function PostList({
       'practice',
       'community',
       tokenQueryIdentity(access.token),
+      scope,
       activeCategory,
       problemId,
       keyword,
@@ -183,7 +222,9 @@ function PostList({
         keyword,
         access.token,
         problemId,
+        scope,
       ),
+    staleTime: 0,
   });
   const rows = query.data?.items ?? [];
   const items = problemId
@@ -195,7 +236,7 @@ function PostList({
 
   return (
     <section
-      className="practice-card"
+      className={problemId ? 'practice-card' : undefined}
       aria-label={problemId ? '이 문제의 질문' : undefined}
     >
       <header className="practice-section-heading">
@@ -211,7 +252,8 @@ function PostList({
         ) : (
           <label className="practice-select">
             <span className="sr-only">게시판 분류</span>
-            <select
+            <Select
+              aria-label="게시판 분류"
               value={category}
               onChange={(event) => {
                 const value = event.target.value;
@@ -224,7 +266,7 @@ function PostList({
               <option value="">전체 게시판</option>
               <option value="general">{labels.general}</option>
               <option value="question">{labels.question}</option>
-            </select>
+            </Select>
           </label>
         )}
         {problemId &&
@@ -285,7 +327,7 @@ function PostList({
                         ? questionPath(problemId) +
                           '&post_id=' +
                           encodeURIComponent(post.post_id)
-                        : postPath(post.post_id)
+                        : postPath(post.post_id) + scopeSearch(scope)
                     }
                   >
                     <span className="practice-post-title">
@@ -326,7 +368,11 @@ function PostList({
                 ? '검색 결과가 없습니다.'
                 : problemId
                   ? '이 문제에 등록된 질문이 없습니다.'
-                  : '아직 게시글이 없습니다.'}
+                  : scope === 'mine'
+                    ? '작성한 글이 없습니다.'
+                    : scope === 'commented'
+                      ? '댓글을 단 글이 없습니다.'
+                      : '아직 게시글이 없습니다.'}
             </div>
           )}
           <ProblemsPager
@@ -581,7 +627,7 @@ function ThreadContent({
     ? questionPath(embeddedProblemId)
     : fromProblem && linkedProblem
       ? questionPath(linkedProblem)
-      : communityPath;
+      : communityPath + scopeSearch(communityScope(search).scope);
   const remove = useMutation({
     mutationFn: (commentId?: string) =>
       deleteCommunityEntry(access.token!, postId, commentId),

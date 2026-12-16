@@ -1,3 +1,11 @@
+import useConfirmation from '@/shared/ui/useConfirmation';
+import { PracticeSettingsProvider } from '@/domains/practice/PracticeSettings';
+import { usePracticeSettings } from '@/domains/practice/usePracticeSettings';
+import { useAccountDocument } from '@/domains/practice/accountDocument';
+import {
+  previousDraft,
+  type PracticeDraft,
+} from '@/domains/practice/previousWorkspace';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 import { Mark } from './CatalogViews';
 import { useBookmarks } from './useBookmarks';
@@ -7,7 +15,7 @@ import {
   isActiveLanguage,
 } from '../../shared/judgeCatalog.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
   useLocation,
@@ -25,10 +33,6 @@ import {
   problemWorkspaceTabs,
   problemWorkspaceState,
   problemWorkspaceSearch,
-  readCodePublicPreference,
-  readCodeAcceptedOnlyPreference,
-  saveCodePublicPreference,
-  saveCodeAcceptedOnlyPreference,
   type ProblemWorkspaceTab,
   type ProblemWorkspaceView,
 } from '@/domains/practice/problemWorkspace';
@@ -134,9 +138,20 @@ export default function ProblemDetail({ access }: { access: ProblemsAccess }) {
     );
 
   return (
-    <StatementFontSizeProvider key={problemId}>
-      <ProblemWorkspace problem={query.data} access={access} />
-    </StatementFontSizeProvider>
+    <PracticeSettingsProvider
+      key={
+        tokenQueryIdentity(access.token) +
+        ':' +
+        problemId +
+        ':' +
+        Boolean(access.profile?.handle)
+      }
+      token={access.profile?.handle ? access.token : undefined}
+    >
+      <StatementFontSizeProvider>
+        <ProblemWorkspace problem={query.data} access={access} />
+      </StatementFontSizeProvider>
+    </PracticeSettingsProvider>
   );
 }
 
@@ -151,7 +166,8 @@ function ProblemWorkspace({
   const { state } = useLocation();
   const returnPath = state?.catalogLocation;
   const catalogPath =
-    typeof returnPath === 'string' && /^\/problems(?:\?|$)/.test(returnPath)
+    typeof returnPath === 'string' &&
+    /^\/problems(?:\/bookmarks)?(?:\?|$)/.test(returnPath)
       ? returnPath
       : '/problems';
   const canJudge =
@@ -202,7 +218,10 @@ function ProblemWorkspace({
             to={catalogPath}
             className="practice-button practice-detail-list-link"
           >
-            <InterfaceIcon name="arrowLeft" size={16} /> 문제 목록
+            <InterfaceIcon name="arrowLeft" size={16} />{' '}
+            {catalogPath.startsWith('/problems/bookmarks')
+              ? '북마크'
+              : '문제 목록'}
           </Link>
           <div className="practice-detail-secondary-actions">
             <ProblemManagementLink access={access} problemId={problem.id} />
@@ -785,55 +804,37 @@ function PracticeSubmit({
   }, [problem.languages]);
   const client = useQueryClient();
   const identity = tokenQueryIdentity(token);
-  const [codePublic, setCodePublic] = useState(() =>
-    readCodePublicPreference(identity),
-  );
-  const [acceptedOnly, setAcceptedOnly] = useState(() =>
-    readCodeAcceptedOnlyPreference(identity),
-  );
-  const storageKey =
-    identity === 'previous-session'
-      ? null
-      : 'zoj.practiceDraft.' +
-        encodeURIComponent(identity) +
-        '.' +
-        encodeURIComponent(problem.id);
-  const [draft, setDraft] = useState(() => {
-    const empty = { language: allowed[0] ?? ('cpp17' as const), code: '' };
-    if (!storageKey) return empty;
-    try {
-      const restored = JSON.parse(
-        window.localStorage.getItem(storageKey) ?? 'null',
-      );
-      return restored
-        ? {
-            language:
-              allowed.find((lang) => lang === restored.language) ??
-              empty.language,
-            code: typeof restored.code === 'string' ? restored.code : '',
-          }
-        : empty;
-    } catch {
-      return empty;
-    }
+  const { confirm, dialog } = useConfirmation();
+  const {
+    settings,
+    update: updateSettings,
+    pending: settingsPending,
+  } = usePracticeSettings();
+  const codePublic = settings.code_public;
+  const acceptedOnly = settings.accepted_only;
+  const file = useAccountDocument<PracticeDraft>({
+    token,
+    path: problemPath(problem.id) + '/draft',
+    initial: { revision: 0, language: null, code: '' },
+    delay: 750,
+    previous: (owner, value) => previousDraft(problem.id, owner, value),
   });
+  // Opening a historical submission alone must never overwrite unfinished work.
+  const [openedSource, setOpenedSource] = useState<{
+    code: string;
+    language: JudgeLanguage;
+  } | null>(null);
+  const draft = openedSource ?? file.value;
+  const language = draft.language ?? allowed[0] ?? 'cpp17';
+  function updateDraft(patch: Partial<PracticeDraft>) {
+    file.update({
+      ...openedSource,
+      ...(draft.language ? {} : { language }),
+      ...patch,
+    });
+    setOpenedSource(null);
+  }
   useFrontendUpdateBlocker(Boolean(draft.code));
-  const draftRef = useRef(draft);
-  const language = draft.language;
-  const updateDraft = useCallback(
-    (update: Partial<typeof draft>) => {
-      const next = { ...draftRef.current, ...update };
-      draftRef.current = next;
-      setDraft(next);
-      if (!storageKey) return;
-      try {
-        window.localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // Storage availability does not affect editing.
-      }
-    },
-    [storageKey],
-  );
   const [sourceLoading, setSourceLoading] = useState(
     Boolean(sourceSubmissionId),
   );
@@ -860,10 +861,10 @@ function PracticeSubmit({
         }
         setHistoricalSource(Boolean(submission.legacy_language));
         setSourceLanguage(submission.language);
-        updateDraft({
+        setOpenedSource({
           language: isActiveLanguage(submission.language)
             ? submission.language
-            : draftRef.current.language,
+            : (allowed[0] ?? 'cpp17'),
           code: submission.source_code,
         });
       })
@@ -877,7 +878,7 @@ function PracticeSubmit({
         }
       });
     return () => controller.abort();
-  }, [sourceSubmissionId, token, problem.id, allowed, updateDraft]);
+  }, [sourceSubmissionId, token, problem.id, allowed]);
   const mutation = useMutation({
     mutationFn: () =>
       submitPracticeSolution(
@@ -910,6 +911,17 @@ function PracticeSubmit({
       },
     });
   }
+  if (file.status === 'loading')
+    return <ProblemsLoading>풀이를 불러오고 있습니다.</ProblemsLoading>;
+  if (file.status === 'loadError')
+    return (
+      <div className="practice-sync-warning" role="alert">
+        저장한 코드를 불러오지 못했습니다.
+        <button type="button" onClick={file.load}>
+          다시 시도
+        </button>
+      </div>
+    );
   if (sourceLoading) {
     return (
       <ProblemsLoading>이전에 제출한 코드를 불러오고 있습니다.</ProblemsLoading>
@@ -964,7 +976,74 @@ function PracticeSubmit({
           message="이전 제출을 불러오지 못했습니다. 기존 작성 코드는 유지됩니다."
         />
       )}
+      {dialog}
+      {file.status === 'conflict' ? (
+        <div className="practice-sync-warning" role="alert">
+          다른 화면에서 코드가 변경돼 자동 저장을 멈췄습니다.
+          <button
+            type="button"
+            onClick={() => {
+              const url = URL.createObjectURL(
+                new Blob([draft.code], { type: 'text/plain' }),
+              );
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'zoj-' + problem.id + '.txt';
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
+          >
+            현재 코드 내려받기
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              if (
+                await confirm(
+                  '이 화면의 코드를 서버에 저장된 코드로 교체할까요?',
+                  { title: '서버 코드 불러오기', confirmLabel: '불러오기' },
+                )
+              )
+                void file.load();
+            }}
+          >
+            서버 코드 불러오기
+          </button>
+        </div>
+      ) : file.status === 'error' ? (
+        <div className="practice-sync-warning" role="alert">
+          코드를 저장하지 못했습니다.
+          <button type="button" onClick={file.retry}>
+            다시 시도
+          </button>
+        </div>
+      ) : file.previous && file.status === 'ready' && !openedSource ? (
+        <div className="practice-sync-warning" role="status">
+          이 기기에 다른 초안이 있습니다.
+          <button
+            type="button"
+            onClick={async () => {
+              if (
+                await confirm('서버 코드를 이 기기의 초안으로 교체할까요?', {
+                  title: '기기 초안으로 교체',
+                  confirmLabel: '교체',
+                })
+              )
+                file.restorePrevious();
+            }}
+          >
+            기기 초안으로 교체
+          </button>
+        </div>
+      ) : null}
       <ProblemSubmitPanel
+        templatePreference={{
+          kind: settings.templates[language] ?? 'basic',
+          onChange: (kind) =>
+            updateSettings({
+              templates: { ...settings.templates, [language]: kind },
+            }),
+        }}
         languageService={problemsLanguageService({
           problemId: problem.id,
           profileId: language,
@@ -996,11 +1075,10 @@ function PracticeSubmit({
               <input
                 type="checkbox"
                 checked={codePublic}
-                disabled={mutation.isPending}
+                disabled={settingsPending || mutation.isPending}
                 onChange={(event) => {
                   const value = event.currentTarget.checked;
-                  setCodePublic(value);
-                  saveCodePublicPreference(identity, value);
+                  updateSettings({ code_public: value });
                 }}
               />
               <span>
@@ -1015,11 +1093,10 @@ function PracticeSubmit({
               <input
                 type="checkbox"
                 checked={acceptedOnly}
-                disabled={!codePublic || mutation.isPending}
+                disabled={settingsPending || !codePublic || mutation.isPending}
                 onChange={(event) => {
                   const value = event.currentTarget.checked;
-                  setAcceptedOnly(value);
-                  saveCodeAcceptedOnlyPreference(identity, value);
+                  updateSettings({ accepted_only: value });
                 }}
               />
               <span>

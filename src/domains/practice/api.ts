@@ -21,7 +21,10 @@ export type ProblemsAccount = {
 };
 
 export type ProblemSolveStatus =
-  'unsubmitted' | 'wrong_answer' | 'accepted' | 'pending';
+  | 'unsubmitted'
+  | 'wrong_answer'
+  | 'accepted'
+  | 'pending';
 
 export type ProblemSummary = {
   my_status?: ProblemSolveStatus | null;
@@ -188,6 +191,7 @@ async function request<T>(
   options: {
     token?: string;
     signal?: AbortSignal;
+    keepalive?: boolean;
     method?: 'POST' | 'PUT' | 'DELETE';
     body?: object;
   } = {},
@@ -197,6 +201,8 @@ async function request<T>(
   const init: RequestInit = {
     method: options.method ?? 'GET',
     credentials: 'omit',
+    keepalive: options.keepalive,
+    cache: options.token ? 'no-store' : 'default',
     redirect: 'error',
     headers,
     signal: options.signal,
@@ -343,13 +349,11 @@ export function listProblems(
   if (keyword) query.set('q', keyword);
   if (sort) query.set('sort', sort);
   if (state) query.set('state', state);
-  return requestPublicProblems<Collection<ProblemSummary>>(
-    '/problems?' + query,
-    {
-      signal,
-      token,
-    },
-  );
+  const read = state ? request : requestPublicProblems;
+  return read<Collection<ProblemSummary>>('/problems?' + query, {
+    signal,
+    token,
+  });
 }
 
 export function getPracticeProblem(
@@ -446,6 +450,8 @@ export function postPath(id: string) {
   return '/problems/community/' + encodeURIComponent(id);
 }
 
+export type CommunityScope = 'all' | 'mine' | 'commented';
+
 export function listCommunityPosts(
   signal: AbortSignal,
   offset: number,
@@ -454,6 +460,7 @@ export function listCommunityPosts(
   keyword?: string,
   token?: string,
   problemId?: string,
+  scope: CommunityScope = 'all',
 ) {
   const search = new URLSearchParams({
     offset: String(offset),
@@ -462,13 +469,12 @@ export function listCommunityPosts(
   if (category) search.set('category', category);
   if (keyword) search.set('q', keyword);
   if (problemId) search.set('problem_id', problemId);
-  return requestPublicProblems<Collection<CommunityPost>>(
-    postsPath + '?' + search,
-    {
-      token,
-      signal,
-    },
-  );
+  if (scope !== 'all') search.set('scope', scope);
+  const read = scope === 'all' ? requestPublicProblems : request;
+  return read<Collection<CommunityPost>>(postsPath + '?' + search, {
+    token,
+    signal,
+  });
 }
 
 export function getCommunityPost(

@@ -97,3 +97,14 @@ The blue/green controller forwards this reviewed build setting with
 `--frontend-lsp-enabled true` when the gateway is provisioned.
 The release records the flag and retains the matching version for rollback. Setting backend options alone does not
 activate a previously built frontend. This source change performs no deployment.
+
+### 문제집 개인 기록
+
+북마크 탭은 `/problems/bookmarks`이며, 기존 `/problems?state=marked` 링크도 지원한다.
+커뮤니티에서 `?scope=mine`과 `?scope=commented`는 로그인한 계정의 글과 댓글 단 글을 각각 조회한다.
+
+로그인한 계정의 미제출 코드와 언어는 문제별로, 공개 옵션과 지문 언어·글꼴 크기·화면 분할·템플릿은 계정별로 서버에 저장한다.
+편집 후 750ms, 계속 입력 중에는 최대 4초 간격으로 저장을 시작한다.
+서버가 변경 충돌을 알리면 자동 저장을 멈추며 현재 코드를 파일로 내려받을 수 있다.
+기존 브라우저의 계정 식별자가 일치하는 항목은 로그인 시 최초 버전으로만 이관한다.
+다른 서버 버전이 있거나 저장에 실패하면 기기 원본을 유지한다. 계정을 알 수 없는 공용 표시 설정은 이관하지 않는다.

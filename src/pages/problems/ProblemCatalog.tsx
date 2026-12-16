@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import ProblemSolveState from '@/components/problem/ProblemSolveState';
@@ -86,12 +87,18 @@ function ProblemMetadata({ problem }: { problem: ProblemSummary }) {
   ) : null;
 }
 
-export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
+export default function ProblemCatalog({
+  access,
+  markedOnly = false,
+}: {
+  access: ProblemsAccess;
+  markedOnly?: boolean;
+}) {
   const [search, setSearch] = useSearchParams();
   const bookmarks = useBookmarks(
     access.profile?.handle ? access.token : undefined,
   );
-  const filter = search.get('state') || '';
+  const filter = markedOnly ? 'marked' : search.get('state') || '';
   const state =
     access.token &&
     ['solved', 'unsolved', 'attempted', 'unsubmitted', 'marked'].includes(
@@ -122,12 +129,12 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
       'practice',
       'catalog',
       tokenQueryIdentity(access.token),
-      keyword,
       state,
-      state === 'marked' ? bookmarks.saved : [],
+      keyword,
       page,
       sort,
     ],
+    staleTime: markedOnly ? 0 : undefined,
     queryFn: ({ signal }) =>
       listProblems(
         signal,
@@ -141,12 +148,29 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   });
   const items = query.data?.items ?? [];
   const total = query.data?.total;
+  useEffect(() => {
+    if (
+      !markedOnly ||
+      total == null ||
+      page === 0 ||
+      page * pageSize < total ||
+      query.isFetching
+    )
+      return;
+    const next = new URLSearchParams(search);
+    const last = Math.ceil(total / pageSize);
+    if (last > 1) next.set('page', String(last));
+    else next.delete('page');
+    setSearch(next, { replace: true });
+  }, [markedOnly, total, page, query.isFetching, search, setSearch]);
 
   return (
     <>
       <header className="practice-page-heading practice-page-heading--actions">
         <div className="practice-heading-group">
-          <h1 id="problem-catalog-title">문제 목록</h1>
+          <h1 id="problem-catalog-title">
+            {markedOnly ? '북마크' : '문제 목록'}
+          </h1>
           <span className="practice-count" aria-live="polite">
             {total != null && (
               <>
@@ -156,18 +180,27 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
             )}
           </span>
         </div>
-        <div className="practice-catalog-header-actions">
-          <ProblemManagementLink access={access} />
-          <button
-            type="button"
+        {markedOnly ? (
+          <Link
             className="practice-button practice-button--compact"
-            onClick={() => random.mutate()}
-            disabled={random.isPending}
+            to="/problems"
           >
-            <Shuffle size={17} />
-            {random.isPending ? '고르는 중' : '랜덤 문제'}
-          </button>
-        </div>
+            문제 목록
+          </Link>
+        ) : (
+          <div className="practice-catalog-header-actions">
+            <ProblemManagementLink access={access} />
+            <button
+              type="button"
+              className="practice-button practice-button--compact"
+              onClick={() => random.mutate()}
+              disabled={random.isPending}
+            >
+              <Shuffle size={17} />
+              {random.isPending ? '고르는 중' : '랜덤 문제'}
+            </button>
+          </div>
+        )}
       </header>
       {random.isError && (
         <ProblemsError
@@ -187,7 +220,7 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
         )}
         <Controls
           {...{ search, setSearch, sort, quickOrders, sortOptions }}
-          signedIn={!!access.token}
+          signedIn={!!access.token && !markedOnly}
         />
         {query.isPending ? (
           <div className="practice-card">
@@ -204,14 +237,19 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
         ) : items.length === 0 ? (
           <div className="practice-state practice-card" role="status">
             <p>
-              {keyword || state
-                ? '검색 조건에 맞는 문제가 없습니다.'
-                : '아직 공개된 문제가 없습니다.'}
+              {markedOnly && !keyword
+                ? '북마크한 문제가 없습니다.'
+                : keyword || state
+                  ? '검색 조건에 맞는 문제가 없습니다.'
+                  : '아직 공개된 문제가 없습니다.'}
             </p>
           </div>
         ) : (
           <div className="practice-catalog-surface">
-            <table className="practice-catalog-table" aria-label="문제 목록">
+            <table
+              className="practice-catalog-table"
+              aria-label={markedOnly ? '북마크' : '문제 목록'}
+            >
               <thead>
                 <tr>
                   <th scope="col" className="col-number">

@@ -6,6 +6,7 @@ export const problemsPages = {
   judge: { path: '/judge-status', title: '채점 안내' },
   contact: { path: '/support/contact', title: '문의' },
   catalog: { path: '/problems', title: '문제집' },
+  bookmarks: { path: '/problems/bookmarks', title: '북마크' },
   publish: { path: '/problems/publish', title: '문제 제안하기' },
   status: { path: '/problems/status', title: '제출 현황' },
   groups: { path: '/problems/groups', title: '그룹' },

@@ -58,64 +58,6 @@ export function problemWorkspaceSearch(
   return next;
 }
 
-const sharingPreferencePrefix = 'zoj.practiceCodePublic.';
-const acceptedOnlyPreferencePrefix = 'zoj.practiceCodePublicOnlyWhenAccepted.';
-
-export function readCodeAcceptedOnlyPreference(identity: string): boolean {
-  if (identity === 'previous-session' || typeof window === 'undefined')
-    return false;
-  try {
-    return (
-      window.localStorage.getItem(
-        acceptedOnlyPreferencePrefix + encodeURIComponent(identity),
-      ) === 'true'
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function saveCodeAcceptedOnlyPreference(
-  identity: string,
-  value: boolean,
-) {
-  if (identity === 'previous-session' || typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(
-      acceptedOnlyPreferencePrefix + encodeURIComponent(identity),
-      String(value),
-    );
-  } catch {
-    // The account-scoped preference must not block submitting code.
-  }
-}
-
-export function readCodePublicPreference(identity: string): boolean {
-  if (identity === 'previous-session' || typeof window === 'undefined')
-    return false;
-  try {
-    return (
-      window.localStorage.getItem(
-        sharingPreferencePrefix + encodeURIComponent(identity),
-      ) === 'true'
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function saveCodePublicPreference(identity: string, value: boolean) {
-  if (identity === 'previous-session' || typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(
-      sharingPreferencePrefix + encodeURIComponent(identity),
-      String(value),
-    );
-  } catch {
-    // A blocked or full storage must not prevent a submission.
-  }
-}
-
 export function sourceAccessLabel(record: {
   source_access_reason?: string;
   code_public?: boolean;

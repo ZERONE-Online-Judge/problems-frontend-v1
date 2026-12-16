@@ -1,6 +1,7 @@
 import {
   SubmissionTemplateControl,
   type LanguageServiceBinding,
+  type SubmissionTemplateKind,
 } from '@zoj/code-editor';
 import {
   ACTIVE_LANGUAGES,
@@ -49,6 +50,10 @@ type SubmissionCheck =
 
 type ProblemSubmitPanelProps = {
   allowedLanguages?: JudgeLanguage[];
+  templatePreference?: {
+    kind: SubmissionTemplateKind;
+    onChange: (kind: SubmissionTemplateKind) => void;
+  };
   languageService?: LanguageServiceBinding;
   problemCode?: string;
   problemTitle?: string;
@@ -78,6 +83,7 @@ const languageOptions = ACTIVE_LANGUAGES.map((profile) => ({
 
 export default function ProblemSubmitPanel({
   allowedLanguages,
+  templatePreference,
   languageService,
   problemCode,
   problemTitle,
@@ -278,6 +284,7 @@ export default function ProblemSubmitPanel({
       ) : null}
 
       <SubmissionTemplateControl
+        preference={templatePreference}
         profileId={language}
         value={sourceCode}
         disabled={isSubmitting || !languageAllowed}

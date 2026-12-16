@@ -1,3 +1,4 @@
+import { importPreviousWorkspace } from '@/domains/practice/previousWorkspace';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createElement, useEffect, useRef, useState } from 'react';
 import {
@@ -41,7 +42,12 @@ import ProblemProposal from './ProblemProposal';
 import { ProblemsHome } from './ProblemsHome';
 import PublicSubmissions from './PublicSubmissions';
 import ProblemsJudgeGuide from './ProblemsJudgeGuide';
-import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
+import {
+  ProblemsError,
+  ProblemsGate,
+  ProblemsLoading,
+  type ProblemsAccess,
+} from './parts';
 import './ProblemsPage.css';
 
 export default function ProblemsPage() {
@@ -68,9 +74,16 @@ export default function ProblemsPage() {
     error: query.error || (!token ? session.error : undefined),
     retry: () => void (token ? query.refetch() : session.refresh()),
   };
+  const registeredToken = access.profile?.handle ? token : undefined;
+  useEffect(() => {
+    if (!registeredToken) return;
+    const controller = new AbortController();
+    void importPreviousWorkspace(registeredToken, controller.signal);
+    return () => controller.abort();
+  }, [registeredToken]);
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
+    !/^\/problems\/(bookmarks|workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
@@ -283,7 +296,21 @@ export default function ProblemsPage() {
           />
           <Route
             path={problemsPages.catalog.path}
-            element={<ProblemCatalog access={access} />}
+            element={
+              new URLSearchParams(search).get('state') === 'marked' ? (
+                <Navigate replace to={problemsPages.bookmarks.path + search} />
+              ) : (
+                <ProblemCatalog access={access} />
+              )
+            }
+          />
+          <Route
+            path={problemsPages.bookmarks.path}
+            element={
+              <ProblemsGate action="북마크 보기" access={access}>
+                {() => <ProblemCatalog access={access} markedOnly />}
+              </ProblemsGate>
+            }
           />
           <Route
             path={problemsPages.publish.path}
@@ -394,6 +421,13 @@ function ProblemsNavigation({
       >
         {problemsPages.catalog.title}
       </Link>
+      <NavLink
+        className={className}
+        to={problemsPages.bookmarks.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.bookmarks.title}
+      </NavLink>
       <NavLink
         className={className}
         to={problemsPages.workbooks.path}
