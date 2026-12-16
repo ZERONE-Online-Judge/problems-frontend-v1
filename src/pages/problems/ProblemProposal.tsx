@@ -14,6 +14,7 @@ import {
   ProblemsPager,
   type ProblemsAccess,
 } from './parts';
+import { problemsPages } from '@/shared/lib/pageTitle';
 import './ProblemProposal.css';
 
 const editorOrigin =
@@ -66,19 +67,19 @@ export default function ProblemProposal({
 }) {
   return (
     <>
-      <header className="practice-proposal-hero">
-        <div>
-          <h1>문제 제안하기</h1>
-          <p>ZOJ 에디터에서 만든 문제를 검토받아 공개 문제집에 올리세요.</p>
-        </div>
+      <header className="practice-page-heading practice-page-heading--actions">
+        <h1>{problemsPages.publish.title}</h1>
         <div className="practice-proposal-launch">
           <a
-            className="practice-button practice-button--primary"
+            className="practice-button practice-button--compact practice-button--primary"
             href={editorWorkspace.href}
           >
             에디터 작업 공간 <InterfaceIcon name="arrowUpRight" size={16} />
           </a>
-          <a className="practice-button" href={editorImport.href}>
+          <a
+            className="practice-button practice-button--compact"
+            href={editorImport.href}
+          >
             Polygon 패키지 가져오기{' '}
             <InterfaceIcon name="arrowUpRight" size={16} />
           </a>

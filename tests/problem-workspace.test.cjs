@@ -382,6 +382,60 @@ afterEach(async () => {
 });
 after(() => dom.window.close());
 
+test('problem search prioritizes the exact number and leaves the parent form alone', async () => {
+  const { ProblemSearchDialog } = await import('@zoj/problem-search-ui');
+  const { QueryClientProvider: Provider } = await import('@tanstack/react-query');
+  const selected = [];
+  const searches = [];
+  function Form() {
+    const [open, setOpen] = React.useState(true);
+    return h(
+      'form',
+      { onSubmit: () => assert.fail('search submitted parent form') },
+      open &&
+        h(ProblemSearchDialog, {
+          initial: '#21',
+          queryKey: ['test-search'],
+          search: async (q, page) => {
+            searches.push([q, page]);
+            return {
+              items: [
+                { id: '2', title: '문제 21번 예제' },
+                { id: '21', title: '정렬' },
+              ],
+              total: 2,
+            };
+          },
+          onClose: () => setOpen(false),
+          onSelect: (row) => selected.push(row.id),
+        }),
+    );
+  }
+  await act(async () =>
+    root.render(h(Provider, { client }, h(Form))),
+  );
+  await flush();
+  assert.deepEqual(searches, [['21', 0]]);
+  const field = document.querySelector('dialog [role="combobox"]');
+  assert.equal(document.activeElement, field);
+  assert.match(
+    document.querySelector('[role="option"][aria-selected=true]').textContent,
+    /정렬/,
+  );
+  await act(async () =>
+    field.dispatchEvent(
+      new window.KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  assert.deepEqual(selected, ['21']);
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(document.body.style.overflow, '');
+});
+
 test('bookmarks filter the same catalog and release the account scope on other tabs', async () => {
   const Catalog = source('pages/problems/ProblemCatalog.tsx').default;
   await act(async () =>

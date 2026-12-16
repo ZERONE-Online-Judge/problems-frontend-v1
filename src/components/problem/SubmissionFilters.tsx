@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import ProblemNumberField from './ProblemNumberField';
 import Select from '@/shared/ui/Select';
 import {
   publicSubmissionStatuses,
@@ -31,6 +32,7 @@ export default function SubmissionFilters({
   extraFields,
   onApplyExtra,
 }: Props) {
+  const [problemId, setProblemId] = useState(extraFields?.problem_id ?? '');
   const [family, setFamily] = useState(filters.language_family ?? '');
   const [language, setLanguage] = useState(filters.language ?? '');
   const count = Object.values({ ...filters, ...extraFields }).filter(
@@ -147,16 +149,11 @@ export default function SubmissionFilters({
                 placeholder="전체 제출"
               />
             </label>
-            <label>
-              문제 번호
-              <input
-                name="problem_id"
-                type="search"
-                maxLength={64}
-                defaultValue={extraFields.problem_id}
-                placeholder="전체 문제"
-              />
-            </label>
+            <ProblemNumberField
+              value={problemId}
+              onChange={setProblemId}
+              filter
+            />
           </>
         )}
         <div className="practice-submission-filter-actions">
@@ -166,7 +163,14 @@ export default function SubmissionFilters({
           >
             <InterfaceIcon name="search" size={15} /> 검색
           </button>
-          <button className="practice-button" type="button" onClick={onReset}>
+          <button
+            className="practice-button"
+            type="button"
+            onClick={() => {
+              setProblemId('');
+              onReset();
+            }}
+          >
             초기화
           </button>
         </div>

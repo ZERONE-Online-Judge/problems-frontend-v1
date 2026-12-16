@@ -113,10 +113,6 @@
 .post-options .practice-field {
   white-space: nowrap;
 }
-.post-options .practice-field input {
-  width: 100%;
-  max-width: 150px;
-}
 .post-options .practice-field select.zoj-select {
   width: auto;
   padding-inline-end: 36px;

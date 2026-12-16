@@ -3,10 +3,10 @@ import { matchPath } from 'react-router-dom';
 export const problemsPages = {
   home: { path: '/', title: '홈' },
   help: { path: '/help', title: '도움말' },
-  judge: { path: '/judge-status', title: '채점 안내' },
+  judge: { path: '/judge-status', title: '지원 언어' },
   contact: { path: '/support/contact', title: '문의' },
   catalog: { path: '/problems', title: '문제집' },
-  publish: { path: '/problems/publish', title: '문제 제안하기' },
+  publish: { path: '/problems/publish', title: '문제 제안' },
   status: { path: '/problems/status', title: '제출 현황' },
   groups: { path: '/problems/groups', title: '그룹' },
   groupCreate: { path: '/problems/groups/new', title: '그룹 만들기' },

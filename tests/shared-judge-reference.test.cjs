@@ -16,6 +16,8 @@ function loadGuide() {
   const native = loaded.require.bind(loaded);
   loaded.require = (id) => {
     if (id.endsWith('.css')) return {};
+    if (id === '@/shared/lib/pageTitle')
+      return native('../../shared/lib/pageTitle.ts');
     if (id === 'react-router-dom')
       return {
         Link: ({ children, to, ...props }) =>
@@ -37,6 +39,7 @@ function loadGuide() {
 
 test('Problems renders the same packaged language, time, memory and verdict reference', () => {
   const html = renderToStaticMarkup(React.createElement(loadGuide()));
+  assert.match(html, /<h1>지원 언어<\/h1>/);
   for (const id of [
     'judge-languages',
     'judge-performance',

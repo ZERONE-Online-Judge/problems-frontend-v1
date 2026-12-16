@@ -22,6 +22,7 @@ import {
   type QuestionType,
 } from '@/domains/practice/api';
 import { MessageSquareText, CircleHelp } from 'lucide-react';
+import ProblemNumberField from '@/components/problem/ProblemNumberField';
 import PostFields from './PostFields';
 import Select from '@/shared/ui/Select';
 import useConfirmation from '@/shared/ui/useConfirmation';
@@ -509,21 +510,11 @@ function PostForm({
           </fieldset>
         )}
         {category === 'question' && !fromProblem && (
-          <label className="practice-field">
-            <span>
-              <span className="sr-only">관련 </span>문제 번호
-            </span>
-            <input
-              disabled={mutation.isPending}
-              type="text"
-              inputMode="numeric"
-              pattern="[1-9][0-9]{0,17}"
-              maxLength={18}
-              value={problemId}
-              onChange={(event) => setProblemId(event.target.value)}
-              placeholder="선택"
-            />
-          </label>
+          <ProblemNumberField
+            value={problemId}
+            onChange={setProblemId}
+            disabled={mutation.isPending}
+          />
         )}
         {category === 'question' && (
           <label className="practice-field">

@@ -1,17 +1,13 @@
 import { JudgeGuideCommon } from '@zoj/judge-guide-ui';
 import '@zoj/judge-guide-ui/styles.css';
 import { Link } from 'react-router-dom';
+import { problemsPages } from '@/shared/lib/pageTitle';
 
 export default function ProblemsJudgeGuide() {
   return (
     <div className="problems-judge-guide">
       <header className="practice-page-heading">
-        <p>ZOJ PROBLEMS</p>
-        <h1>채점 안내</h1>
-        <p>
-          공용 채점 환경, 언어별 제한과 현재 장비에서 확인한 실행 기록을
-          안내합니다.
-        </p>
+        <h1>{problemsPages.judge.title}</h1>
       </header>
       <JudgeGuideCommon />
       <section className="practice-card problems-judge-help">
