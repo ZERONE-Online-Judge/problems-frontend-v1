@@ -148,7 +148,12 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
         <div className="practice-heading-group">
           <h1 id="problem-catalog-title">문제 목록</h1>
           <span className="practice-count" aria-live="polite">
-            {total != null && formatNumber.format(total) + '문제'}
+            {total != null && (
+              <>
+                {formatNumber.format(total)}
+                <span className="catalog-count-unit">문제</span>
+              </>
+            )}
           </span>
         </div>
         <div className="practice-catalog-header-actions">
@@ -280,7 +285,14 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
                     <td className="col-stat" data-label="맞힌 사람">
                       <Count value={problem.solved_count} />
                     </td>
-                    <td className="col-stat" data-label="정답 비율">
+                    <td
+                      className={
+                        problem.acceptance_rate == null
+                          ? 'col-stat'
+                          : 'col-stat col-rate'
+                      }
+                      data-label="정답 비율"
+                    >
                       {problem.acceptance_rate == null
                         ? '—'
                         : problem.acceptance_rate.toFixed(2) + '%'}

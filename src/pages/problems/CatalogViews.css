@@ -123,49 +123,79 @@
     max-width: none;
   }
 }
-@media (max-width: 750px) {
+@media (max-width: 850px) {
   .catalog-controls {
-    gap: 14px;
-    margin-bottom: 1px;
+    gap: 12px;
+    margin-bottom: 2px;
   }
-  .catalog-queries {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 9px;
+  .catalog-orders {
+    display: grid;
+    grid-template-columns: 0.72fr 1fr 1fr 1.35fr;
+    padding: 4px;
+    background: #edeff6;
+    border-radius: 12px;
+    gap: 2px;
   }
-  .catalog-queries select,
-  .catalog-queries select:first-of-type {
-    width: 100%;
-    font-size: 14px;
-    padding-inline: 10px 26px;
-    background-position: right 8px center;
-    height: 42px;
+  .catalog-orders button {
+    padding: 6px 2px;
+    min-height: 36px;
+    font-size: clamp(13px, 3.6vw, 15px);
+    letter-spacing: -0.03em;
+  }
+  .catalog-orders button[aria-pressed='true'] {
+    background: #fff;
+    box-shadow: 0 1px 4px #1b27461a;
+    border-radius: 9px;
+  }
+  .catalog-queries,
+  .catalog-queries:has(select:only-of-type) {
+    grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+    gap: 0;
+    border: 1px solid #dfe3ef;
+    border-radius: 13px;
+    background-color: white;
   }
   .catalog-queries form {
     grid-column: 1/-1;
-    height: 44px;
+    height: 46px;
+    border: 0;
+    border-bottom: 1px solid #eceef4;
+    border-radius: 12px 12px 0 0;
   }
-
-  .catalog-queries:has(select:only-of-type) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .catalog-queries select:only-of-type {
-    grid-column: 1/-1;
-  }
-}
-
-@media (max-width: 530px) {
-  .catalog-orders {
-    gap: 2px;
-    justify-content: space-between;
-  }
-  .catalog-orders button {
-    padding: 7px clamp(5px, 2vw, 10px);
-    font-size: clamp(13px, 3.6vw, 15px);
+  .catalog-queries input {
+    font-size: 16px;
     letter-spacing: -0.025em;
   }
-}
-@media (max-width: 360px) {
-  .catalog-orders button {
-    padding-inline: 4px;
+  .catalog-queries input::placeholder {
+    font-size: 15px;
+    color: #747e95;
+  }
+  .catalog-queries select.zoj-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0 28px 0 14px;
+    height: 44px;
+    border: none;
+    border-radius: 0 0 0 12px;
+    background-position: right 10px center;
+    background-color: transparent;
+    color: #424d69;
+    font-weight: 550;
+    letter-spacing: -0.025em;
+    text-overflow: ellipsis;
+  }
+  .catalog-queries select + select.zoj-select {
+    border-left: 1px solid #eceef4;
+    border-radius: 0 0 12px;
+  }
+  .catalog-queries select.zoj-select:only-of-type {
+    grid-column: 1/-1;
+    border-radius: 0 0 12px 12px;
+  }
+  .catalog-queries form:focus-within,
+  .catalog-queries select[data-open='true'],
+  .catalog-queries select:focus-visible {
+    box-shadow: inset 0 0 0 1.5px #9185eb;
   }
 }
