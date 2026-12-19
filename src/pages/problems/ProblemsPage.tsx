@@ -35,6 +35,7 @@ import {
 } from '@/pages/workbooks/Workbooks';
 import { CommunityCompose, CommunityIndex, CommunityThread } from './Community';
 import { GroupCreate, GroupDetail, GroupsIndex } from './Groups';
+import { ProblemNavigation } from './ProblemNavigation';
 import ProblemCatalog from './ProblemCatalog';
 import { MyPracticeSubmissions } from './ProblemLibrary';
 import ProblemDetail from './ProblemDetail';
@@ -225,7 +226,7 @@ export default function ProblemsPage() {
             </Link>
           </aside>
         )}
-        <Routes>
+        <ProblemNavigation><Routes>
           <Route
             path={problemsPages.help.path}
             element={
@@ -380,7 +381,7 @@ export default function ProblemsPage() {
               </div>
             }
           />
-        </Routes>
+        </Routes></ProblemNavigation>
       </main>
       {createElement('zoj-site-footer', { product: 'problems' })}
     </div>

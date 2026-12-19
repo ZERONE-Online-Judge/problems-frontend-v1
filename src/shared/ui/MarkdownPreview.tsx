@@ -1,4 +1,6 @@
 import ReactMarkdown, { type Components } from 'react-markdown';
+import { formatScoringTables } from '@zoj/problem-workspace-ui';
+import '@zoj/problem-workspace-ui/styles.css';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
@@ -78,6 +80,7 @@ export default function MarkdownPreview({ statement }: MarkdownPreviewProps) {
         rehypePlugins={[
           rehypeRaw,
           [rehypeSanitize, statementSchema],
+          formatScoringTables,
           [
             rehypeKatex,
             { throwOnError: false, trust: false, maxExpand: 1000, maxSize: 20 },

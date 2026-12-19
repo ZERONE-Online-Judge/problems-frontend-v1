@@ -7,6 +7,7 @@ import {
   type PracticeDraft,
 } from '@/domains/practice/previousWorkspace';
 import { ProblemTier } from '@/components/problem/ProblemTier';
+import { ProblemBackLink } from './ProblemNavigation';
 import { Mark } from './CatalogViews';
 import { useBookmarks } from './useBookmarks';
 import { problemsLanguageService } from '@/shared/lib/languageService';
@@ -208,19 +209,14 @@ function ProblemWorkspace({
     else next.set('layout', value);
     if (search.get('submission_id'))
       next.set('submission_id', search.get('submission_id')!);
-    setSearch(next);
+    setSearch(next, { replace: true, state });
   }
 
   return (
     <div className="practice-detail">
       <header className="practice-detail-heading">
         <div className="practice-detail-heading-actions">
-          <Link
-            to={catalogPath}
-            className="practice-button practice-detail-list-link"
-          >
-            <InterfaceIcon name="arrowLeft" size={16} /> 문제 목록
-          </Link>
+          <ProblemBackLink fallback={catalogPath} />
           <div className="practice-detail-secondary-actions">
             <ProblemManagementLink access={access} problemId={problem.id} />
             {privateReady ? (
@@ -274,6 +270,7 @@ function ProblemWorkspace({
                 <Link
                   key={key}
                   to={tabLocation(key)}
+                  replace
                   state={state}
                   aria-current={view === key ? 'page' : undefined}
                 >
@@ -823,6 +820,7 @@ function PracticeSubmit({
   sourceSubmissionId?: string;
 }) {
   const navigate = useNavigate();
+  const { state: navigationState } = useLocation();
   const allowed = useMemo(() => {
     const available = supportedLanguages;
     return available.filter(
@@ -933,7 +931,10 @@ function PracticeSubmit({
     if (mutation.isPending) return;
     mutation.mutate(undefined, {
       onSuccess: (submission) => {
-        navigate(problemPath(submission.problem_id) + '?view=mine');
+        navigate(problemPath(submission.problem_id) + '?view=mine', {
+          replace: true,
+          state: navigationState,
+        });
         window.scrollTo(0, 0);
       },
     });

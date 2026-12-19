@@ -1352,3 +1352,57 @@ test('a positive partial score keeps the attempt unsolved and shows the submitte
   const result = document.querySelector('.practice-submission-result');
   assert.match(result.textContent, /부분 정답12 \/ 30점시간 초과/);
 });
+
+test('problem return skips tabs and restores the exact catalog history entry', async () => {
+  const { ProblemNavigation } = source('pages/problems/ProblemNavigation.tsx');
+  const Catalog = source('pages/problems/ProblemCatalog.tsx').default;
+  catalogTotal = 150;
+  catalogItems = [baseProblem];
+  const url = '/problems?sort=attempted_desc&q=test&page=2';
+  const before = window.scrollTo;
+  const restore = [];
+  window.scrollTo = (opts) => restore.push(opts.top);
+  window.history.replaceState(null, '', url);
+  try {
+    await act(async () =>
+      root.render(
+        h(
+          QueryClientProvider,
+          { client },
+          h(
+            MemoryRouter,
+            { initialEntries: [url] },
+            h(
+              ProblemNavigation,
+              null,
+              h(Location),
+              h(
+                Routes,
+                null,
+                h(Route, {
+                  path: '/problems',
+                  element: h(Catalog, { access: guest }),
+                }),
+                h(Route, {
+                  path: '/problems/:problemId',
+                  element: h(Detail, { access: guest }),
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await flush();
+    window.scrollY = 860;
+    await click(document.querySelector('.practice-catalog-heading a'));
+    await click(nav('풀이통계'));
+    await click(document.querySelector('.practice-detail-list-link'));
+    assert.equal(location(), url);
+    assert.equal(restore.at(-1), 860);
+  } finally {
+    window.scrollY = 0;
+    window.scrollTo = before;
+    window.history.replaceState(null, '', '/problems/101');
+  }
+});
