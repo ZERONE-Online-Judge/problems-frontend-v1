@@ -107,7 +107,7 @@
   font-weight: 600;
 }
 
-.practice-feed-filters :is(input, select) {
+.practice-feed-filters :is(input, select, button.zoj-select) {
   width: 100%;
   min-width: 0;
   min-height: 40px;

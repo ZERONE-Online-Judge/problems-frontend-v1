@@ -23,7 +23,9 @@
   gap: 9px;
   font-size: 15px;
 }
-.practice-composer .practice-field :is(input, textarea, select) {
+.practice-composer
+  .practice-field
+  :is(input, textarea, select, button.zoj-select) {
   font-size: 16px;
   border-radius: 10px;
   min-width: 0;
@@ -113,7 +115,7 @@
 .post-options .practice-field {
   white-space: nowrap;
 }
-.post-options .practice-field select.zoj-select {
+.post-options .practice-field :is(select, button).zoj-select {
   width: auto;
   padding-inline-end: 36px;
   background-color: white;
@@ -201,7 +203,7 @@
     flex: 1 1 210px;
     min-width: 0;
   }
-  .post-options .practice-field :is(input, select.zoj-select) {
+  .post-options .practice-field :is(input, :is(select, button).zoj-select) {
     flex: 1;
     max-width: none;
   }

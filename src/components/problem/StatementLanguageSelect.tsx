@@ -5,12 +5,10 @@ import { statementLanguageLabel } from '@/domains/problemManagement/statementLan
 export default function StatementLanguageSelect({
   languages,
   selected,
-  defaultLanguage,
   onChange,
 }: {
   languages: string[];
   selected: string;
-  defaultLanguage: string;
   onChange: (language: string) => void;
 }) {
   const id = useId();
@@ -27,7 +25,6 @@ export default function StatementLanguageSelect({
         {languages.map((language) => (
           <option key={language} value={language}>
             {statementLanguageLabel(language)}
-            {language === defaultLanguage ? ' · 기본' : ''}
           </option>
         ))}
       </Select>

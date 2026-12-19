@@ -1,4 +1,10 @@
-select.zoj-select {
+button.zoj-select {
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(select, button).zoj-select {
   appearance: none;
   min-height: 38px;
   max-width: 100%;
@@ -18,16 +24,16 @@ select.zoj-select {
     border-color 140ms,
     box-shadow 140ms;
 }
-select.zoj-select:hover:not(:disabled) {
+:is(select, button).zoj-select:hover:not(:disabled) {
   border-color: #aeb8c9;
 }
-select.zoj-select:focus-visible,
-select.zoj-select[data-open='true'] {
+:is(select, button).zoj-select:focus-visible,
+:is(select, button).zoj-select[data-open='true'] {
   border-color: #818cf8;
   outline: none;
   box-shadow: 0 0 0 3px rgb(99 102 241 / 0.1);
 }
-select.zoj-select:disabled {
+:is(select, button).zoj-select:disabled {
   cursor: not-allowed;
   background-color: #f8fafc;
   color: #94a3b8;
@@ -84,7 +90,7 @@ select.zoj-select:disabled {
   font-weight: 550;
 }
 @media (max-width: 767px) {
-  select.zoj-select {
+  :is(select, button).zoj-select {
     font-size: 16px !important;
     min-height: 44px;
   }

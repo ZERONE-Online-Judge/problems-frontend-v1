@@ -468,6 +468,73 @@ test('bookmarks filter the same catalog and release the account scope on other t
   assert.equal(location(), '/problems?q=sort&sort=latest');
 });
 
+test('only the ZOJ menu handles labels, keys and taps while preserving form data', async () => {
+  const Select = source('shared/ui/Select.tsx').default;
+  const changes = [];
+  await act(async () =>
+    root.render(
+      h(
+        'form',
+        null,
+        h('label', { htmlFor: 'font' }, '지문 글자'),
+        h(
+          Select,
+          {
+            id: 'font',
+            name: 'size',
+            defaultValue: '16',
+            onChange: (e) => changes.push(e.currentTarget.value),
+          },
+          h('option', { value: '', hidden: true }, '16px'),
+          h('option', { value: '16' }, '16px'),
+          h('option', { value: '17', disabled: true }, '17px'),
+          h('option', { value: '18' }, '18px'),
+        ),
+      ),
+    ),
+  );
+  const form = document.querySelector('form');
+  const native = form.querySelector('select');
+  const trigger = form.querySelector('button[role="combobox"]');
+  const list = () => document.querySelector('[role="listbox"]');
+  const key = async (key) =>
+    act(async () =>
+      trigger.dispatchEvent(
+        new window.KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true,
+        }),
+      ),
+    );
+  assert.equal(native.hidden, true);
+  assert.equal(native.hasAttribute('inert'), true);
+  assert.equal(document.querySelector('label').control, trigger);
+  await click(form.querySelector('label'));
+  assert.equal(document.activeElement, trigger);
+  assert.equal(document.querySelectorAll('[role="listbox"]').length, 1);
+  assert.equal(list().querySelectorAll('[role="option"]').length, 3);
+  await key('ArrowDown');
+  await key('Enter');
+  assert.equal(list(), null);
+  assert.equal(document.activeElement, trigger);
+  assert.equal(trigger.textContent, '18px');
+  assert.equal(new window.FormData(form).get('size'), '18');
+  await click(trigger);
+  await key('Escape');
+  assert.equal(list(), null);
+  await click(trigger);
+  await act(async () =>
+    document.body.dispatchEvent(
+      new window.MouseEvent('pointerdown', { bubbles: true }),
+    ),
+  );
+  assert.equal(list(), null);
+  assert.deepEqual(changes, ['18']);
+  await act(async () => form.reset());
+  assert.equal(trigger.textContent, '16px');
+});
+
 test('the statement toolbar restores language and font preferences independently', async () => {
   problem.default_language = 'ko';
   problem.statement_translations = {
@@ -501,16 +568,27 @@ test('the statement toolbar restores language and font preferences independently
   });
   assert.equal(article.lang, 'ko');
   assert.equal(size.value, '21');
-  await click(
-    toolbar.querySelector('[aria-label="지문 글자 크기 기본값으로"]'),
+  assert.equal(language.selectedOptions[0].label, '한국어');
+  assert.doesNotMatch(language.textContent, /기본/);
+  assert.equal(
+    toolbar.querySelector('button[aria-label="지문 글자 크기 기본값으로"]'),
+    null,
   );
-  assert.equal(size.value, '');
-  assert.equal(scope.style.getPropertyValue('--zoj-statement-font-size'), '');
+  await click(toolbar.querySelector('button[aria-label="지문 글자 크기"]'));
+  const options = [...document.querySelectorAll('.zoj-select-option')];
+  const normal = options.filter((option) => option.textContent === '16px');
+  assert.equal(normal.length, 1);
+  await click(normal[0]);
+  assert.equal(size.value, '16');
+  assert.equal(
+    scope.style.getPropertyValue('--zoj-statement-font-size'),
+    '16px',
+  );
   await act(
     async () => new Promise((resolve) => global.setTimeout(resolve, 200)),
   );
   assert.equal(files.get(key).editor_font, 13);
-  assert.equal(files.get(key).statement_font, null);
+  assert.equal(files.get(key).statement_font, 16);
   assert.equal(files.get(key).statement_language, 'ko');
 });
 

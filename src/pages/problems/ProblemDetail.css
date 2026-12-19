@@ -76,13 +76,15 @@
   max-width: 100%;
 }
 
-.practice-detail-language > select.zoj-select {
+.practice-detail-language > :is(select, button).zoj-select {
   width: auto;
   max-width: min(175px, 55vw);
   text-overflow: ellipsis;
 }
 
-.practice-detail-toolbar [data-font-target='statement'] > select.zoj-select {
+.practice-detail-toolbar
+  [data-font-target='statement']
+  > :is(select, button).zoj-select {
   min-width: 74px;
 }
 
@@ -419,7 +421,7 @@
   margin-bottom: 2px;
 }
 
-.practice-detail-records-filters select {
+.practice-detail-records-filters :is(select, button.zoj-select) {
   min-height: 36px;
   max-width: 100%;
   padding: 5px 8px;
@@ -724,16 +726,15 @@
   .practice-detail-toolbar:has(.practice-detail-language)
     .zoj-workspace-font-control {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     gap: 4px;
   }
-  .practice-detail-toolbar .zoj-workspace-font-control > label,
-  .practice-detail-language > select.zoj-select,
   .practice-detail-toolbar .zoj-workspace-views {
     grid-column: 1 / -1;
   }
-  .practice-detail-toolbar:has(.practice-detail-language) select.zoj-select {
+  .practice-detail-toolbar:has(.practice-detail-language)
+    :is(select, button).zoj-select {
     width: 100%;
     min-width: 0;
     max-width: 100%;

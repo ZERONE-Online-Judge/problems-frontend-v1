@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type SelectHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,20 +35,9 @@ function visibleOptions(select: HTMLSelectElement) {
 const Select = forwardRef<
   HTMLSelectElement,
   SelectHTMLAttributes<HTMLSelectElement>
->(function Select(
-  {
-    className,
-    children,
-    onKeyDown,
-    onPointerDown,
-    onMouseDown,
-    onClick,
-    onBlur,
-    ...props
-  },
-  ref,
-) {
+>(function Select({ className, children, ...props }, ref) {
   const control = useRef<HTMLSelectElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const search = useRef({ text: '', at: 0 });
   const listId = useId();
@@ -58,6 +48,27 @@ const Select = forwardRef<
 
   const custom = !props.multiple && !(props.size && props.size > 1);
   const visible = open && !props.disabled && custom;
+
+  // Focusing a native select during a tap can open a second picker on iOS.
+  // Keep the form control for its options and change events, never as the touch target.
+  const classes = ['zoj-select', className].filter(Boolean).join(' ');
+
+  function syncLabel() {
+    const select = control.current;
+    if (!trigger.current || !select) return;
+    const label = select.options[select.selectedIndex]?.label ?? '';
+    if (trigger.current.textContent !== label)
+      trigger.current.textContent = label;
+  }
+
+  useLayoutEffect(syncLabel);
+  useEffect(() => {
+    const form = control.current?.form;
+    if (!custom || !form) return;
+    const onReset = () => queueMicrotask(syncLabel);
+    form.addEventListener('reset', onReset);
+    return () => form.removeEventListener('reset', onReset);
+  }, [custom, props.form]);
 
   function openMenu() {
     const select = control.current;
@@ -73,7 +84,8 @@ const Select = forwardRef<
     const selected = items.findIndex((item) => item.selected && !item.disabled);
     const displayed = items.findIndex(
       (item) =>
-        item.label === select.selectedOptions[0]?.label && !item.disabled,
+        item.label === select.options[select.selectedIndex]?.label &&
+        !item.disabled,
     );
     setActive(
       selected >= 0
@@ -101,7 +113,7 @@ const Select = forwardRef<
       new select.ownerDocument.defaultView!.Event('change', { bubbles: true }),
     );
     setOpen(false);
-    select.focus({ preventScroll: true });
+    trigger.current?.focus({ preventScroll: true });
   }
 
   function move(direction: number) {
@@ -117,7 +129,7 @@ const Select = forwardRef<
 
   useLayoutEffect(() => {
     if (!visible) return;
-    const select = control.current;
+    const select = trigger.current;
     const menu = popup.current;
     if (!select || !menu) return;
     function place() {
@@ -149,7 +161,7 @@ const Select = forwardRef<
     function outside(event: PointerEvent) {
       const target = event.target as Node;
       if (
-        !control.current?.contains(target) &&
+        !trigger.current?.contains(target) &&
         !popup.current?.contains(target)
       )
         setOpen(false);
@@ -165,110 +177,115 @@ const Select = forwardRef<
         ?.scrollIntoView?.({ block: 'nearest' });
   }, [active, visible]);
 
+  function handleKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'Tab') {
+      setOpen(false);
+      return;
+    }
+    if (event.key === 'Escape' && visible) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      return;
+    }
+    if (
+      ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' '].includes(event.key)
+    ) {
+      event.preventDefault();
+      if (!visible) {
+        openMenu();
+        return;
+      }
+      if (event.key === 'Enter' || event.key === ' ') choose(active);
+      else if (event.key === 'Home')
+        setActive(choices.findIndex((choice) => !choice.disabled));
+      else if (event.key === 'End')
+        setActive(choices.findLastIndex((choice) => !choice.disabled));
+      else move(event.key === 'ArrowDown' ? 1 : -1);
+      return;
+    }
+    if (
+      event.key.length === 1 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      const now = Date.now();
+      search.current = {
+        text:
+          (now - search.current.at < 600 ? search.current.text : '') +
+          event.key.toLocaleLowerCase(),
+        at: now,
+      };
+      const items = visible
+        ? choices
+        : visibleOptions(control.current!).map((option) => ({
+            label: option.label,
+            disabled: option.disabled || Boolean(optionGroup(option)?.disabled),
+          }));
+      if (!visible) openMenu();
+      const index = items.findIndex(
+        (item) =>
+          !item.disabled &&
+          item.label.toLocaleLowerCase().startsWith(search.current.text),
+      );
+      if (index >= 0) setActive(index);
+    }
+  }
+
+  const popupProps = {
+    'data-open': visible,
+    'aria-expanded': custom ? visible : undefined,
+    'aria-controls': visible ? listId : undefined,
+    'aria-activedescendant':
+      visible && active >= 0 ? listId + '-' + active : undefined,
+  };
+
   return (
     <>
+      {custom && (
+        <button
+          type="button"
+          role="combobox"
+          id={props.id}
+          ref={trigger}
+          className={classes}
+          style={props.style}
+          title={props.title}
+          disabled={props.disabled}
+          tabIndex={props.tabIndex}
+          autoFocus={props.autoFocus}
+          aria-label={props['aria-label']}
+          aria-labelledby={props['aria-labelledby']}
+          aria-describedby={props['aria-describedby']}
+          aria-required={props.required}
+          aria-invalid={props['aria-invalid']}
+          aria-haspopup="listbox"
+          {...popupProps}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            if (visible) setOpen(false);
+            else openMenu();
+          }}
+          onBlur={() => setOpen(false)}
+          onKeyDown={handleKey}
+        />
+      )}
       <select
         {...props}
         ref={control}
-        className={['zoj-select', className].filter(Boolean).join(' ')}
-        data-open={visible}
-        aria-expanded={custom ? visible : undefined}
-        aria-controls={visible ? listId : undefined}
-        aria-activedescendant={
-          visible && active >= 0 ? `${listId}-${active}` : undefined
-        }
-        onPointerDown={(event) => {
-          onPointerDown?.(event);
-          if (
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            !custom ||
-            props.disabled
-          )
-            return;
-          event.preventDefault();
-          control.current?.focus({ preventScroll: true });
-          if (visible) setOpen(false);
-          else openMenu();
-        }}
-        onMouseDown={(event) => {
-          onMouseDown?.(event);
-          if (custom) event.preventDefault();
-        }}
-        onClick={(event) => {
-          onClick?.(event);
-          if (!custom || event.defaultPrevented) return;
-          event.preventDefault();
-          if (event.detail === 0) {
-            if (visible) setOpen(false);
-            else openMenu();
-          }
-        }}
-        onBlur={(event) => {
-          onBlur?.(event);
-          setOpen(false);
-        }}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          if (event.defaultPrevented || !custom || props.disabled) return;
-          if (event.key === 'Tab') {
-            setOpen(false);
-            return;
-          }
-          if (event.key === 'Escape' && visible) {
-            event.preventDefault();
-            event.stopPropagation();
-            setOpen(false);
-            return;
-          }
-          if (
-            ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' '].includes(
-              event.key,
-            )
-          ) {
-            event.preventDefault();
-            if (!visible) {
-              openMenu();
-              return;
+        {...(custom
+          ? {
+              hidden: true,
+              inert: true,
+              id: undefined,
+              autoFocus: false,
+              tabIndex: -1,
+              'aria-hidden': true,
+              style: { display: 'none' },
             }
-            if (event.key === 'Enter' || event.key === ' ') choose(active);
-            else if (event.key === 'Home')
-              setActive(choices.findIndex((choice) => !choice.disabled));
-            else if (event.key === 'End')
-              setActive(choices.findLastIndex((choice) => !choice.disabled));
-            else move(event.key === 'ArrowDown' ? 1 : -1);
-            return;
-          }
-          if (
-            event.key.length === 1 &&
-            !event.ctrlKey &&
-            !event.metaKey &&
-            !event.altKey
-          ) {
-            event.preventDefault();
-            const now = Date.now();
-            search.current = {
-              text:
-                (now - search.current.at < 600 ? search.current.text : '') +
-                event.key.toLocaleLowerCase(),
-              at: now,
-            };
-            const items = visible
-              ? choices
-              : visibleOptions(control.current!).map((option) => ({
-                  label: option.label,
-                  disabled:
-                    option.disabled || Boolean(optionGroup(option)?.disabled),
-                }));
-            if (!visible) openMenu();
-            const index = items.findIndex(
-              (item) =>
-                !item.disabled &&
-                item.label.toLocaleLowerCase().startsWith(search.current.text),
-            );
-            if (index >= 0) setActive(index);
-          }
-        }}
+          : { className: classes })}
       >
         {children}
       </select>

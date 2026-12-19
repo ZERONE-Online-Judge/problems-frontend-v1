@@ -285,12 +285,12 @@ function ProblemWorkspace({
           <div className="zoj-workspace-font-toolbar">
             <StatementLanguageSelect
               languages={languages}
-              defaultLanguage={defaultLanguage}
               selected={language}
               onChange={selectLanguage}
             />
             <WorkspaceFontSizeControl
               target="statement"
+              showReset={false}
               SelectComponent={Select}
             />
             <WorkspaceViewControls

@@ -48,7 +48,7 @@
   font-size: 12px;
   font-weight: 600;
 }
-.practice-submission-filters :is(input, select) {
+.practice-submission-filters :is(input, select, button.zoj-select) {
   width: 100%;
   min-width: 0;
   min-height: 38px;

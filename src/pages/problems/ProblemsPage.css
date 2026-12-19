@@ -487,8 +487,8 @@ a.practice-verdict:hover {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.practice-select select,
-.practice-field :is(input, select, textarea) {
+.practice-select :is(select, button.zoj-select),
+.practice-field :is(input, select, button.zoj-select, textarea) {
   min-height: 40px;
   padding: 8px 11px;
   border: 1px solid #d6dae6;
@@ -628,7 +628,7 @@ a.practice-verdict:hover {
   font-size: 14px;
   font-weight: 650;
 }
-.practice-field :is(input, select, textarea) {
+.practice-field :is(input, select, button.zoj-select, textarea) {
   width: 100%;
   font-weight: 400;
 }
