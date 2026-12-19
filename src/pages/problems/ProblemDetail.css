@@ -72,6 +72,20 @@
   border-bottom: 1px solid var(--zoj-border);
 }
 
+.practice-detail-toolbar .zoj-workspace-font-toolbar {
+  max-width: 100%;
+}
+
+.practice-detail-language > select.zoj-select {
+  width: auto;
+  max-width: min(175px, 55vw);
+  text-overflow: ellipsis;
+}
+
+.practice-detail-toolbar [data-font-target='statement'] > select.zoj-select {
+  min-width: 74px;
+}
+
 .practice-detail-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -133,13 +147,6 @@
   width: 100%;
   min-width: 0;
   container-type: inline-size;
-}
-
-.practice-detail-document-header {
-  padding: clamp(12px, 1.6vw, 20px);
-  border: 1px solid var(--zoj-border);
-  border-radius: var(--zoj-radius-control);
-  background: var(--zoj-surface);
 }
 
 .practice-detail-pills {
@@ -263,6 +270,10 @@
   overflow-wrap: anywhere;
 }
 
+.practice-detail-document .practice-detail-statement:first-child {
+  margin-top: 0;
+}
+
 .practice-detail-statement-stats {
   display: flex;
   flex-wrap: wrap;
@@ -297,7 +308,7 @@
 }
 
 .practice-detail-document .prose {
-  font-size: clamp(16px, 1.25vw, 18px);
+  font-size: var(--zoj-statement-font-size, 16px);
   line-height: 1.85;
 }
 
@@ -485,16 +496,6 @@
   border-radius: 10px;
   background: var(--zoj-surface-raised);
   box-shadow: 0 12px 35px #17243b18;
-}
-
-.practice-detail-document-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 8px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }
 
 .practice-detail-tabs button {
@@ -712,6 +713,33 @@
   .practice-detail-toolbar {
     gap: 9px;
     padding-bottom: 0;
+  }
+  .practice-detail-toolbar
+    .zoj-workspace-font-toolbar:has(.practice-detail-language) {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+  .practice-detail-toolbar:has(.practice-detail-language)
+    .zoj-workspace-font-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-width: 0;
+    gap: 4px;
+  }
+  .practice-detail-toolbar .zoj-workspace-font-control > label,
+  .practice-detail-language > select.zoj-select,
+  .practice-detail-toolbar .zoj-workspace-views {
+    grid-column: 1 / -1;
+  }
+  .practice-detail-toolbar:has(.practice-detail-language) select.zoj-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .practice-detail-toolbar .zoj-workspace-views > button {
+    flex: 1;
   }
   .practice-source-modal {
     padding: 16px;

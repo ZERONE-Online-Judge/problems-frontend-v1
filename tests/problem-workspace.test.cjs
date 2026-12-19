@@ -227,10 +227,7 @@ function source(relative) {
       };
     if (id === '@zoj/problem-workspace-ui')
       return {
-        WorkspacePreferenceProvider: ({ children }) => children,
-        WorkspaceFontSizeControl: () => null,
-        StatementFontSizeProvider: ({ children }) => children,
-        StatementFontScope: ({ children }) => h('div', null, children),
+        ...require('@zoj/problem-workspace-ui'),
         ResizableProblemWorkspace: ({ statement, editor, mode }) =>
           h(
             'div',
@@ -384,7 +381,8 @@ after(() => dom.window.close());
 
 test('problem search prioritizes the exact number and leaves the parent form alone', async () => {
   const { ProblemSearchDialog } = await import('@zoj/problem-search-ui');
-  const { QueryClientProvider: Provider } = await import('@tanstack/react-query');
+  const { QueryClientProvider: Provider } =
+    await import('@tanstack/react-query');
   const selected = [];
   const searches = [];
   function Form() {
@@ -411,9 +409,7 @@ test('problem search prioritizes the exact number and leaves the parent form alo
         }),
     );
   }
-  await act(async () =>
-    root.render(h(Provider, { client }, h(Form))),
-  );
+  await act(async () => root.render(h(Provider, { client }, h(Form))));
   await flush();
   assert.deepEqual(searches, [['21', 0]]);
   const field = document.querySelector('dialog [role="combobox"]');
@@ -472,8 +468,55 @@ test('bookmarks filter the same catalog and release the account scope on other t
   assert.equal(location(), '/problems?q=sort&sort=latest');
 });
 
+test('the statement toolbar restores language and font preferences independently', async () => {
+  problem.default_language = 'ko';
+  problem.statement_translations = {
+    en: { title: 'Problem', description: 'English statement' },
+  };
+  const key = 'reader-token' + settingsPath;
+  files.set(key, {
+    ...source('domains/practice/usePracticeSettings.ts').defaults,
+    revision: 2,
+    statement_font: 21,
+    statement_language: 'en',
+    editor_font: 13,
+  });
+  await mount(signedIn);
+  const toolbar = document.querySelector('.zoj-workspace-font-toolbar');
+  const language = toolbar.querySelector('select[aria-label="지문 언어"]');
+  const size = toolbar.querySelector('select[aria-label="지문 글자 크기"]');
+  const article = document.querySelector('.practice-detail-document');
+  const scope = article.closest('.zoj-statement-typography');
+  assert.equal(language.value, 'en');
+  assert.equal(size.value, '21');
+  assert.equal(
+    scope.style.getPropertyValue('--zoj-statement-font-size'),
+    '21px',
+  );
+  assert.equal(article.querySelector('select'), null);
+  assert.equal(article.lang, 'en');
+  await act(async () => {
+    language.value = 'ko';
+    language.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  assert.equal(article.lang, 'ko');
+  assert.equal(size.value, '21');
+  await click(
+    toolbar.querySelector('[aria-label="지문 글자 크기 기본값으로"]'),
+  );
+  assert.equal(size.value, '');
+  assert.equal(scope.style.getPropertyValue('--zoj-statement-font-size'), '');
+  await act(
+    async () => new Promise((resolve) => global.setTimeout(resolve, 200)),
+  );
+  assert.equal(files.get(key).editor_font, 13);
+  assert.equal(files.get(key).statement_font, null);
+  assert.equal(files.get(key).statement_language, 'ko');
+});
+
 test('anonymous readers keep a full-width statement and only private tabs or code layouts disabled', async () => {
   await mount();
+  assert.equal(document.querySelector('select[aria-label="지문 언어"]'), null);
   assert.deepEqual(
     [...document.querySelector('[aria-label="문제 메뉴"]').children].map(
       (el) => el.textContent,

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import Select from '@/shared/ui/Select';
 import { statementLanguageLabel } from '@/domains/problemManagement/statementLanguages';
 
@@ -12,13 +13,14 @@ export default function StatementLanguageSelect({
   defaultLanguage: string;
   onChange: (language: string) => void;
 }) {
+  const id = useId();
   if (languages.length < 2) return null;
   return (
-    <label className="mt-5 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-600">
-      지문 언어
+    <div className="zoj-workspace-font-control practice-detail-language">
+      <label htmlFor={id}>지문 언어</label>
       <Select
+        id={id}
         aria-label="지문 언어"
-        className="max-w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-300"
         value={selected}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -29,6 +31,6 @@ export default function StatementLanguageSelect({
           </option>
         ))}
       </Select>
-    </label>
+    </div>
   );
 }

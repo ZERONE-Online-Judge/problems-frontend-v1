@@ -283,6 +283,12 @@ function ProblemWorkspace({
         </nav>
         {view === 'statement' && (
           <div className="zoj-workspace-font-toolbar">
+            <StatementLanguageSelect
+              languages={languages}
+              defaultLanguage={defaultLanguage}
+              selected={language}
+              onChange={selectLanguage}
+            />
             <WorkspaceFontSizeControl
               target="statement"
               SelectComponent={Select}
@@ -332,9 +338,6 @@ function ProblemWorkspace({
                 problem={problem}
                 document={document}
                 language={language}
-                languages={languages}
-                defaultLanguage={defaultLanguage}
-                selectLanguage={selectLanguage}
               />
             </StatementFontScope>
           }
@@ -371,18 +374,12 @@ function ProblemStatement({
   problem,
   document,
   language,
-  languages,
-  defaultLanguage,
-  selectLanguage,
 }: {
   problem: PracticeProblem;
   document:
     | PracticeProblem
     | NonNullable<PracticeProblem['statement_translations']>[string];
   language: string;
-  languages: string[];
-  defaultLanguage: string;
-  selectLanguage: (language: string) => void;
 }) {
   const examples = document.examples?.length
     ? document.examples
@@ -396,14 +393,6 @@ function ProblemStatement({
 
   return (
     <article className="practice-detail-document" lang={language}>
-      <header className="practice-detail-document-header">
-        <StatementLanguageSelect
-          languages={languages}
-          defaultLanguage={defaultLanguage}
-          selected={language}
-          onChange={selectLanguage}
-        />
-      </header>
       {document.description?.trim() && (
         <div className="practice-detail-statement">
           <MarkdownPreview statement={document.description} />
