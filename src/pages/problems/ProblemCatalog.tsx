@@ -1,4 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useTransition } from 'react';
+import Select from '@/shared/ui/Select';
+import {
+  catalogPageSizes,
+  useCatalogPageSize,
+} from '@/domains/practice/useCatalogPageSize';
+import { parseProblemsPage } from '@/domains/practice/submissionPagination';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import ProblemSolveState from '@/components/problem/ProblemSolveState';
@@ -29,7 +35,6 @@ import { Controls, Mark } from './CatalogViews';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 import './ProblemCatalog.css';
 
-const pageSize = 20;
 const formatNumber = new Intl.NumberFormat('ko-KR');
 const quickOrders: { value: ProblemSort; label: string; title: string }[] = [
   { value: 'number', label: '전체', title: '문제 번호순' },
@@ -89,10 +94,29 @@ function ProblemMetadata({ problem }: { problem: ProblemSummary }) {
 }
 
 export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
-  const [search, setSearch] = useSearchParams();
-  const bookmarks = useBookmarks(
-    access.profile?.handle ? access.token : undefined,
+  const token = access.profile?.handle ? access.token : undefined;
+  return (
+    <Catalog key={tokenQueryIdentity(token)} access={access} token={token} />
   );
+}
+
+function Catalog({
+  access,
+  token,
+}: {
+  access: ProblemsAccess;
+  token?: string;
+}) {
+  const [search, setSearch] = useSearchParams();
+  const { pageSize, setPageSize, status, retry, load } =
+    useCatalogPageSize(token);
+  // Settings change synchronously, while the router transitions to the new page.
+  // Do not fetch the old page number with the new size.
+  const [changingPage, startPageChange] = useTransition();
+  const loadingSize = access.pending || status === 'loading' || changingPage;
+  const settingsError =
+    status === 'loadError' || status === 'conflict' || status === 'error';
+  const bookmarks = useBookmarks(token);
   const filter = search.get('state') || '';
   const markedOnly = filter === 'marked';
   const needsAccount =
@@ -116,13 +140,14 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
       navigate(problemPath(id), { state: { catalogLocation } }),
   });
   const keyword = (search.get('q') ?? '').trim().slice(0, 120);
-  const pageNumber = Number(search.get('page'));
-  const page =
-    Number.isInteger(pageNumber) &&
-    pageNumber > 0 &&
-    Number.isSafeInteger(pageNumber * pageSize)
-      ? Math.floor(pageNumber) - 1
-      : 0;
+  const page = parseProblemsPage(search.get('page'));
+
+  function changePage(nextPage: number, replace = false) {
+    const next = new URLSearchParams(search);
+    if (nextPage > 0) next.set('page', String(nextPage + 1));
+    else next.delete('page');
+    setSearch(next, { replace });
+  }
   const sort =
     orders.find(({ value }) => value === search.get('sort'))?.value ?? 'number';
   const query = useQuery({
@@ -133,9 +158,10 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
       state,
       keyword,
       page,
+      pageSize,
       sort,
     ],
-    enabled: !needsAccount,
+    enabled: !needsAccount && !loadingSize,
     staleTime: markedOnly ? 0 : undefined,
     queryFn: ({ signal }) =>
       listProblems(
@@ -152,7 +178,7 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   const total = needsAccount ? undefined : query.data?.total;
   useEffect(() => {
     if (
-      !markedOnly ||
+      loadingSize ||
       total == null ||
       page === 0 ||
       page * pageSize < total ||
@@ -164,7 +190,7 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
     if (last > 1) next.set('page', String(last));
     else next.delete('page');
     setSearch(next, { replace: true });
-  }, [markedOnly, total, page, query.isFetching, search, setSearch]);
+  }, [loadingSize, total, page, pageSize, query.isFetching, search, setSearch]);
 
   return (
     <>
@@ -219,7 +245,7 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
               {() => null}
             </ProblemsGate>
           </div>
-        ) : query.isPending ? (
+        ) : loadingSize || query.isPending ? (
           <div className="practice-card">
             <ProblemsLoading>문제 목록을 불러오는 중입니다.</ProblemsLoading>
           </div>
@@ -350,19 +376,49 @@ export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
           </div>
         )}
 
-        {!needsAccount && query.data && (
-          <ProblemsPager
-            page={page}
-            pageSize={pageSize}
-            count={items.length}
-            total={total}
-            onPageChange={(nextPage) => {
-              const next = new URLSearchParams(search);
-              if (nextPage > 0) next.set('page', String(nextPage + 1));
-              else next.delete('page');
-              setSearch(next);
-            }}
-          />
+        {settingsError && (
+          <p role="alert" className="practice-sync-warning">
+            {status === 'conflict'
+              ? '다른 화면에서 페이지당 문제 수가 변경됐습니다.'
+              : status === 'loadError'
+                ? '페이지당 문제 수를 불러오지 못했습니다.'
+                : '페이지당 문제 수를 저장하지 못했습니다.'}
+            <button type="button" onClick={status === 'error' ? retry : load}>
+              {status === 'conflict' ? '서버 설정 불러오기' : '다시 시도'}
+            </button>
+          </p>
+        )}
+        {!needsAccount && !loadingSize && query.data && (
+          <div className="practice-catalog-footer">
+            <ProblemsPager
+              page={page}
+              pageSize={pageSize}
+              count={items.length}
+              total={total}
+              onPageChange={changePage}
+            />
+            <label className="practice-catalog-page-size">
+              페이지당 문제 수
+              <Select
+                aria-label="페이지당 문제 수"
+                value={pageSize}
+                disabled={status === 'loadError' || status === 'conflict'}
+                onChange={(event) => {
+                  const size = Number(event.currentTarget.value);
+                  const nextPage = Math.floor((page * pageSize) / size);
+                  setPageSize(size);
+                  if (nextPage !== page)
+                    startPageChange(() => changePage(nextPage, true));
+                }}
+              >
+                {catalogPageSizes.map((size) => (
+                  <option value={size} key={size}>
+                    {size}개
+                  </option>
+                ))}
+              </Select>
+            </label>
+          </div>
         )}
       </section>
     </>

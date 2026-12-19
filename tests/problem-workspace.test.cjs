@@ -33,6 +33,8 @@ const {
 } = require('react-router-dom');
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 let problem, submissions, calls, detailError, files;
+let catalogTotal;
+const catalogSettingsPath = '/me/catalog-settings';
 const settingsPath = '/me/practice-settings';
 const draftPath = '/problems/101/draft';
 const baseProblem = {
@@ -58,7 +60,7 @@ const baseProblem = {
 const apiMocks = {
   listProblems: async (...args) => {
     calls.push(['catalog', ...args.slice(1)]);
-    return { items: [], total: 0 };
+    return { items: [], total: catalogTotal };
   },
   getPracticeProblem: async (...args) => {
     calls.push(['problem', ...args]);
@@ -124,13 +126,19 @@ const apiMocks = {
     return { post_id: 'new-question', ...body };
   },
   requestProblems: async (url, options) => {
-    if (url === settingsPath || url === draftPath) {
+    if (
+      url === settingsPath ||
+      url === draftPath ||
+      url === catalogSettingsPath
+    ) {
       const key = options.token + url;
       const stored =
         files.get(key) ??
-        (url === settingsPath
-          ? { ...source('domains/practice/usePracticeSettings.ts').defaults }
-          : { revision: 0, language: null, code: '' });
+        (url === catalogSettingsPath
+          ? { revision: 0, page_size: 20 }
+          : url === settingsPath
+            ? { ...source('domains/practice/usePracticeSettings.ts').defaults }
+            : { revision: 0, language: null, code: '' });
       if (options.method === 'PUT') {
         calls.push(['save', key, options.body]);
         if (options.body.revision !== stored.revision) {
@@ -358,6 +366,7 @@ function location() {
   return document.querySelector('[data-location]').textContent;
 }
 beforeEach(() => {
+  catalogTotal = 0;
   problem = { ...baseProblem };
   submissions = [];
   calls = [];
@@ -432,7 +441,7 @@ test('problem search prioritizes the exact number and leaves the parent form alo
   assert.equal(document.body.style.overflow, '');
 });
 
-test('bookmarks filter the same catalog and release the account scope on other tabs', async () => {
+async function mountCatalog(access, url = '/problems', key = 'catalog') {
   const Catalog = source('pages/problems/ProblemCatalog.tsx').default;
   await act(async () =>
     root.render(
@@ -441,13 +450,96 @@ test('bookmarks filter the same catalog and release the account scope on other t
         { client },
         h(
           MemoryRouter,
-          { initialEntries: ['/problems?q=sort&sort=popular&page=3'] },
-          h(Catalog, { access: signedIn }),
+          { key, initialEntries: [url] },
+          h(Catalog, { access }),
           h(Location),
         ),
       ),
     ),
   );
+  await flush();
+}
+const catalogRequests = () => calls.filter(([kind]) => kind === 'catalog');
+const sizeButton = () =>
+  document.querySelector('button[aria-label="페이지당 문제 수"]');
+async function selectCatalogSize(size) {
+  await click(sizeButton());
+  const options = [...document.querySelectorAll('.zoj-select-option')];
+  assert.deepEqual(
+    options.map((o) => o.textContent),
+    ['10개', '20개', '30개', '50개', '100개'],
+  );
+  await click(options.find((o) => o.textContent === size + '개'));
+}
+
+test('catalog page size follows the account and keeps the first visible problem within the new page', async () => {
+  catalogTotal = 162;
+  const path = '/problems?q=sort&sort=popular&state=solved';
+  const key = 'reader-token' + catalogSettingsPath;
+  files.set(key, { revision: 3, page_size: 30 });
+  await mountCatalog(signedIn, path + '&page=4');
+  assert.equal(sizeButton().textContent, '30개');
+  assert.deepEqual(
+    catalogRequests().map((c) => c.slice(1, 3)),
+    [[90, 30]],
+  );
+  await selectCatalogSize(50);
+  assert.equal(location(), path + '&page=2');
+  assert.deepEqual(
+    catalogRequests().map((c) => c.slice(1, 3)),
+    [
+      [90, 30],
+      [50, 50],
+    ],
+  );
+  assert.deepEqual(catalogRequests().at(-1), [
+    'catalog',
+    50,
+    50,
+    'sort',
+    'popular',
+    'reader-token',
+    'solved',
+  ]);
+  await click(button('다음'));
+  assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [100, 50]);
+  await act(async () => new Promise((r) => global.setTimeout(r, 200)));
+  assert.deepEqual(files.get(key), { revision: 4, page_size: 50 });
+  await mountCatalog({ ...signedIn, token: 'another-token' });
+  assert.equal(sizeButton().textContent, '20개');
+  await mountCatalog(signedIn);
+  assert.equal(sizeButton().textContent, '50개');
+});
+
+test('guest page size survives revisits and short results, with no account writes', async () => {
+  await mountCatalog(guest);
+  assert.equal(sizeButton().textContent, '20개');
+  await selectCatalogSize(100);
+  assert.equal(sizeButton().textContent, '100개');
+  assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [0, 100]);
+  await mountCatalog(guest, '/problems?q=one', 'revisit');
+  assert.equal(sizeButton().textContent, '100개');
+  await mountCatalog(signedIn);
+  assert.equal(sizeButton().textContent, '20개');
+  assert(!calls.some((c) => c[0] === 'save'));
+});
+
+test('catalog falls back on invalid storage and bounds pages after the result set shrinks', async () => {
+  catalogTotal = 21;
+  window.localStorage.setItem('zoj.problems.guest.catalogPageSize.v1', '2000');
+  await mountCatalog(guest, '/problems?sort=popular&page=45');
+  await flush();
+  assert.equal(location(), '/problems?sort=popular&page=2');
+  assert.equal(sizeButton().textContent, '20개');
+  assert.equal(button('다음').disabled, true);
+  await selectCatalogSize(50);
+  assert.equal(location(), '/problems?sort=popular');
+  assert.equal(sizeButton().textContent, '50개');
+  assert.equal(button('다음'), undefined);
+});
+
+test('bookmarks filter the same catalog and release the account scope on other tabs', async () => {
+  await mountCatalog(signedIn, '/problems?q=sort&sort=popular&page=3');
   const selected = () =>
     document.querySelector('.catalog-orders [aria-pressed="true"]').textContent;
   assert.equal(selected(), '인기 문제');
