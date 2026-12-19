@@ -401,8 +401,8 @@ function ProblemStatement({
     ? document.examples
     : problem.examples;
   const sections = [
-    { heading: '입력', value: document.input },
-    { heading: '출력', value: document.output },
+    { heading: '입력', value: document.input, ioFormat: true },
+    { heading: '출력', value: document.output, ioFormat: true },
     { heading: '제한', value: document.constraints },
     { heading: '노트', value: document.note },
   ];
@@ -415,11 +415,11 @@ function ProblemStatement({
         </div>
       )}
       {sections.map(
-        ({ heading, value }) =>
+        ({ heading, value, ioFormat }) =>
           value?.trim() && (
             <section className="practice-detail-statement" key={heading}>
               <h2>{heading}</h2>
-              <MarkdownPreview statement={value} />
+              <MarkdownPreview statement={value} ioFormat={ioFormat} />
             </section>
           ),
       )}
