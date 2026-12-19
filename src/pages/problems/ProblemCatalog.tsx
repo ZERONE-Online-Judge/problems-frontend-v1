@@ -71,26 +71,22 @@ function Count({ value }: { value?: number | null }) {
   );
 }
 
-function ProblemMetadata({ problem }: { problem: ProblemSummary }) {
-  const sourceLabel =
-    problem.source_kind === 'contest'
-      ? '대회 출제'
-      : problem.source_kind === 'editor'
-        ? '에디터 출제'
-        : null;
-  const metadata = [
-    sourceLabel,
-    problem.score_mode === 'ioi' && '부분 점수',
-    problem.judging_enabled === false && '채점 준비 중',
-  ].filter(Boolean);
-
-  return metadata.length > 0 ? (
-    <ul className="practice-catalog-metadata">
-      {metadata.map((label, index) => (
-        <li key={index}>{label}</li>
-      ))}
-    </ul>
-  ) : null;
+function ProblemBadges({ problem }: { problem: ProblemSummary }) {
+  return (
+    <>
+      {problem.score_mode === 'ioi' && (
+        <span className="catalog-badge catalog-badge-score">부분점수</span>
+      )}
+      {problem.interactive && (
+        <span className="catalog-badge catalog-badge-interactive">
+          인터랙티브
+        </span>
+      )}
+      {problem.judging_enabled === false && (
+        <span className="catalog-badge">채점 준비 중</span>
+      )}
+    </>
+  );
 }
 
 export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
@@ -287,10 +283,10 @@ function Catalog({
                       내 풀이
                     </th>
                   )}
-                  <th scope="col" className="col-stat">
+                  <th scope="col" className="col-stat col-count">
                     제출 수
                   </th>
-                  <th scope="col" className="col-stat">
+                  <th scope="col" className="col-stat col-count">
                     정답 수
                   </th>
                   <th scope="col" className="col-stat">
@@ -321,13 +317,23 @@ function Catalog({
                   <tr key={problem.id}>
                     <td className="col-number">{problem.id}</td>
                     <td className="practice-catalog-title">
-                      <Link
-                        to={problemPath(problem.id)}
-                        state={{ catalogLocation }}
-                      >
-                        {problem.title}
-                      </Link>
-                      <ProblemMetadata problem={problem} />
+                      <div className="practice-catalog-heading">
+                        <Link
+                          to={problemPath(problem.id)}
+                          state={{ catalogLocation }}
+                        >
+                          {problem.title}
+                        </Link>
+                        <ProblemBadges problem={problem} />
+                      </div>
+                      {problem.source_label && (
+                        <span
+                          className="practice-catalog-source"
+                          title={problem.source_label}
+                        >
+                          {problem.source_label}
+                        </span>
+                      )}
                     </td>
                     <td className="col-tier">
                       <ProblemTier value={problem.difficulty} />
@@ -337,10 +343,10 @@ function Catalog({
                         <ProblemSolveState problem={problem} />
                       </td>
                     )}
-                    <td className="col-stat" data-label="제출 수">
+                    <td className="col-stat col-count" data-label="제출 수">
                       <Count value={problem.submission_count} />
                     </td>
-                    <td className="col-stat" data-label="정답 수">
+                    <td className="col-stat col-count" data-label="정답 수">
                       <Count value={problem.accepted_count} />
                     </td>
                     <td className="col-stat" data-label="맞힌 사람">

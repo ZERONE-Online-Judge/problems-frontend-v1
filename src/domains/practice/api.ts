@@ -41,6 +41,8 @@ export type ProblemSummary = {
   memory_limit_mb: number;
   author_name?: string;
   source_kind?: 'editor' | 'contest' | null;
+  source_label?: string | null;
+  interactive?: boolean;
   difficulty?: string | null;
   score_mode?: 'acm' | 'ioi' | null;
   judging_enabled?: boolean;

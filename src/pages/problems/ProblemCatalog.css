@@ -71,9 +71,32 @@
   background: none;
   font-weight: 500;
 }
+.practice-catalog-heading {
+  line-height: 1.65;
+  padding-block: 2px;
+}
+.practice-catalog-heading .catalog-badge {
+  display: inline-block;
+  margin-inline-start: 7px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: #505d75;
+  background: #edf0f5;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.practice-catalog-heading .catalog-badge-score {
+  color: #5140c4;
+  background: #efedff;
+}
+.practice-catalog-heading .catalog-badge-interactive {
+  color: #087464;
+  background: #e0f7f0;
+}
 .practice-catalog-title a {
-  display: block;
-  padding: 3px 0;
   font-weight: 700;
   font-size: 16px;
   word-break: keep-all;
@@ -85,12 +108,14 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.practice-catalog-metadata {
-  display: flex;
-  gap: 8px;
+.practice-catalog-source {
+  display: block;
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   color: #65708a;
-  flex-wrap: wrap;
 }
 @media (max-width: 1180px) {
   .practice-catalog-table .col-limit {
@@ -157,6 +182,63 @@
   .practice-catalog-header-actions .practice-detail-secondary {
     gap: 4px;
   }
+}
+@media (600px <= width <= 850px) {
+  .practice-catalog-table {
+    font-size: 13px;
+  }
+  .practice-catalog-table :is(th, td) {
+    padding: 10px 5px;
+  }
+  .practice-catalog-table .col-number {
+    width: 48px;
+    padding-left: 6px;
+  }
+  .practice-catalog-table .col-stat {
+    width: 61px;
+  }
+  .practice-catalog-table .col-tier {
+    width: 72px;
+  }
+  .practice-catalog-table .zoj-tier {
+    font-size: 12px;
+    gap: 3px;
+    white-space: normal;
+  }
+  .practice-catalog-table .col-state {
+    width: 60px;
+  }
+  .practice-catalog-table .practice-solve-state {
+    padding-inline: 5px;
+    white-space: normal;
+  }
+  .practice-catalog-table .col-save {
+    width: 44px;
+    padding-inline: 0;
+  }
+  .practice-catalog-heading .catalog-badge {
+    margin-inline-start: 5px;
+    padding-inline: 6px;
+  }
+  .practice-catalog-title a {
+    font-size: 15px;
+  }
+}
+@media (600px <= width < 760px) {
+  .practice-catalog-table .col-number {
+    width: 45px;
+  }
+  .practice-catalog-table .col-tier {
+    width: 66px;
+  }
+  .practice-catalog-title a {
+    letter-spacing: -0.035em;
+  }
+  .practice-catalog-table .col-count {
+    display: none;
+  }
+}
+@media (width < 600px) {
   .practice-catalog-surface {
     overflow: visible;
     background: transparent;
@@ -207,17 +289,20 @@
   .practice-catalog-table .col-number::before {
     content: '#';
   }
-  .practice-catalog-title a {
+  .practice-catalog-heading {
     flex: 1 1 0;
     min-width: 0;
     padding: 0;
+    line-height: 1.45;
+  }
+  .practice-catalog-title a {
     color: #171d34;
     font-size: 18px;
     line-height: 1.45;
     letter-spacing: -0.035em;
     overflow-wrap: anywhere;
   }
-  .practice-catalog-table tr:has(.col-save) .practice-catalog-title a {
+  .practice-catalog-table tr:has(.col-save) .practice-catalog-heading {
     margin-right: 32px;
   }
   .practice-catalog-title a::after {
@@ -273,7 +358,7 @@
     order: 3;
   }
   .practice-catalog-table .zoj-tier,
-  .practice-catalog-metadata {
+  .practice-catalog-source {
     font-size: 12px;
     font-weight: 510;
     color: #616d85;
@@ -285,21 +370,17 @@
   .practice-catalog-table .zoj-tier {
     gap: 4px;
   }
-  .practice-catalog-metadata {
-    display: contents;
-  }
-  .practice-catalog-metadata li {
+  .practice-catalog-source {
     order: 4;
-    display: inline-flex;
-    align-items: center;
-  }
-  .practice-catalog-metadata li::before {
-    content: '';
-    margin: 0 8px;
-    width: 3px;
-    height: 3px;
-    background: #b4bacb;
-    border-radius: 50%;
+    min-width: 0;
+    flex: 1 1 0;
+    margin-left: 8px;
+    padding-left: 11px;
+    background: radial-gradient(
+      circle at 2px 50%,
+      #b4bacb 1.5px,
+      transparent 2px
+    );
   }
   .practice-catalog-table tbody tr::after {
     order: 5;

@@ -33,7 +33,7 @@ const {
 } = require('react-router-dom');
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 let problem, submissions, calls, detailError, files;
-let catalogTotal;
+let catalogTotal, catalogItems;
 const catalogSettingsPath = '/me/catalog-settings';
 const settingsPath = '/me/practice-settings';
 const draftPath = '/problems/101/draft';
@@ -60,7 +60,7 @@ const baseProblem = {
 const apiMocks = {
   listProblems: async (...args) => {
     calls.push(['catalog', ...args.slice(1)]);
-    return { items: [], total: catalogTotal };
+    return { items: catalogItems, total: catalogTotal };
   },
   getPracticeProblem: async (...args) => {
     calls.push(['problem', ...args]);
@@ -367,6 +367,7 @@ function location() {
 }
 beforeEach(() => {
   catalogTotal = 0;
+  catalogItems = [];
   problem = { ...baseProblem };
   submissions = [];
   calls = [];
@@ -471,6 +472,58 @@ async function selectCatalogSize(size) {
   );
   await click(options.find((o) => o.textContent === size + '개'));
 }
+
+test('catalog keeps event names below titles and judge badges beside them', async () => {
+  catalogItems = [
+    { ...baseProblem, source_kind: 'contest', source_label: '2026 HEPC' },
+    {
+      ...baseProblem,
+      id: '102',
+      source_kind: 'editor',
+      author_name: 'admin',
+      score_mode: 'ioi',
+      interactive: true,
+    },
+    {
+      ...baseProblem,
+      id: '103',
+      source_kind: 'editor',
+      source_label: '2019 BAPC',
+      judging_enabled: false,
+    },
+  ];
+  catalogTotal = catalogItems.length;
+  await mountCatalog(guest);
+  const [contest, combined, preparing] = document.querySelectorAll(
+    '.practice-catalog-title',
+  );
+  assert.equal(
+    contest.querySelector('.practice-catalog-source').textContent,
+    '2026 HEPC',
+  );
+  assert.equal(contest.querySelector('.catalog-badge'), null);
+  assert.equal(combined.querySelector('.practice-catalog-source'), null);
+  assert.deepEqual(
+    Array.from(
+      combined.querySelectorAll('.practice-catalog-heading a ~ .catalog-badge'),
+      (b) => b.textContent,
+    ),
+    ['부분점수', '인터랙티브'],
+  );
+  assert.equal(combined.querySelector('a').textContent, baseProblem.title);
+  assert.equal(
+    preparing.querySelector('.practice-catalog-source').textContent,
+    '2019 BAPC',
+  );
+  assert.equal(
+    preparing.querySelector('.catalog-badge').textContent,
+    '채점 준비 중',
+  );
+  assert.doesNotMatch(
+    document.querySelector('.practice-catalog-table').textContent,
+    /대회 출제|에디터 출제|admin/,
+  );
+});
 
 test('catalog page size follows the account and keeps the first visible problem within the new page', async () => {
   catalogTotal = 162;
