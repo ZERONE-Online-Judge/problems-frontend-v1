@@ -163,6 +163,12 @@ export default function ProblemsPage() {
           })}
           <div className="zoj-header__actions" onClick={closeMobileMenu}>
             {createElement('zoj-service-links', { product: 'problems' })}
+            {token && accountUrl && session.account?.email &&
+              createElement('zoj-admin-shortcut', {
+                hidden: true,
+                'account-email': session.account.email,
+                'session-url': new URL('/api/header-session', accountUrl).href,
+              })}
             {createElement('zoj-header-account', {
               state: token
                 ? 'signed-in'

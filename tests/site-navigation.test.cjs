@@ -51,3 +51,36 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
     assert.deepEqual(active(), label ? [label] : [], route);
   }
 });
+
+test('Problems shows the shared admin shortcut only for the matching authorized session', async (t) => {
+  const read = (file) => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+  const html = read('index.html');
+  const source = read('src/pages/problems/ProblemsPage.tsx');
+  assert.match(source, /createElement\('zoj-admin-shortcut'/);
+  assert.match(source, /'account-email': session.account.email/);
+  const asset = 'public/assets/zoj-shared/v7/zoj-admin-shortcut';
+  for (const ext of ['css', 'js']) assert.ok(html.includes(asset.slice(6) + '.' + ext));
+  const { window } = new JSDOM('<zoj-admin-shortcut hidden account-email="owner@example.test" session-url="/api/header-session"></zoj-admin-shortcut>', {
+    runScripts: 'outside-only', pretendToBeVisual: true,
+  });
+  t.after(() => window.close());
+  const shortcut = window.document.querySelector('zoj-admin-shortcut');
+  const data = { signed_in: true, can_access_admin: false, account: { email: 'owner@example.test' } };
+  window.fetch = async () => ({ ok: true, json: async () => ({ data }) });
+  window.eval(read(asset + '.js'));
+  const refresh = async () => {
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    await require('node:timers/promises').setImmediate();
+  };
+  await refresh();
+  assert.ok(shortcut.hidden);
+  data.can_access_admin = true;
+  await refresh();
+  assert.equal(shortcut.hidden, false);
+  assert.equal(shortcut.querySelector('a').href, 'https://admin.zoj.kr/');
+  window.dispatchEvent(new window.Event('zoj-account-logged-out'));
+  assert.ok(shortcut.hidden);
+  data.account.email = 'other@example.test';
+  await refresh();
+  assert.ok(shortcut.hidden);
+});
