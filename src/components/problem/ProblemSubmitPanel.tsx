@@ -1,4 +1,5 @@
 import {
+  LanguageServiceSwitch,
   SubmissionTemplateControl,
   type LanguageServiceBinding,
   type SubmissionTemplateKind,
@@ -224,7 +225,10 @@ export default function ProblemSubmitPanel({
           {title}
           {headingProblemLabel}
         </h2>
-        <WorkspaceFontSizeControl target="editor" SelectComponent={Select} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {languageService && <LanguageServiceSwitch />}
+          <WorkspaceFontSizeControl target="editor" SelectComponent={Select} />
+        </div>
       </div>
 
       <label className="mt-6 grid gap-2">

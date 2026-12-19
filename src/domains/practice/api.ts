@@ -88,6 +88,7 @@ export type PracticeProblem = ProblemSummary & {
     Record<JudgeLanguage, PracticeLanguageLimits>
   >;
   verdict_counts?: Record<string, number>;
+  score_counts?: { score: number | null; count: number }[];
 };
 
 export type PracticeSubmission = {
@@ -116,6 +117,7 @@ export type PracticeSubmission = {
   runtime_ms?: number | null;
   memory_kb?: number | null;
   score?: number | null;
+  max_score?: number | null;
   source_length_bytes?: number;
   estimated_start_seconds?: number | null;
   estimate_reason?: string | null;

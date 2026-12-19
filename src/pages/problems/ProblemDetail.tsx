@@ -336,11 +336,16 @@ function ProblemWorkspace({
           statement={
             <>
               {canJudge && !authenticated && !access.pending && (
-                <aside className="practice-signin" aria-label="문제 풀이 로그인">
+                <aside
+                  className="practice-signin"
+                  aria-label="문제 풀이 로그인"
+                >
                   <span className="practice-signin-icon">
                     <InterfaceIcon name="code" size={22} />
                   </span>
-                  <p>로그인하면 코드를 제출하고 채점 결과를 확인할 수 있습니다.</p>
+                  <p>
+                    로그인하면 코드를 제출하고 채점 결과를 확인할 수 있습니다.
+                  </p>
                   <a href={problemsLoginUrl(pathname + query + hash)}>
                     로그인하기 <InterfaceIcon name="arrowRight" size={15} />
                   </a>
@@ -704,13 +709,26 @@ function ProblemStatistics({
     ['정답 제출', formatCount(problem.accepted_count)],
     ['제출 정답률', formatRate(problem.acceptance_rate)],
   ];
-  const verdicts = Object.entries(problem.verdict_counts ?? {})
-    .filter(([, count]) => count > 0)
-    .sort(
-      ([firstStatus, firstCount], [secondStatus, secondCount]) =>
-        Number(secondStatus === 'accepted') -
-          Number(firstStatus === 'accepted') || secondCount - firstCount,
-    );
+  const scored = problem.score_mode === 'ioi';
+  const distribution = scored
+    ? (problem.score_counts ?? []).map(({ score, count }) => ({
+        label: score == null ? '점수 미기록' : formatCount(score) + '점',
+        tone:
+          score != null && score === problem.max_score ? 'success' : undefined,
+        count,
+      }))
+    : Object.entries(problem.verdict_counts ?? {})
+        .filter(([, count]) => count > 0)
+        .sort(
+          ([firstStatus, firstCount], [secondStatus, secondCount]) =>
+            Number(secondStatus === 'accepted') -
+              Number(firstStatus === 'accepted') || secondCount - firstCount,
+        )
+        .map(([status, count]) => ({
+          label: submissionStatusLabel(status),
+          tone: submissionStatusTone(status),
+          count,
+        }));
 
   return (
     <section
@@ -736,38 +754,45 @@ function ProblemStatistics({
         className="practice-detail-verdicts"
         aria-labelledby="practice-verdicts-title"
       >
-        <h3 id="practice-verdicts-title">제출 결과 분포</h3>
-        {verdicts.length ? (
+        <h3 id="practice-verdicts-title">
+          {scored ? '제출 점수 분포' : '제출 결과 분포'}
+        </h3>
+        {distribution.length ? (
           <div className="practice-table-scroll">
             <table className="practice-table">
               <thead>
                 <tr>
-                  <th scope="col">결과</th>
+                  <th scope="col">{scored ? '총점' : '결과'}</th>
                   <th scope="col">제출 수</th>
                   <th scope="col">비율</th>
                 </tr>
               </thead>
               <tbody>
-                {verdicts.map(([status, count]) => (
-                  <tr key={status}>
-                    <th scope="row">
-                      <span
-                        className="practice-verdict"
-                        data-tone={submissionStatusTone(status)}
-                      >
-                        {submissionStatusLabel(status)}
-                      </span>
-                    </th>
-                    <td>{formatCount(count)}</td>
-                    <td>
-                      {formatRate(
-                        problem.submission_count
-                          ? (count / problem.submission_count) * 100
-                          : undefined,
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {distribution.map(({ label, tone, count }) => {
+                  const rate = problem.submission_count
+                    ? (count / problem.submission_count) * 100
+                    : undefined;
+                  return (
+                    <tr key={label}>
+                      <th scope="row">
+                        <span className="practice-verdict" data-tone={tone}>
+                          {label}
+                        </span>
+                      </th>
+                      <td>{formatCount(count)}</td>
+                      <td>
+                        <span className="practice-distribution-share">
+                          {scored && rate != null && (
+                            <span aria-hidden="true">
+                              <span style={{ width: rate + '%' }} />
+                            </span>
+                          )}
+                          {formatRate(rate)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -775,7 +800,9 @@ function ProblemStatistics({
           <p className="practice-detail-stat-note">
             {problem.submission_count === 0
               ? '아직 집계된 제출이 없습니다.'
-              : '제출 결과 분포를 확인할 수 없습니다.'}
+              : scored
+                ? '제출 점수 분포를 확인할 수 없습니다.'
+                : '제출 결과 분포를 확인할 수 없습니다.'}
           </p>
         )}
       </section>

@@ -1278,3 +1278,77 @@ test('failed navigation save can be recovered and retried without browser storag
   assert.equal(files.get('reader-token' + draftPath).code, 'not lost');
   assert.equal(window.localStorage.length, 0);
 });
+
+test('subtask statistics show score counts including zero and unscored history', async () => {
+  Object.assign(problem, {
+    score_mode: 'ioi',
+    max_score: 100,
+    submission_count: 5,
+    score_counts: [
+      { score: 100, count: 1 },
+      { score: 30, count: 2 },
+      { score: 0, count: 1 },
+      { score: null, count: 1 },
+    ],
+  });
+  await mount();
+  await click(nav('풀이통계'));
+  const table = document.querySelector(
+    '[aria-labelledby="practice-verdicts-title"]',
+  );
+  assert.match(table.textContent, /제출 점수 분포/);
+  assert.deepEqual(
+    [...table.querySelectorAll('tbody tr')].map((row) =>
+      [...row.cells].map((cell) => cell.textContent),
+    ),
+    [
+      ['100점', '1', '20%'],
+      ['30점', '2', '40%'],
+      ['0점', '1', '20%'],
+      ['점수 미기록', '1', '20%'],
+    ],
+  );
+});
+
+test('full-credit-only problems retain the verdict distribution', async () => {
+  await mount();
+  await click(nav('풀이통계'));
+  const table = document.querySelector(
+    '[aria-labelledby="practice-verdicts-title"]',
+  );
+  assert.match(table.textContent, /제출 결과 분포/);
+  assert.match(table.textContent, /50%/);
+});
+
+test('a positive partial score keeps the attempt unsolved and shows the submitted maximum', async () => {
+  Object.assign(problem, {
+    my_status: 'wrong_answer',
+    my_score: 12,
+    my_score_max: 30,
+    score_mode: 'ioi',
+    max_score: 100,
+    has_solved: false,
+  });
+  submissions = [
+    {
+      id: 'partial',
+      problem_id: '101',
+      submission_number: 4,
+      language: 'cpp17',
+      status: 'time_limit_exceeded',
+      score: 12,
+      max_score: 30,
+      created_at: '2026-12-06T00:00:00Z',
+      is_own: true,
+      author_handle: 'reader',
+    },
+  ];
+  await mount(signedIn);
+  assert.match(
+    document.querySelector('.practice-solve-state').textContent,
+    /부분 정답 · 12 \/ 30점/,
+  );
+  await click(nav('내 제출'));
+  const result = document.querySelector('.practice-submission-result');
+  assert.match(result.textContent, /부분 정답12 \/ 30점시간 초과/);
+});

@@ -1,3 +1,4 @@
+import { scoreResult } from '@zoj/problem-workspace-ui';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { PracticeSubmission } from '@/domains/practice/api';
@@ -20,6 +21,7 @@ type Props = {
     | 'created_at'
     | 'execution_started_at'
     | 'score'
+    | 'max_score'
     | 'estimated_start_seconds'
     | 'estimate_reason'
   >;
@@ -35,6 +37,7 @@ export default function PracticeSubmissionResult({
   const [, tick] = useState(0);
   const status = normalizePracticeSubmissionStatus(submission.status);
   const pending = isPracticeSubmissionPending(status);
+  const result = scoreResult(submission.score, submission.max_score, status);
   const estimate = submissionStartEstimate({
     ...submission,
     status: status ?? submission.status,
@@ -52,7 +55,7 @@ export default function PracticeSubmissionResult({
   const content = (
     <>
       <span className="practice-submission-result__label" role="status">
-        {submissionStatusLabel(status)}
+        {result?.label ?? submissionStatusLabel(status)}
       </span>
       {pending && (
         <span className="practice-submission-result__elapsed">
@@ -67,23 +70,31 @@ export default function PracticeSubmissionResult({
         <Link
           to={to}
           className="practice-verdict practice-submission-result__verdict"
-          data-tone={submissionStatusTone(status)}
+          data-tone={result?.tone ?? submissionStatusTone(status)}
         >
           {content}
         </Link>
       ) : (
         <span
           className="practice-verdict practice-submission-result__verdict"
-          data-tone={submissionStatusTone(status)}
+          data-tone={result?.tone ?? submissionStatusTone(status)}
         >
           {content}
         </span>
       )}
       {showScore && !pending && typeof submission.score === 'number' && (
         <span className="practice-submission-result__score">
-          {submission.score}점
+          {submission.score}
+          {submission.max_score != null ? ' / ' + submission.max_score : ''}점
         </span>
       )}
+      {result?.tone === 'partial' &&
+        status !== 'wrong_answer' &&
+        status !== 'accepted' && (
+          <small className="practice-submission-result__estimate">
+            {submissionStatusLabel(status)}
+          </small>
+        )}
       {estimate && (
         <span className="practice-submission-result__estimate">{estimate}</span>
       )}
