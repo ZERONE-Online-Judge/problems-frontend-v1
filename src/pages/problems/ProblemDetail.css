@@ -783,3 +783,65 @@ button.practice-detail-secondary:disabled {
   text-underline-offset: 3px;
   font-weight: 600;
 }
+
+.practice-signin {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 16px 18px;
+  border: 1px solid #e2dffc;
+  border-radius: 14px;
+  background: #f7f7ff;
+  color: #373463;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.practice-signin p {
+  flex: 1;
+  margin: 0;
+}
+.practice-signin-icon,
+.practice-signin a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.practice-signin-icon {
+  color: var(--zoj-accent);
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #eae8ff;
+}
+.practice-signin a {
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 16px;
+  background: var(--zoj-accent);
+  color: white;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: 10px;
+}
+.practice-signin a:hover {
+  background: var(--zoj-accent-hover, #4338ca);
+}
+@media (max-width: 600px) {
+  .practice-signin {
+    font-size: 14px;
+    padding: 14px;
+    flex-wrap: wrap;
+  }
+  .practice-signin-icon {
+    display: none;
+  }
+  .practice-signin a {
+    width: 100%;
+    min-height: 44px;
+  }
+}

@@ -23,6 +23,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
+import { problemsLoginUrl } from '@/auth/session';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import ProblemSubmitPanel from '@/components/problem/ProblemSubmitPanel';
@@ -163,7 +164,7 @@ function ProblemWorkspace({
   access: ProblemsAccess;
 }) {
   const [search, setSearch] = useSearchParams();
-  const { state } = useLocation();
+  const { state, pathname, search: query, hash } = useLocation();
   const returnPath = state?.catalogLocation;
   const catalogPath =
     typeof returnPath === 'string' &&
@@ -333,13 +334,26 @@ function ProblemWorkspace({
           className="practice-detail-workspace"
           mode={workspaceMode}
           statement={
-            <StatementFontScope>
-              <ProblemStatement
-                problem={problem}
-                document={document}
-                language={language}
-              />
-            </StatementFontScope>
+            <>
+              {canJudge && !authenticated && !access.pending && (
+                <aside className="practice-signin" aria-label="문제 풀이 로그인">
+                  <span className="practice-signin-icon">
+                    <InterfaceIcon name="code" size={22} />
+                  </span>
+                  <p>로그인하면 코드를 제출하고 채점 결과를 확인할 수 있습니다.</p>
+                  <a href={problemsLoginUrl(pathname + query + hash)}>
+                    로그인하기 <InterfaceIcon name="arrowRight" size={15} />
+                  </a>
+                </aside>
+              )}
+              <StatementFontScope>
+                <ProblemStatement
+                  problem={problem}
+                  document={document}
+                  language={language}
+                />
+              </StatementFontScope>
+            </>
           }
           editor={
             authenticated ? (
