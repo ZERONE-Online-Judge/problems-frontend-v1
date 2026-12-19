@@ -91,7 +91,7 @@ button.zoj-select {
 }
 @media (max-width: 767px) {
   :is(select, button).zoj-select {
-    font-size: 16px !important;
+    font-size: var(--zoj-select-mobile-font-size, 16px) !important;
     min-height: 44px;
   }
   .zoj-select-option {

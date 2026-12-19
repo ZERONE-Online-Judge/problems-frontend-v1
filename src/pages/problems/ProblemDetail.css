@@ -384,15 +384,6 @@
 }
 
 @media (max-width: 440px) {
-  .practice-detail-tabs {
-    gap: 0 4px;
-  }
-
-  .practice-detail-tabs a {
-    padding-inline: 6px;
-    font-size: 13px;
-  }
-
   .practice-detail-stat-grid > div {
     padding: 8px;
   }
@@ -697,6 +688,20 @@
   font-weight: 650;
 }
 
+@media (max-width: 767px) {
+  .practice-detail-tabs :is(a, button) {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .practice-detail-toolbar .zoj-workspace-font-control {
+    --zoj-select-mobile-font-size: 13px;
+  }
+}
+
 @media (max-width: 640px) {
   .practice-detail-settings-content {
     width: calc(100vw - 32px);
@@ -705,12 +710,11 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     width: 100%;
-    gap: 0 3px;
+    justify-content: space-between;
+    gap: 0 2px;
   }
-  .practice-detail-tabs a,
-  .practice-detail-tabs button {
-    padding-inline: 7px;
-    font-size: 12px;
+  .practice-detail-tabs :is(a, button) {
+    padding-inline: clamp(4px, 5vw - 12px, 10px);
   }
   .practice-detail-toolbar {
     gap: 9px;
@@ -726,9 +730,9 @@
   .practice-detail-toolbar:has(.practice-detail-language)
     .zoj-workspace-font-control {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     min-width: 0;
-    gap: 4px;
+    gap: 7px;
   }
   .practice-detail-toolbar .zoj-workspace-views {
     grid-column: 1 / -1;
@@ -744,6 +748,14 @@
   }
   .practice-source-modal {
     padding: 16px;
+  }
+}
+
+@media (max-width: 374px) {
+  .practice-detail-toolbar:has(.practice-detail-language)
+    .zoj-workspace-font-control {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
 }
 
