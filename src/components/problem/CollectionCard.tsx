@@ -110,21 +110,23 @@ export function CollectionCard({
 }: Props) {
   return (
     <li>
-      <Link className="collection-tile" to={to}>
+      <div className="collection-tile solver-link-card">
         <div className="collection-band">
           <span>{label}</span>
           <Cover group={group} />
         </div>
         <div className="collection-info">
           <div className="collection-title">
-            <strong>{title}</strong>
+            <Link to={to} className="solver-card-link">
+              <strong>{title}</strong>
+            </Link>
             <ArrowUpRight size={19} />
           </div>
           {description && <p>{description}</p>}
           <div className="collection-owner">{byline}</div>
           <div className="collection-stats">{children}</div>
         </div>
-      </Link>
+      </div>
     </li>
   );
 }

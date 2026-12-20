@@ -83,7 +83,7 @@
 }
 .practice-catalog-heading .zoj-tier {
   width: var(--tier-size);
-  margin-top: 3px;
+  margin-top: 5px;
 }
 .practice-catalog-heading .catalog-badge {
   display: inline-block;

@@ -52,7 +52,13 @@ export function problemWorkspaceSearch(
   ])
     next.delete(key);
   if (tab !== 'status')
-    for (const key of ['handle', 'language_family', 'language', 'status'])
+    for (const key of [
+      'handle',
+      'language_family',
+      'language',
+      'status',
+      'sort',
+    ])
       next.delete(key);
   if (tab !== 'statement') next.delete('submission_id');
   return next;

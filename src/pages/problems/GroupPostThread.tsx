@@ -119,7 +119,9 @@ export default function GroupPostThread({
         <div className="practice-group-row-body">
           <strong>{post.title}</strong>
           <span className="practice-post-meta">
-            <AccountHandle user={post}>@{post.author_handle}</AccountHandle>
+            <AccountHandle user={post} handle={post.author_handle}>
+              @{post.author_handle}
+            </AccountHandle>
             <span aria-hidden="true">·</span>
             <ProblemsDate value={post.created_at} />
             {post.edited_at && <span>수정됨</span>}
@@ -250,7 +252,10 @@ function GroupComments({
                   <div>
                     <div className="practice-post-meta">
                       <strong>
-                        <AccountHandle user={comment}>
+                        <AccountHandle
+                          user={comment}
+                          handle={comment.author_handle}
+                        >
                           @{comment.author_handle}
                         </AccountHandle>
                       </strong>

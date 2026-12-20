@@ -324,17 +324,17 @@ function PostList({
             <ul className="practice-post-list">
               {items.map((post) => (
                 <li className="practice-post-row" key={post.post_id}>
-                  <Link
-                    className="practice-post-link"
-                    to={
-                      problemId
-                        ? questionPath(problemId) +
-                          '&post_id=' +
-                          encodeURIComponent(post.post_id)
-                        : postPath(post.post_id) + scopeSearch(scope)
-                    }
-                  >
-                    <span className="practice-post-title">
+                  <div className="practice-post-link solver-link-card">
+                    <Link
+                      className="practice-post-title solver-card-link"
+                      to={
+                        problemId
+                          ? questionPath(problemId) +
+                            '&post_id=' +
+                            encodeURIComponent(post.post_id)
+                          : postPath(post.post_id) + scopeSearch(scope)
+                      }
+                    >
                       {post.title}
                       <span
                         className="practice-comment-count"
@@ -342,7 +342,7 @@ function PostList({
                       >
                         {post.comment_count}
                       </span>
-                    </span>
+                    </Link>
                     <span className="practice-post-meta">
                       {problemId && (
                         <span className="practice-chip">
@@ -350,13 +350,13 @@ function PostList({
                         </span>
                       )}
                       <span>
-                        <AccountHandle user={post}>
+                        <AccountHandle user={post} handle={post.author_handle}>
                           @{post.author_handle}
                         </AccountHandle>
                       </span>
                       <ProblemsDate value={post.created_at} />
                     </span>
-                  </Link>
+                  </div>
                   {!problemId && (
                     <div className="practice-post-meta">
                       <span className="practice-chip">
@@ -703,7 +703,9 @@ function ThreadContent({
         </div>
         <div className="practice-post-meta">
           <strong>
-            <AccountHandle user={post}>@{post.author_handle}</AccountHandle>
+            <AccountHandle user={post} handle={post.author_handle}>
+              @{post.author_handle}
+            </AccountHandle>
           </strong>
           <ProblemsDate value={post.created_at} />
         </div>
@@ -737,7 +739,10 @@ function ThreadContent({
               <li key={comment.comment_id}>
                 <header className="practice-post-meta">
                   <strong>
-                    <AccountHandle user={comment}>
+                    <AccountHandle
+                      user={comment}
+                      handle={comment.author_handle}
+                    >
                       @{comment.author_handle}
                     </AccountHandle>
                   </strong>

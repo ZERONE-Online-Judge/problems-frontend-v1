@@ -132,3 +132,11 @@ test('result metadata uses byte units and a start estimate only before judging b
     null,
   );
 });
+
+test('relative times use completed months in Korea including leap days', async () => {
+  const {submissionAge}=await import('../src/domains/practice/submissionDisplay.ts');
+  const start=Date.parse('2024-01-31T09:30:00+09:00');
+  for (const [age,expected] of [[0,'방금 전'],[59,'59초 전'],[60,'1분 전'],[3600,'1시간 전'],[86400,'1일 전'],[29*86400-1,'28일 전'],[29*86400,'1달 전'],[366*86400,'1년 전']]){
+    assert.equal(submissionAge(start,start+age*1000),expected);
+  }
+});

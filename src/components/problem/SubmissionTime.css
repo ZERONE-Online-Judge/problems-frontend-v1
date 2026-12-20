@@ -1,0 +1,28 @@
+button.practice-submitted-at {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 5px 0;
+  cursor: help;
+  font: inherit;
+  white-space: nowrap;
+}
+button.practice-submitted-at:is(:hover, :focus-visible) {
+  color: var(--zoj-accent);
+}
+.practice-submitted-exact {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  width: min(224px, calc(100vw - 16px));
+  padding: 8px;
+  border-radius: 8px;
+  background: #182039;
+  color: white;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 4px 16px #10183322;
+  pointer-events: none;
+}

@@ -362,7 +362,7 @@ function ProblemWorkspace({
         <ProblemQuestions problemId={problem.id} access={access} />
       ) : view === 'statistics' ? (
         <div className="practice-detail-workspace">
-          <ProblemStatistics problem={problem} authenticated={privateReady} />
+          <ProblemStatistics problem={problem} />
         </div>
       ) : (
         <ResizableProblemWorkspace
@@ -726,13 +726,7 @@ function LanguageLimits({
   );
 }
 
-function ProblemStatistics({
-  problem,
-  authenticated,
-}: {
-  problem: PracticeProblem;
-  authenticated: boolean;
-}) {
+function ProblemStatistics({ problem }: { problem: PracticeProblem }) {
   const userRate =
     problem.attempted_count && problem.solved_count != null
       ? (problem.solved_count / problem.attempted_count) * 100
@@ -842,7 +836,7 @@ function ProblemStatistics({
           </p>
         )}
       </section>
-      <ProblemRecords problem={problem} canViewSubmissions={authenticated} />
+      <ProblemRecords problem={problem} />
     </section>
   );
 }

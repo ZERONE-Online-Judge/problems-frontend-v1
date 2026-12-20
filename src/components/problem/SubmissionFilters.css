@@ -78,3 +78,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.practice-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.practice-history-actions button.zoj-select {
+  width: 123px;
+  min-height: 34px;
+  font-size: 13px;
+}

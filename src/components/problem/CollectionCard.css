@@ -155,16 +155,16 @@
 .collection-stats progress::-webkit-progress-value {
   background: var(--cover);
 }
-.collection-tile:is(:hover, :focus-visible) {
+.collection-tile:is(:hover, :focus-within) {
   border-color: color-mix(in srgb, var(--cover) 54%, white);
   box-shadow: 0 8px 24px #383a7510;
 }
-.collection-tile:is(:hover, :focus-visible) .collection-title,
-.collection-tile:is(:hover, :focus-visible) .collection-title svg {
+.collection-tile:is(:hover, :focus-within) .collection-title,
+.collection-tile:is(:hover, :focus-within) .collection-title svg {
   color: var(--cover);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .collection-tile:is(:hover, :focus-visible) .collection-cover {
+  .collection-tile:is(:hover, :focus-within) .collection-cover {
     transform: translateY(-3px) rotate(3deg);
   }
 }

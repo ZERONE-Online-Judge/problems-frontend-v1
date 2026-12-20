@@ -537,7 +537,7 @@ function ProblemsAccount({
             <dl className="practice-registered-id">
               <dt>등록한 아이디</dt>
               <dd>
-                <AccountHandle user={access.profile}>
+                <AccountHandle user={access.profile} handle={access.profile.handle}>
                   @{access.profile.handle}
                 </AccountHandle>
               </dd>

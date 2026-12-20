@@ -1019,7 +1019,7 @@ test('submission filters combine language and outcome without leaving this probl
   const filters = calls
     .filter(([kind]) => kind === 'submissions')
     .at(-1)
-    .at(-1);
+    .at(-2);
   assert.deepEqual(filters, {
     handle: 'reader',
     language_family: 'python',
@@ -1743,4 +1743,49 @@ test('problem detail displays the tier at the start of the heading', async () =>
     document.querySelector('.practice-detail-status-line .zoj-tier'),
     null,
   );
+});
+
+test('profile and submission timestamp open without changing location', async () => {
+  submissions = [{ id: 'a1', author_handle: 'author', language: 'java21',
+    status: 'accepted', problem_id: '101', created_at: new Date(Date.now()-95000).toISOString() }];
+  const original = apiMocks.requestProblems;
+  apiMocks.requestProblems = async (path, opts) => path.startsWith('/public/profiles/author?')
+    ? {handle:'author',avatar_emoji:'🐧',rank:2,solved_count:1,problems:[{id:'7',title:'일곱 번째'}]}
+    : original(path, opts);
+  try {
+    const url='/problems/101?view=status&handle=author';
+    await mount(signedIn, url);
+    const time=document.querySelector('.practice-submitted-at');
+    assert.equal(time.textContent, '1분 전');
+    await click(time);
+    assert.match(document.querySelector('[role=tooltip]').textContent,/KST/);
+    await click(time);
+    assert.equal(document.querySelector('[role=tooltip]'),null);
+    await click(document.querySelector('.practice-table-handle'));
+    await flush();
+    const dialog = document.querySelector('dialog');
+    assert.match(dialog.textContent,/🐧@author/);
+    assert.match(dialog.textContent,/2위/);
+    assert.equal(dialog.querySelector('a').getAttribute('href'),'/problems/7');
+    assert.equal(location(),url);
+  } finally {apiMocks.requestProblems=original;}
+});
+
+test('short coding requests accepted rows and drops the old offset',async()=>{
+  await mount(signedIn,'/problems/101?view=status&status=wrong_answer&language_family=cpp');
+  const select=document.querySelector('.practice-history-actions select');
+  assert.ok(select);
+  await act(async()=>{
+    select.value='shortest';
+    select.dispatchEvent(new window.Event('change',{bubbles:true}));
+  });
+  await flush();
+  assert.match(location(),/sort=shortest/);
+  const call=calls.filter(([kind])=>kind==='submissions').at(-1);
+  assert.equal(call.at(-1),'shortest');
+  assert.equal(call.at(-2).status,'accepted');
+  assert.equal(call.at(-2).language_family,'cpp');
+  assert.equal(document.querySelector('select[name=status]').disabled,true);
+  await click(button('초기화'));
+  assert.equal(location(),'/problems/101?view=status');
 });

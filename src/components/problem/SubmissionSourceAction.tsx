@@ -123,7 +123,10 @@ export function SubmissionSourceModal({
             <p>
               {submission.author_handle && (
                 <>
-                  <AccountHandle user={submission}>
+                  <AccountHandle
+                    user={submission}
+                    handle={submission.author_handle}
+                  >
                     @{submission.author_handle}
                   </AccountHandle>{' '}
                   ·{' '}

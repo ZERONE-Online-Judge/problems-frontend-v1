@@ -1,3 +1,4 @@
+import SubmissionTime from '@/components/problem/SubmissionTime';
 import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +26,6 @@ import {
 } from '@/domains/practice/submissionDisplay';
 import { parseProblemsPage } from '@/domains/practice/submissionPagination';
 import {
-  ProblemsDate,
   ProblemsError,
   ProblemsLoading,
   ProblemsPager,
@@ -261,19 +261,13 @@ export default function PublicSubmissions({
                       </td>
                       <td>
                         {item.author_handle ? (
-                          <Link
+                          <AccountHandle
                             className="practice-table-handle"
-                            title={item.author_handle}
-                            to={{
-                              search:
-                                '?handle=' +
-                                encodeURIComponent(item.author_handle),
-                            }}
+                            user={item}
+                            handle={item.author_handle}
                           >
-                            <AccountHandle user={item}>
-                              {item.author_handle}
-                            </AccountHandle>
-                          </Link>
+                            {item.author_handle}
+                          </AccountHandle>
                         ) : (
                           '—'
                         )}
@@ -319,7 +313,7 @@ export default function PublicSubmissions({
                       </td>
                       <td>{sourceLengthLabel(item.source_length_bytes)}</td>
                       <td>
-                        <ProblemsDate value={item.created_at} />
+                        <SubmissionTime value={item.created_at} />
                       </td>
                     </tr>
                   ))}

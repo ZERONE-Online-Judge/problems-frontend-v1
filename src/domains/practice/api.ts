@@ -406,6 +406,7 @@ export function listProblemSubmissions(
   offset: number,
   limit: number,
   filters: SubmissionFilters = {},
+  sort: 'latest' | 'shortest' = 'latest',
 ) {
   const query = new URLSearchParams({
     scope,
@@ -414,6 +415,7 @@ export function listProblemSubmissions(
   });
   for (const [key, value] of Object.entries(filters))
     if (value) query.set(key, value);
+  if (sort === 'shortest') query.set('sort', sort);
   return request<Collection<PracticeSubmission>>(
     problemPath(problemId) + '/submissions?' + query,
     { token, signal },

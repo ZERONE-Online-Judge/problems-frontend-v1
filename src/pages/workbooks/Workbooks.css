@@ -201,11 +201,22 @@
   display: flex;
   min-width: 0;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 22px;
   color: var(--practice-accent);
   font-size: 14px;
+}
+
+.workbook-picker-problem .practice-problem-number {
+  flex: none;
+}
+
+.workbook-picker-problem .zoj-tier {
+  display: grid;
+  align-items: center;
+  height: 1lh;
+  line-height: inherit;
 }
 
 .workbook-picker-problem a {

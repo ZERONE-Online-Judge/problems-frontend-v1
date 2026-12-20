@@ -243,7 +243,9 @@ function GroupRow({ group }: { group: GroupSummary }) {
         <>
           <span>
             그룹장{' '}
-            <AccountHandle user={group}>@{group.owner_handle}</AccountHandle>
+            <AccountHandle user={group} handle={group.owner_handle}>
+              @{group.owner_handle}
+            </AccountHandle>
           </span>
           {group.role && <span>{groupRoleLabels[group.role]}</span>}
         </>
@@ -317,7 +319,10 @@ function InvitationRows({ token }: { token: string }) {
               <div className="practice-group-row-body">
                 <strong>{invitation.group_name}</strong>
                 <span className="practice-post-meta">
-                  <AccountHandle user={invitation}>
+                  <AccountHandle
+                    user={invitation}
+                    handle={invitation.inviter_handle}
+                  >
                     @{invitation.inviter_handle}
                   </AccountHandle>{' '}
                   님의 초대 <ProblemsDate value={invitation.created_at} />
@@ -602,7 +607,9 @@ function GroupContent({
           <div className="practice-group-hero-meta">
             <span>
               그룹장{' '}
-              <AccountHandle user={group}>@{group.owner_handle}</AccountHandle>
+              <AccountHandle user={group} handle={group.owner_handle}>
+                @{group.owner_handle}
+              </AccountHandle>
             </span>
             <GroupCounts group={group} />
           </div>
@@ -844,7 +851,9 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
             <div className="practice-group-row-body">
               <div className="practice-group-title">
                 <strong>
-                  <AccountHandle user={member}>@{member.handle}</AccountHandle>
+                  <AccountHandle user={member} handle={member.handle}>
+                    @{member.handle}
+                  </AccountHandle>
                 </strong>
                 <span className="practice-chip">
                   {groupRoleLabels[member.role]}

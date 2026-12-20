@@ -1,3 +1,5 @@
+import SubmissionTime from '@/components/problem/SubmissionTime';
+import Select from '@/shared/ui/Select';
 import AccountHandle from '@/components/common/AccountHandle';
 import {
   keepPreviousData,
@@ -33,7 +35,6 @@ import {
 import { SubmissionGuide } from './WorkspaceViewGuide';
 import { PracticeSubmissionTabs } from './PublicSubmissions';
 import {
-  ProblemsDate,
   ProblemsError,
   ProblemsGate,
   ProblemsLoading,
@@ -131,7 +132,10 @@ function SubmissionHistory({
   const [viewedSource, setViewedSource] = useState<PracticeSubmission | null>(
     null,
   );
+  const showSort = Boolean(problemId) && scope === 'all';
+  const shortest = showSort && search.get('sort') === 'shortest';
   const filters = readSubmissionFilters(search);
+  if (shortest) filters.status = 'accepted';
   const query = useQuery({
     queryKey: [
       'practice',
@@ -139,6 +143,7 @@ function SubmissionHistory({
       tokenQueryIdentity(token),
       problemId,
       scope,
+      shortest,
       filters,
       page,
     ],
@@ -152,6 +157,7 @@ function SubmissionHistory({
             page * pageSize,
             pageSize,
             filters,
+            shortest ? 'shortest' : 'latest',
           )
         : listPracticeSubmissions(
             token,
@@ -263,25 +269,55 @@ function SubmissionHistory({
               />
             )}
         </div>
-        <button
-          type="button"
-          className="practice-button practice-button--compact"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          새로고침
-        </button>
+        <div className="practice-history-actions">
+          {showSort && (
+            <Select
+              aria-label="채점현황 정렬"
+              value={shortest ? 'shortest' : 'latest'}
+              onChange={(event) => {
+                const params = submissionPageSearch(search, 0, {
+                  parameter: pageParameter,
+                  problemId,
+                });
+                if (event.currentTarget.value === 'shortest')
+                  params.set('sort', 'shortest');
+                else params.delete('sort');
+                setSearch(params);
+              }}
+            >
+              <option value="latest">최신순</option>
+              <option value="shortest">숏 코딩 순</option>
+            </Select>
+          )}
+          <button
+            type="button"
+            className="practice-button practice-button--compact"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            새로고침
+          </button>
+        </div>
       </header>
       <SubmissionFilters
-        key={JSON.stringify(filters)}
+        key={JSON.stringify([filters, shortest])}
+        acceptedOnly={shortest}
         filters={filters}
         label={problemId ? '이 문제의 제출 검색' : '내 제출 검색'}
         onApply={(values) =>
-          setSearch(submissionFiltersSearch(search, values, pageParameter))
+          setSearch(
+            submissionFiltersSearch(
+              search,
+              shortest ? { ...values, status: '' } : values,
+              pageParameter,
+            ),
+          )
         }
-        onReset={() =>
-          setSearch(submissionFiltersSearch(search, {}, pageParameter))
-        }
+        onReset={() => {
+          const params = submissionFiltersSearch(search, {}, pageParameter);
+          if (showSort) params.delete('sort');
+          setSearch(params);
+        }}
       />
       {(query.isPending || query.isPlaceholderData) && (
         <ProblemsLoading>제출 내역을 불러오고 있습니다.</ProblemsLoading>
@@ -314,14 +350,13 @@ function SubmissionHistory({
                     {scope === 'all' && (
                       <td>
                         {item.author_handle ? (
-                          <span
+                          <AccountHandle
                             className="practice-table-handle"
-                            title={'@' + item.author_handle}
+                            user={item}
+                            handle={item.author_handle}
                           >
-                            <AccountHandle user={item}>
-                              @{item.author_handle}
-                            </AccountHandle>
-                          </span>
+                            @{item.author_handle}
+                          </AccountHandle>
                         ) : (
                           '—'
                         )}
@@ -373,7 +408,7 @@ function SubmissionHistory({
                       </span>
                     </td>
                     <td>
-                      <ProblemsDate value={item.created_at} />
+                      <SubmissionTime value={item.created_at} />
                     </td>
                   </tr>
                 ))}

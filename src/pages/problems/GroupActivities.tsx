@@ -229,7 +229,9 @@ export function GroupProgress({
               {query.data.items.map((item) => (
                 <tr key={item.handle}>
                   <td>
-                    <AccountHandle user={item}>@{item.handle}</AccountHandle>
+                    <AccountHandle user={item} handle={item.handle}>
+                      @{item.handle}
+                    </AccountHandle>
                   </td>
                   <td>
                     {item.attempted_count} / {query.data.problem_count}

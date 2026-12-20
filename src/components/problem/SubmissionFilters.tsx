@@ -15,6 +15,7 @@ type Props = {
   onReset: () => void;
   label: string;
   showHandle?: boolean;
+  acceptedOnly?: boolean;
   extraFields?: { submission_id?: string; problem_id?: string };
   onApplyExtra?: (
     values: FilterValues,
@@ -28,6 +29,7 @@ export default function SubmissionFilters({
   onReset,
   label,
   showHandle = true,
+  acceptedOnly = false,
   extraFields,
   onApplyExtra,
 }: Props) {
@@ -90,7 +92,11 @@ export default function SubmissionFilters({
         </label>
         <label>
           결과
-          <Select name="status" defaultValue={filters.status}>
+          <Select
+            name="status"
+            disabled={acceptedOnly}
+            defaultValue={filters.status}
+          >
             <option value="">전체 결과</option>
             {publicSubmissionStatuses.map((item) => (
               <option key={item.value} value={item.value}>

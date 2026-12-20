@@ -251,7 +251,7 @@ function WorkbookRow({
       byline={
         <>
           <span>
-            <AccountHandle user={workbook}>
+            <AccountHandle user={workbook} handle={workbook.author_handle}>
               @{workbook.author_handle}
             </AccountHandle>
           </span>
@@ -394,7 +394,7 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
               group={Boolean(workbook.group_id)}
             />
             <span>
-              <AccountHandle user={workbook}>
+              <AccountHandle user={workbook} handle={workbook.author_handle}>
                 @{workbook.author_handle}
               </AccountHandle>
             </span>

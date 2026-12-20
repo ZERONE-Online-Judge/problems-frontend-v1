@@ -1,0 +1,189 @@
+button.solver-handle {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+button.solver-handle:hover,
+button.solver-handle:focus-visible {
+  color: var(--zoj-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.solver-profile {
+  font-size: 14px;
+}
+.solver-card,
+.solver-counts dt,
+.solver-list-heading,
+.solver-list-heading nav,
+.solver-list a {
+  display: flex;
+  align-items: center;
+}
+.solver-card {
+  gap: 14px;
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.solver-card strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.solver-avatar {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eeedff;
+  color: var(--zoj-accent);
+  font-size: 25px;
+  font-weight: 700;
+  flex: none;
+  overflow: hidden;
+}
+.solver-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.solver-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 18px 0 8px;
+  padding: 14px 0;
+  border-radius: 12px;
+  background: var(--zoj-surface);
+}
+.solver-counts > div {
+  padding: 0 18px;
+}
+.solver-counts > div + div {
+  border-left: 1px solid var(--zoj-border);
+}
+.solver-counts dt {
+  font-size: 13px;
+  gap: 6px;
+  color: var(--zoj-muted);
+  font-weight: 550;
+}
+.solver-counts dt svg {
+  color: var(--zoj-accent);
+}
+.solver-counts dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+.solver-note,
+.solver-empty {
+  color: var(--zoj-muted);
+  margin: 0;
+  line-height: 1.6;
+  font-size: 12px;
+}
+.solver-list-heading {
+  justify-content: space-between;
+  margin: 22px 0 8px;
+}
+.solver-list-heading h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.solver-list-heading nav {
+  gap: 8px;
+  font-size: 12px;
+  color: var(--zoj-muted);
+}
+.solver-list-heading button {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--zoj-border);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  color: var(--zoj-ink);
+  background: transparent;
+  cursor: pointer;
+}
+.solver-list-heading button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.solver-list-heading button:enabled:hover {
+  background: var(--zoj-surface-hover);
+}
+.solver-list {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.solver-list li {
+  border-top: 1px solid var(--zoj-border);
+}
+.solver-list a {
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 0;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.5;
+}
+.solver-list a:hover {
+  color: var(--zoj-accent);
+}
+.solver-list .zoj-tier {
+  width: 16px;
+  flex: none;
+}
+.solver-list a > span:first-child {
+  font-size: 13px;
+  color: var(--zoj-muted);
+  font-variant-numeric: tabular-nums;
+}
+.solver-list a > span:last-child {
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+@media (max-width: 380px) {
+  .solver-card {
+    font-size: 16px;
+    gap: 9px;
+  }
+  .solver-avatar {
+    width: 42px;
+    height: 42px;
+  }
+  .solver-counts > div {
+    padding: 0 10px;
+  }
+}
+/* Stretch the title link over the card without nesting its author button. */
+.solver-link-card {
+  position: relative;
+}
+.solver-link-card .solver-card-link {
+  text-decoration: none;
+  color: inherit;
+}
+.solver-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.solver-link-card .solver-handle {
+  position: relative;
+  z-index: 2;
+}

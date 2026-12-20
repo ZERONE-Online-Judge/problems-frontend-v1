@@ -36,7 +36,7 @@
   --light: #a7cbff;
   --tint: #f2f7ff;
 }
-.home-workbooks a {
+.home-workbook-card {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: clamp(14px, 1.6vw, 28px);
@@ -48,7 +48,7 @@
   border-radius: 18px;
   background: linear-gradient(115deg, var(--tint), white);
 }
-.home-workbooks a:hover {
+.home-workbook-card:hover {
   border-color: var(--cover);
   color: var(--zh-purple);
 }
@@ -131,7 +131,7 @@
     grid-template-columns: 100%;
     gap: 12px;
   }
-  .home-workbooks a {
+  .home-workbook-card {
     min-height: 94px;
     padding: 18px 20px;
     gap: 18px;

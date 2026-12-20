@@ -1,12 +1,7 @@
 import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  requestProblems,
-  problemPath,
-  type PracticeProblem,
-} from '@/domains/practice/api';
+import { requestProblems, type PracticeProblem } from '@/domains/practice/api';
 import { judgeLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
 import Select from '@/shared/ui/Select';
 import { ProblemsError, ProblemsLoading, ProblemsPager } from './parts';
@@ -30,10 +25,8 @@ const formats = {
 
 export default function ProblemRecords({
   problem,
-  canViewSubmissions = false,
 }: {
   problem: PracticeProblem;
-  canViewSubmissions?: boolean;
 }) {
   const [sort, setSort] = useState<keyof typeof formats>('runtime');
   const [language, setLanguage] = useState('');
@@ -140,30 +133,13 @@ export default function ProblemRecords({
                   <tr key={index}>
                     <td>{page * pageSize + index + 1}</td>
                     <td>
-                      {canViewSubmissions ? (
-                        <Link
-                          className="practice-table-handle"
-                          title={record.author_handle}
-                          to={
-                            problemPath(problem.id) +
-                            '?view=status&handle=' +
-                            encodeURIComponent(record.author_handle)
-                          }
-                        >
-                          <AccountHandle user={record}>
-                            {record.author_handle}
-                          </AccountHandle>
-                        </Link>
-                      ) : (
-                        <span
-                          className="practice-table-handle"
-                          title={`${record.author_handle} · 로그인한 뒤 이 사용자의 제출을 확인할 수 있습니다.`}
-                        >
-                          <AccountHandle user={record}>
-                            {record.author_handle}
-                          </AccountHandle>
-                        </span>
-                      )}
+                      <AccountHandle
+                        className="practice-table-handle"
+                        user={record}
+                        handle={record.author_handle}
+                      >
+                        {record.author_handle}
+                      </AccountHandle>
                     </td>
                     <td>{judgeLanguageLabel(record.language)}</td>
                     {scored && <td>{record.score ?? '—'}</td>}

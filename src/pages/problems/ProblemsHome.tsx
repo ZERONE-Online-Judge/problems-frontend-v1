@@ -106,19 +106,24 @@ export function ProblemsHome() {
             <ul className="home-workbooks">
               {books.data.items.map((book) => (
                 <li key={book.id}>
-                  <Link to={workbookPath(book.id)}>
+                  <div className="home-workbook-card solver-link-card">
                     <span className="home-book-cover" aria-hidden="true" />
                     <span>
-                      <strong>{book.title}</strong>
+                      <Link
+                        className="solver-card-link"
+                        to={workbookPath(book.id)}
+                      >
+                        <strong>{book.title}</strong>
+                      </Link>
                       <small>
                         {book.problem_count}문제 ·{' '}
-                        <AccountHandle user={book}>
+                        <AccountHandle user={book} handle={book.author_handle}>
                           @{book.author_handle}
                         </AccountHandle>
                       </small>
                     </span>
                     <InterfaceIcon name="arrowRight" size={18} />
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>

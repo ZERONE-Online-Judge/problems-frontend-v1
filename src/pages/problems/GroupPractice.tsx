@@ -417,7 +417,9 @@ function PracticeStandings({
             <tr key={item.handle} role="row">
               <td role="cell">{item.rank}</td>
               <td role="cell">
-                <AccountHandle user={item}>@{item.handle}</AccountHandle>
+                <AccountHandle user={item} handle={item.handle}>
+                  @{item.handle}
+                </AccountHandle>
               </td>
               <td role="cell">
                 <small

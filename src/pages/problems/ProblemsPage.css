@@ -98,17 +98,25 @@
   overscroll-behavior: contain;
 }
 @media (max-width: 340px) {
-  .practice-page .zoj-header:has(zoj-admin-shortcut:not([hidden])) .zoj-header__inner {
+  .practice-page
+    .zoj-header:has(zoj-admin-shortcut:not([hidden]))
+    .zoj-header__inner {
     gap: 4px;
   }
-  .practice-page .zoj-header:has(zoj-admin-shortcut:not([hidden])) .zoj-header__home {
+  .practice-page
+    .zoj-header:has(zoj-admin-shortcut:not([hidden]))
+    .zoj-header__home {
     gap: 4px;
   }
-  .practice-page .zoj-header:has(zoj-admin-shortcut:not([hidden])) .zoj-header__mark {
+  .practice-page
+    .zoj-header:has(zoj-admin-shortcut:not([hidden]))
+    .zoj-header__mark {
     width: 24px;
     height: 24px;
   }
-  .practice-page .zoj-header:has(zoj-admin-shortcut:not([hidden])) :is(.zoj-header__name, .zoj-header__product) {
+  .practice-page
+    .zoj-header:has(zoj-admin-shortcut:not([hidden]))
+    :is(.zoj-header__name, .zoj-header__product) {
     font-size: 15px;
   }
 }
@@ -353,7 +361,9 @@
 .practice-operator-handle > zoj-service-master-badge {
   flex: none;
 }
-.practice-table :is(a, span).practice-table-handle {
+.practice-table .practice-table-handle {
+  color: var(--practice-accent);
+  font-weight: 650;
   display: block;
   width: max-content;
   min-width: 0;
