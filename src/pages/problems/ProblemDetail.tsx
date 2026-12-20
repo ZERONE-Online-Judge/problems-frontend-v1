@@ -43,6 +43,7 @@ import {
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   getPracticeProblem,
+  requestProblems,
   problemPath,
   getPracticeSubmission,
   submitPracticeSolution,
@@ -412,6 +413,7 @@ function ProblemWorkspace({
                         search.get('submission_id') || undefined
                       }
                       problem={problem}
+                      statementLanguage={language}
                       token={token}
                       standalone={layout === 'code'}
                     />
@@ -795,6 +797,7 @@ function ProblemStatistics({ problem }: { problem: PracticeProblem }) {
 }
 
 function PracticeSubmit({
+  statementLanguage,
   problem,
   token,
   standalone,
@@ -804,6 +807,7 @@ function PracticeSubmit({
   problem: PracticeProblem;
   token: string;
   standalone: boolean;
+  statementLanguage: string;
   sourceSubmissionId?: string;
   onResume?: (id: string) => void;
 }) {
@@ -1076,6 +1080,28 @@ function PracticeSubmit({
         </div>
       ) : null}
       <ProblemSubmitPanel
+        sampleRunner={{
+          start: (signal) =>
+            requestProblems(problemPath(problem.id) + '/sample-runs', {
+              token,
+              signal,
+              method: 'POST',
+              body: {
+                language,
+                source_code: draft.code,
+                statement_language: statementLanguage,
+              },
+            }),
+          read: (run, signal) =>
+            requestProblems(
+              problemPath(problem.id) +
+                '/sample-runs/' +
+                encodeURIComponent(run),
+              { token, signal },
+            ),
+          error: (error) =>
+            formatUserApiError(error, '예제 테스트를 진행하지 못했습니다'),
+        }}
         templatePreference={{
           kind: settings.templates[language] ?? 'basic',
           onChange: (kind) =>

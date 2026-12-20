@@ -30,6 +30,8 @@ import {
   respondToGroupInvitation,
   saveGroup,
   setGroupMemberRole,
+  transferGroup,
+  type GroupCounts as AccountGroupCounts,
   type Group,
   type GroupInvitation,
   type GroupMember,
@@ -69,7 +71,13 @@ const groupTabs = [
   { value: 'settings', label: '설정' },
 ] as const;
 
-export function GroupsIndex({ access }: { access: ProblemsAccess }) {
+export function GroupsIndex({
+  access,
+  counts,
+}: {
+  access: ProblemsAccess;
+  counts?: AccountGroupCounts;
+}) {
   const [search] = useSearchParams();
   const scope =
     groupScopes.find(({ value }) => value === search.get('scope'))?.value ??
@@ -97,6 +105,15 @@ export function GroupsIndex({ access }: { access: ProblemsAccess }) {
               aria-current={scope === value ? 'page' : undefined}
             >
               {label}
+              {counts &&
+                value !== 'public' &&
+                (value === 'mine' || counts.invitations > 0) && (
+                  <span
+                    className={`group-nav-count${value === 'invitations' ? ' is-invited' : ''}`}
+                  >
+                    {counts[value]}
+                  </span>
+                )}
             </Link>
           ))}
         </nav>
@@ -572,9 +589,9 @@ function GroupContent({
 
   async function leaveGroup() {
     if (
-      await confirm(`${group.name} 그룹에서 나갈까요?`, {
-        title: '그룹 나가기',
-        confirmLabel: '나가기',
+      await confirm(`${group.name} 그룹에서 탈퇴할까요?`, {
+        title: '그룹 탈퇴',
+        confirmLabel: '탈퇴',
       })
     )
       actions.mutate('leave');
@@ -584,7 +601,7 @@ function GroupContent({
     if (
       await confirm(
         '그룹을 삭제할까요? 그룹 문제셋은 작성자의 비공개 문제셋으로 남습니다.',
-        { title: '그룹 삭제' },
+        { title: '그룹 삭제', confirmLabel: '그룹 삭제' },
       )
     )
       actions.mutate('delete');
@@ -635,7 +652,7 @@ function GroupContent({
             disabled={actions.isPending}
             onClick={() => void leaveGroup()}
           >
-            그룹 나가기
+            그룹 탈퇴
           </button>
         )}
       </section>
@@ -813,9 +830,10 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
       role,
     }: {
       handle: string;
-      role?: 'admin' | 'member';
+      role?: 'admin' | 'member' | 'owner';
     }) => {
-      if (role) await setGroupMemberRole(token, group.id, handle, role);
+      if (role === 'owner') await transferGroup(token, group.id, handle);
+      else if (role) await setGroupMemberRole(token, group.id, handle, role);
       else await removeGroupMember(token, group.id, handle);
     },
     onSuccess: () => {
@@ -829,6 +847,19 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
       void client.invalidateQueries({ queryKey: groupQueryKey });
     },
   });
+
+  async function delegate(handle: string) {
+    if (
+      await confirm(
+        `@${handle} 님에게 그룹장을 위임할까요? 위임하면 나는 일반 멤버가 되며 그룹을 관리하거나 삭제할 수 없습니다.`,
+        {
+          title: '그룹장 위임',
+          confirmLabel: '위임하기',
+        },
+      )
+    )
+      membership.mutate({ handle, role: 'owner' });
+  }
 
   async function removeMember(handle: string) {
     if (
@@ -900,6 +931,16 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
                   onClick={() => void changeRole(member)}
                 >
                   {member.role === 'admin' ? '관리자 해제' : '관리자로 지정'}
+                </button>
+              )}
+              {owner && member.role !== 'owner' && (
+                <button
+                  type="button"
+                  className="practice-button practice-button--compact"
+                  disabled={membership.isPending}
+                  onClick={() => void delegate(member.handle)}
+                >
+                  그룹장 위임
                 </button>
               )}
               {member.role !== 'owner' &&

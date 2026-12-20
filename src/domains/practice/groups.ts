@@ -180,6 +180,19 @@ export function joinGroup(token: string, id: string) {
   });
 }
 
+export type GroupCounts = { mine: number; invitations: number };
+
+export function getGroupCounts(token: string, signal: AbortSignal) {
+  return requestProblems<GroupCounts>('/groups/counts', { token, signal });
+}
+
+export function transferGroup(token: string, id: string, handle: string) {
+  return requestProblems<Group>(
+    groupResource(id) + '/members/' + encodeURIComponent(handle) + '/ownership',
+    { method: 'PUT', token },
+  );
+}
+
 export function removeGroupMember(token: string, id: string, handle: string) {
   return requestProblems<void>(
     groupResource(id) + '/members/' + encodeURIComponent(handle),

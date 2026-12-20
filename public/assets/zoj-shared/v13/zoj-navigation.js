@@ -67,6 +67,31 @@ function link([title, href], active = false) {
   return a;
 }
 class SiteNavigation extends HTMLElement {
+  static observedAttributes = ['data-group-count', 'data-invitation-count'];
+  attributeChangedCallback() {
+    this.updateGroupCounts();
+  }
+  updateGroupCounts() {
+    if (this.getAttribute('product') !== 'problems') return;
+    const href = url('problems', '/problems/groups');
+    for (const link of this.querySelectorAll('a[href="' + href + '"]')) {
+      for (const badge of link.querySelectorAll('.group-nav-count'))
+        badge.remove();
+      const add = (value, label, invite = false) => {
+        if (!/^\d+$/.test(value) || (invite && value === '0')) return;
+        const badge = document.createElement('span');
+        badge.className = 'group-nav-count' + (invite ? ' is-invited' : '');
+        badge.title = label;
+        badge.setAttribute('aria-label', label);
+        badge.textContent = invite ? '초대 ' + value : value;
+        link.append(badge);
+      };
+      const count = this.getAttribute('data-group-count');
+      const invitations = this.getAttribute('data-invitation-count');
+      add(count, '내 그룹 ' + count + '개');
+      add(invitations, '받은 초대 ' + invitations + '건', true);
+    }
+  }
   connectedCallback() {
     this.controller?.abort();
     this.controller = new AbortController();
@@ -124,6 +149,7 @@ class SiteNavigation extends HTMLElement {
         (product === 'problems' && /^\/problems\/\d+\/?$/.test(prevPath)) ||
         (product === 'editor' && /^\/problems\/[^/]+/.test(prevPath));
       tabs.replaceChildren(...(compact ? [] : local()));
+      this.updateGroupCounts();
       const active = tabs.querySelector('[aria-current]');
       if (active)
         window.requestAnimationFrame(() => {
@@ -171,8 +197,9 @@ class SiteNavigation extends HTMLElement {
           ]),
         );
       results.replaceChildren(...filtered);
+      this.updateGroupCounts();
     };
-    function open(isSearch) {
+    const open = (isSearch) => {
       sheet.setAttribute('aria-label', isSearch ? '검색' : '메뉴');
       el('.zs-heading strong').textContent = isSearch ? '검색' : '메뉴';
       field.hidden = !isSearch;
@@ -182,13 +209,14 @@ class SiteNavigation extends HTMLElement {
       else {
         menuGroup(primary());
         menuGroup(local());
+        this.updateGroupCounts();
         if (product === 'home')
           menuGroup([link(['도움말', url('home', '/support/help/')])]);
         menuGroup(support.map((x) => link(x)));
       }
       sheet.showModal();
       (isSearch ? field : el('.zs-heading button')).focus();
-    }
+    };
     el('.zs-heading button').onclick = () => sheet.close();
     sheet.onclick = (e) => {
       if (e.target.closest('a')) sheet.close();

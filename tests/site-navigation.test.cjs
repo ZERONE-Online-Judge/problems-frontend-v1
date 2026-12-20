@@ -53,19 +53,29 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
 });
 
 test('Problems shows the shared admin shortcut only for the matching authorized session', async (t) => {
-  const read = (file) => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+  const read = (file) =>
+    fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
   const html = read('index.html');
   const source = read('src/pages/problems/ProblemsPage.tsx');
   assert.match(source, /createElement\('zoj-admin-shortcut'/);
   assert.match(source, /'account-email': session.account.email/);
   const asset = 'public/assets/zoj-shared/v7/zoj-admin-shortcut';
-  for (const ext of ['css', 'js']) assert.ok(html.includes(asset.slice(6) + '.' + ext));
-  const { window } = new JSDOM('<zoj-admin-shortcut hidden account-email="owner@example.test" session-url="/api/header-session"></zoj-admin-shortcut>', {
-    runScripts: 'outside-only', pretendToBeVisual: true,
-  });
+  for (const ext of ['css', 'js'])
+    assert.ok(html.includes(asset.slice(6) + '.' + ext));
+  const { window } = new JSDOM(
+    '<zoj-admin-shortcut hidden account-email="owner@example.test" session-url="/api/header-session"></zoj-admin-shortcut>',
+    {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+    },
+  );
   t.after(() => window.close());
   const shortcut = window.document.querySelector('zoj-admin-shortcut');
-  const data = { signed_in: true, can_access_admin: false, account: { email: 'owner@example.test' } };
+  const data = {
+    signed_in: true,
+    can_access_admin: false,
+    account: { email: 'owner@example.test' },
+  };
   window.fetch = async () => ({ ok: true, json: async () => ({ data }) });
   window.eval(read(asset + '.js'));
   const refresh = async () => {
@@ -83,4 +93,48 @@ test('Problems shows the shared admin shortcut only for the matching authorized 
   data.account.email = 'other@example.test';
   await refresh();
   assert.ok(shortcut.hidden);
+});
+
+test('Problems badges follow account changes, route changes and mobile menus', (t) => {
+  const { window } = new JSDOM(
+    '<zoj-site-nav product="problems" data-group-count="2"></zoj-site-nav>',
+    {
+      url: 'https://problems.zoj.kr/problems',
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+    },
+  );
+  t.after(() => window.close());
+  window.HTMLDialogElement.prototype.showModal = () => {};
+  window.eval(
+    fs.readFileSync(
+      path.resolve(
+        __dirname,
+        '../public/assets/zoj-shared/v13/zoj-navigation.js',
+      ),
+      'utf8',
+    ),
+  );
+  const nav = window.document.querySelector('zoj-site-nav');
+  assert.equal(nav.querySelector('.zs-tabs .group-nav-count').textContent, '2');
+  nav.dataset.invitationCount = '3';
+  assert.equal(
+    nav.querySelector('.zs-tabs .is-invited').title,
+    '받은 초대 3건',
+  );
+  window.history.pushState({}, '', '/problems/groups');
+  window.dispatchEvent(new window.PopStateEvent('popstate'));
+  assert.equal(
+    nav.querySelector('.zs-tabs [aria-current] .is-invited').textContent,
+    '초대 3',
+  );
+  nav.querySelector('.zs-toggle').click();
+  assert.equal(
+    nav.querySelector('.zs-results .is-invited').textContent,
+    '초대 3',
+  );
+  nav.dataset.invitationCount = '0';
+  assert.equal(nav.querySelector('.is-invited'), null);
+  delete nav.dataset.groupCount;
+  assert.equal(nav.querySelector('.group-nav-count'), null);
 });

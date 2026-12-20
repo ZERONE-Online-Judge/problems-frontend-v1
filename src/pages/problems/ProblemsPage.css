@@ -724,3 +724,22 @@ a.practice-verdict:hover {
     --practice-layout-width: calc(100% - 28px);
   }
 }
+
+.group-nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-inline-start: 4px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  font: 650 12px/1 var(--font-sans, sans-serif);
+  font-variant-numeric: tabular-nums;
+  color: #545b77;
+  background: #edf0f7;
+}
+.group-nav-count.is-invited {
+  background: #5346db;
+  color: white;
+}
