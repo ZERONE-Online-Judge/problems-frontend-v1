@@ -28,6 +28,7 @@ import {
 } from 'react-router-dom';
 import { problemsLoginUrl } from '@/auth/session';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import ProblemAlgorithms from '@/components/problem/ProblemAlgorithms';
 import ProblemStatement from '@/components/problem/ProblemStatement';
 import ProblemSubmitPanel from '@/components/problem/ProblemSubmitPanel';
 import StatementLanguageSelect from '@/components/problem/StatementLanguageSelect';
@@ -392,6 +393,10 @@ function ProblemWorkspace({
                   document={document}
                   language={language}
                 >
+                  <ProblemAlgorithms
+                    key={problem.id}
+                    tags={problem.algorithms}
+                  />
                   <StatementStatistics problem={problem} />
                 </ProblemStatement>
               </StatementFontScope>

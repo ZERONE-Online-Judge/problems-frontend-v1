@@ -231,3 +231,28 @@ test('catalog search resolves a padded number but preserves text and longer numb
     );
   }
 });
+
+test('multi-tag catalog and random links use the same search parameters', async () => {
+  replies.push(
+    { status: 200, body: { items: [], total: 0 } },
+    { status: 200, body: { id: '123' } },
+  );
+  await api.listProblems(
+    new global.AbortController().signal,
+    0,
+    20,
+    '',
+    undefined,
+    undefined,
+    '',
+    ['strings', 'dp'],
+    true,
+  );
+  await api.randomProblem(['strings', 'dp'], true);
+  for (const req of requests.slice(-2)) {
+    const params = new global.URL(req.url, 'https://problems.zoj.kr')
+      .searchParams;
+    assert.equal(params.get('algorithm'), 'strings,dp');
+    assert.equal(params.get('algorithm_match'), 'any');
+  }
+});

@@ -63,7 +63,10 @@ export type PracticeLanguageLimits = {
   automatic_adjustment?: boolean;
 };
 
+export type Algorithm = { id: string; label: string };
+
 export type PracticeProblem = ProblemSummary & {
+  algorithms?: Algorithm[];
   input: string;
   output: string;
   examples: ProblemExample[];
@@ -341,6 +344,20 @@ export type ProblemSort =
   | 'acceptance_rate_desc'
   | 'solve_rate_desc';
 
+function algorithmQuery(ids: string[], any: boolean) {
+  const params = new URLSearchParams();
+  if (ids.length) params.set('algorithm', ids.join(','));
+  if (ids.length > 1 && any) params.set('algorithm_match', 'any');
+  return params;
+}
+
+export function randomProblem(algorithms: string[], anyAlgorithm: boolean) {
+  const params = algorithmQuery(algorithms, anyAlgorithm).toString();
+  return request<{ id: string }>(
+    '/problems/random' + (params ? '?' + params : ''),
+  );
+}
+
 export function listProblems(
   signal: AbortSignal,
   offset: number,
@@ -349,8 +366,11 @@ export function listProblems(
   sort?: ProblemSort,
   token?: string,
   state?: string,
+  algorithms: string[] = [],
+  anyAlgorithm = false,
 ) {
   const query = new URLSearchParams({
+    ...Object.fromEntries(algorithmQuery(algorithms, anyAlgorithm)),
     offset: String(offset),
     limit: String(limit),
   });

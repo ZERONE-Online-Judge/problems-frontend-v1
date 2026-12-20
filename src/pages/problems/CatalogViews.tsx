@@ -1,9 +1,15 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bookmark, Search, X } from 'lucide-react';
 import Select from '@/shared/ui/Select';
 import type { useBookmarks } from './useBookmarks';
 import type { SetURLSearchParams } from 'react-router-dom';
-import { type ProblemSummary, type ProblemSort } from '@/domains/practice/api';
+import {
+  type Algorithm,
+  requestPublicProblems,
+  type ProblemSummary,
+  type ProblemSort,
+} from '@/domains/practice/api';
 
 import './CatalogViews.css';
 
@@ -36,7 +42,11 @@ export function Controls({
   quickOrders,
   sortOptions,
   signedIn,
+  algorithms,
+  anyAlgorithm,
 }: {
+  algorithms: string[];
+  anyAlgorithm: boolean;
   search: URLSearchParams;
   setSearch: SetURLSearchParams;
   sort: ProblemSort;
@@ -44,6 +54,20 @@ export function Controls({
   sortOptions: { label: string; value: ProblemSort }[];
   signedIn: boolean;
 }) {
+  const options = useQuery({
+    queryKey: ['practice', 'problem-algorithms'],
+    queryFn: ({ signal }) =>
+      requestPublicProblems<Algorithm[]>('/problem-algorithms', { signal }),
+    staleTime: 3600000,
+  });
+  function selectAlgorithms(ids: string[]) {
+    const next = new URLSearchParams(search);
+    if (ids.length) next.set('algorithm', ids.join(','));
+    else next.delete('algorithm');
+    if (ids.length < 2) next.delete('algorithm_match');
+    next.delete('page');
+    setSearch(next);
+  }
   const query = search.get('q') || '';
   const [entry, setEntry] = useState(query);
   const [previous, sync] = useState(query);
@@ -79,89 +103,181 @@ export function Controls({
   const orderBy = (value: string) =>
     change('sort', value === 'number' ? '' : value);
   return (
-    <div className="catalog-controls">
-      <div className="catalog-orders" role="group" aria-label="문제 목록 필터">
-        {filters.map(({ value, label, title }) => (
-          <button
-            key={value}
-            type="button"
-            title={title}
-            aria-pressed={value === active}
-            onClick={() => chooseFilter(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="catalog-queries">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            change('q', entry.trim());
-          }}
-          role="search"
+    <>
+      <div className="catalog-controls">
+        <div
+          className="catalog-orders"
+          role="group"
+          aria-label="문제 목록 필터"
         >
-          <button type="submit" className="catalog-icon" aria-label="검색">
-            <Search size={20} />
-          </button>
-          <input
-            maxLength={120}
-            placeholder="문제 번호 또는 제목"
-            aria-label="문제 검색"
-            autoComplete="off"
-            value={entry}
-            onChange={(e) => setEntry(e.target.value)}
-          />
-          {entry && (
+          {filters.map(({ value, label, title }) => (
             <button
+              key={value}
               type="button"
-              className="catalog-icon"
-              aria-label="검색 지우기"
-              onClick={() => {
-                setEntry('');
-                change('q', '');
-              }}
+              title={title}
+              aria-pressed={value === active}
+              onClick={() => chooseFilter(value)}
             >
-              <X size={17} />
+              {label}
             </button>
-          )}
-        </form>
-        <Select
-          aria-label="문제 정렬"
-          value={sort}
-          onChange={(e) => orderBy(e.target.value)}
+          ))}
+        </div>
+        <div
+          className={
+            signedIn ? 'catalog-queries with-state' : 'catalog-queries'
+          }
         >
-          {!marked && quick && sort !== 'number' && (
-            <option value={sort} hidden>
-              다른 정렬
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              change('q', entry.trim());
+            }}
+            role="search"
+          >
+            <button type="submit" className="catalog-icon" aria-label="검색">
+              <Search size={20} />
+            </button>
+            <input
+              maxLength={120}
+              placeholder="문제 번호 또는 제목"
+              aria-label="문제 검색"
+              autoComplete="off"
+              value={entry}
+              onChange={(e) => setEntry(e.target.value)}
+            />
+            {entry && (
+              <button
+                type="button"
+                className="catalog-icon"
+                aria-label="검색 지우기"
+                onClick={() => {
+                  setEntry('');
+                  change('q', '');
+                }}
+              >
+                <X size={17} />
+              </button>
+            )}
+          </form>
+          <Select
+            aria-label="알고리즘 분류"
+            className="catalog-algorithm-select"
+            value=""
+            disabled={
+              !options.data || algorithms.length === options.data.length
+            }
+            onChange={(e) => {
+              if (e.target.value)
+                selectAlgorithms([...algorithms, e.target.value]);
+            }}
+          >
+            <option value="" hidden>
+              {algorithms.length ? '분류 추가' : '알고리즘 분류'}
             </option>
-          )}
-          {marked &&
-            quickOrders.slice(1).map(({ value, label }) => (
-              <option key={value} value={value}>
+            {options.data?.map(({ id, label }) => (
+              <option key={id} value={id} disabled={algorithms.includes(id)}>
                 {label}
               </option>
             ))}
-          {sortOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
-        {signedIn && (
-          <Select
-            aria-label="풀이 상태"
-            value={search.get('state') || ''}
-            onChange={(e) => change('state', e.target.value)}
-          >
-            <option value="">전체 문제</option>
-            <option value="solved">푼 문제</option>
-            <option value="unsolved">미해결 전체</option>
-            <option value="attempted">시도 중</option>
-            <option value="unsubmitted">미시도</option>
           </Select>
-        )}
+          <Select
+            aria-label="문제 정렬"
+            value={sort}
+            onChange={(e) => orderBy(e.target.value)}
+          >
+            {!marked && quick && sort !== 'number' && (
+              <option value={sort} hidden>
+                다른 정렬
+              </option>
+            )}
+            {marked &&
+              quickOrders.slice(1).map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            {sortOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+          {signedIn && (
+            <Select
+              aria-label="풀이 상태"
+              value={search.get('state') || ''}
+              onChange={(e) => change('state', e.target.value)}
+            >
+              <option value="">전체 문제</option>
+              <option value="solved">푼 문제</option>
+              <option value="unsolved">미해결 전체</option>
+              <option value="attempted">시도 중</option>
+              <option value="unsubmitted">미시도</option>
+            </Select>
+          )}
+        </div>
       </div>
-    </div>
+      {options.isError && (
+        <button
+          type="button"
+          className="catalog-filter-retry"
+          onClick={() => void options.refetch()}
+        >
+          알고리즘 분류 다시 불러오기
+        </button>
+      )}
+      {algorithms.length > 0 && (
+        <div
+          className="catalog-algorithms"
+          role="group"
+          aria-label="선택한 알고리즘 분류"
+        >
+          {algorithms.length > 1 && (
+            <div className="catalog-match">
+              <button
+                type="button"
+                aria-pressed={!anyAlgorithm}
+                onClick={() => change('algorithm_match', '')}
+              >
+                모두 포함
+              </button>
+              <button
+                type="button"
+                aria-pressed={anyAlgorithm}
+                onClick={() => change('algorithm_match', 'any')}
+              >
+                하나 이상
+              </button>
+            </div>
+          )}
+          {algorithms.map((id) => {
+            const label = options.data?.find((t) => t.id === id)?.label ?? id;
+            return (
+              <button
+                key={id}
+                type="button"
+                className="catalog-tag"
+                aria-label={label + ' 분류 제거'}
+                onClick={() =>
+                  selectAlgorithms(algorithms.filter((t) => t !== id))
+                }
+              >
+                {label}
+                <X aria-hidden="true" size={14} />
+              </button>
+            );
+          })}
+          {algorithms.length > 1 && (
+            <button
+              type="button"
+              className="catalog-clear"
+              onClick={() => selectAlgorithms([])}
+            >
+              분류 초기화
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }

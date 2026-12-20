@@ -18,7 +18,7 @@ import {
 import {
   listProblems,
   problemPath,
-  requestProblems,
+  randomProblem,
   type ProblemSort,
   type ProblemSummary,
 } from '@/domains/practice/api';
@@ -131,8 +131,12 @@ function Catalog({
   const location = useLocation();
   const navigate = useNavigate();
   const catalogLocation = location.pathname + location.search;
+  const algorithms = [
+    ...new Set((search.get('algorithm') ?? '').split(',').filter(Boolean)),
+  ];
+  const anyAlgorithm = search.get('algorithm_match') === 'any';
   const random = useMutation({
-    mutationFn: () => requestProblems<{ id: string }>('/problems/random'),
+    mutationFn: () => randomProblem(algorithms, anyAlgorithm),
     onSuccess: ({ id }) =>
       navigate(problemPath(id), { state: { catalogLocation } }),
   });
@@ -154,6 +158,8 @@ function Catalog({
       tokenQueryIdentity(access.token),
       state,
       keyword,
+      algorithms,
+      anyAlgorithm,
       page,
       pageSize,
       sort,
@@ -169,6 +175,8 @@ function Catalog({
         sort,
         access.token,
         state,
+        algorithms,
+        anyAlgorithm,
       ),
   });
   const items = query.data?.items ?? [];
@@ -233,7 +241,15 @@ function Catalog({
           </p>
         )}
         <Controls
-          {...{ search, setSearch, sort, quickOrders, sortOptions }}
+          {...{
+            search,
+            setSearch,
+            sort,
+            quickOrders,
+            sortOptions,
+            algorithms,
+            anyAlgorithm,
+          }}
           signedIn={!!access.token && !markedOnly}
         />
         {needsAccount ? (
@@ -257,9 +273,9 @@ function Catalog({
         ) : items.length === 0 ? (
           <div className="practice-state practice-card" role="status">
             <p>
-              {markedOnly && !keyword
+              {markedOnly && !keyword && !algorithms.length
                 ? '북마크한 문제가 없습니다.'
-                : keyword || state
+                : keyword || state || algorithms.length
                   ? '검색 조건에 맞는 문제가 없습니다.'
                   : '아직 공개된 문제가 없습니다.'}
             </p>

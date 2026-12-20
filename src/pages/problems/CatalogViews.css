@@ -84,8 +84,11 @@
   background-position: right 12px center;
   appearance: none;
 }
-.catalog-queries .zoj-select:first-of-type {
-  width: 196px;
+.catalog-queries .zoj-select.catalog-algorithm-select {
+  width: 158px;
+}
+.catalog-queries .zoj-select[aria-label='문제 정렬'] {
+  width: 176px;
 }
 
 .catalog-icon {
@@ -110,10 +113,10 @@
   color: #5441c5;
   background: #eeecfc;
 }
-.catalog-queries:has(.zoj-select:only-of-type) {
-  grid-template-columns: minmax(0, 1fr) auto;
+.catalog-queries.with-state {
+  grid-template-columns: minmax(180px, 1fr) auto auto auto;
 }
-@media (max-width: 1160px) {
+@media (max-width: 1310px) {
   .catalog-controls {
     flex-direction: column;
     align-items: stretch;
@@ -148,7 +151,7 @@
     border-radius: 9px;
   }
   .catalog-queries,
-  .catalog-queries:has(.zoj-select:only-of-type) {
+  .catalog-queries.with-state {
     grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
     gap: 0;
     border: 1px solid #dfe3ef;
@@ -170,7 +173,7 @@
     font-size: 15px;
     color: #747e95;
   }
-  .catalog-queries .zoj-select {
+  .catalog-queries .zoj-select.zoj-select {
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -189,13 +192,81 @@
     border-left: 1px solid #eceef4;
     border-radius: 0 0 12px;
   }
-  .catalog-queries .zoj-select:only-of-type {
-    grid-column: 1/-1;
-    border-radius: 0 0 12px 12px;
+  .catalog-queries.with-state {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .catalog-queries.with-state .zoj-select.zoj-select {
+    font-size: clamp(12px, 3vw, 15px);
+    padding: 0 17px 0 7px;
+    background-position: right 4px center;
+    background-size: 13px;
   }
   .catalog-queries form:focus-within,
   .catalog-queries .zoj-select[data-open='true'],
   .catalog-queries .zoj-select:focus-visible {
     box-shadow: inset 0 0 0 1.5px #9185eb;
+  }
+}
+
+.catalog-algorithms,
+.catalog-match,
+.catalog-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.catalog-algorithms {
+  margin: 8px 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.catalog-algorithms button,
+.catalog-filter-retry {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 34px;
+  padding: 4px 10px;
+  color: #596983;
+  border-radius: 8px;
+}
+.catalog-match {
+  background: #eff1f8;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 2px;
+}
+.catalog-match button[aria-pressed='true'] {
+  background: white;
+  color: #4434b5;
+  box-shadow: 0 1px 4px #1b27461a;
+}
+.catalog-algorithms .catalog-tag {
+  background: #efedff;
+  color: #5141c1;
+  overflow-wrap: anywhere;
+}
+.catalog-algorithms button:hover {
+  color: #3d2bb9;
+  background: #e7e5ff;
+}
+
+@media (max-width: 430px) {
+  .catalog-queries.with-state {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .catalog-queries.with-state .catalog-algorithm-select.zoj-select {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid #eceef4;
+    border-radius: 0;
+  }
+  .catalog-queries.with-state .zoj-select.zoj-select,
+  .catalog-queries .zoj-select.zoj-select {
+    font-size: 14px;
+    padding-inline: 12px 24px;
+    background-position: right 8px center;
+  }
+  .catalog-queries.with-state .zoj-select[aria-label='문제 정렬'] {
+    border-left: none;
   }
 }

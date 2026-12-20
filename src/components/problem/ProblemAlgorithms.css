@@ -1,0 +1,44 @@
+.problem-algorithms {
+  border-top: 1px solid #e5e8f1;
+  margin-top: 1.5rem;
+  padding-block: 0.65rem;
+}
+.problem-algorithms h2 {
+  margin: 0;
+}
+.problem-algorithms button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #252f48;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.problem-algorithms button svg {
+  color: #677695;
+}
+.problem-algorithms button:is(:hover, :focus-visible) svg {
+  color: #5141c1;
+}
+.problem-algorithms ul:not([hidden]) {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.problem-algorithms a {
+  display: block;
+  background: #f0efff;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5141c1;
+  padding: 6px 12px;
+  border-radius: 9px;
+}
+.problem-algorithms a:hover {
+  background: #e6e3ff;
+}

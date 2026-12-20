@@ -59,6 +59,13 @@ const baseProblem = {
   my_status: 'unsubmitted',
 };
 const apiMocks = {
+  requestPublicProblems: async (path) => {
+    assert.equal(path, '/problem-algorithms');
+    return [
+      { id: 'dp', label: '다이나믹 프로그래밍' },
+      { id: 'strings', label: '문자열' },
+    ];
+  },
   listProblems: async (...args) => {
     calls.push(['catalog', ...args.slice(1)]);
     return { items: catalogItems, total: catalogTotal };
@@ -568,6 +575,8 @@ test('catalog page size follows the account and keeps the first visible problem 
     'popular',
     'reader-token',
     'solved',
+    [],
+    false,
   ]);
   await click(button('다음'));
   assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [100, 50]);
@@ -630,6 +639,8 @@ test('bookmarks filter the same catalog and release the account scope on other t
     'number',
     'reader-token',
     'marked',
+    [],
+    false,
   ]);
   await click(button('최근 공개'));
   assert.equal(selected(), '최근 공개');
@@ -1858,4 +1869,50 @@ test('개인·그룹 문제셋 검색과 선택 목록에서 지문만 미리 �
       );
     }
   }
+});
+
+test('algorithm spoilers are collapsed until toggled and link to filtered lists', async () => {
+  problem = {
+    ...baseProblem,
+    algorithms: [
+      { id: 'dp', label: '다이나믹 프로그래밍' },
+      { id: 'strings', label: '문자열' },
+    ],
+  };
+  await mount(guest);
+  const toggle = document.querySelector('.problem-algorithms button');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(document.querySelector('.problem-algorithms a'), null);
+  await click(toggle);
+  assert.deepEqual(
+    Array.from(document.querySelectorAll('.problem-algorithms a'), (x) =>
+      x.getAttribute('href'),
+    ),
+    ['/problems?algorithm=dp', '/problems?algorithm=strings'],
+  );
+  await click(toggle);
+  assert.equal(document.querySelector('.problem-algorithms a'), null);
+});
+
+test('multiple algorithms support all or any and reset only the page', async () => {
+  catalogTotal = 162;
+  await mountCatalog(guest, '/problems?q=test&algorithm=dp&page=2');
+  await click(document.querySelector('button[aria-label="알고리즘 분류"]'));
+  await click(
+    [...document.querySelectorAll('.zoj-select-option')].find(
+      (x) => x.textContent === '문자열',
+    ),
+  );
+  assert.equal(location(), '/problems?q=test&algorithm=dp%2Cstrings');
+  assert.deepEqual(catalogRequests().at(-1).slice(-2), [
+    ['dp', 'strings'],
+    false,
+  ]);
+  await click(button('하나 이상'));
+  assert.deepEqual(catalogRequests().at(-1).slice(-2), [
+    ['dp', 'strings'],
+    true,
+  ]);
+  await click(document.querySelector('button[aria-label="문자열 분류 제거"]'));
+  assert.equal(location(), '/problems?q=test&algorithm=dp');
 });
