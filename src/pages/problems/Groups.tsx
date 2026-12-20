@@ -58,9 +58,8 @@ import './Groups.css';
 const pageSize = 20;
 const groupQueryKey = ['practice', 'groups'] as const;
 const groupScopes = [
-  { value: 'public', label: '공개 그룹' },
   { value: 'mine', label: '내 그룹' },
-  { value: 'invitations', label: '받은 초대' },
+  { value: 'public', label: '공개 그룹' },
 ] as const;
 const groupTabs = [
   { value: 'workbooks', label: '문제셋' },
@@ -79,9 +78,8 @@ export function GroupsIndex({
   counts?: AccountGroupCounts;
 }) {
   const [search] = useSearchParams();
-  const scope =
-    groupScopes.find(({ value }) => value === search.get('scope'))?.value ??
-    'public';
+  // Existing invitation emails link to ?scope=invitations.
+  const scope = search.get('scope') === 'public' ? 'public' : 'mine';
 
   return (
     <>
@@ -99,38 +97,26 @@ export function GroupsIndex({
           {groupScopes.map(({ value, label }) => (
             <Link
               key={value}
-              to={
-                value === 'public' ? groupsPath : `${groupsPath}?scope=${value}`
-              }
+              to={value === 'mine' ? groupsPath : `${groupsPath}?scope=public`}
               aria-current={scope === value ? 'page' : undefined}
             >
               {label}
-              {counts &&
-                value !== 'public' &&
-                (value === 'mine' || counts.invitations > 0) && (
-                  <span
-                    className={`group-nav-count${value === 'invitations' ? ' is-invited' : ''}`}
-                  >
-                    {counts[value]}
-                  </span>
-                )}
+              {counts && value === 'mine' && (
+                <span className="group-nav-count">{counts.mine}</span>
+              )}
             </Link>
           ))}
         </nav>
         {scope === 'public' ? (
           <GroupRows key="public" scope="public" token={access.token} />
         ) : (
-          <ProblemsGate
-            access={access}
-            action={scope === 'mine' ? '내 그룹 보기' : '받은 초대 보기'}
-          >
-            {(token) =>
-              scope === 'mine' ? (
-                <GroupRows key="mine" scope="mine" token={token} />
-              ) : (
+          <ProblemsGate access={access} action="내 그룹 보기">
+            {(token) => (
+              <>
                 <InvitationRows token={token} />
-              )
-            }
+                <GroupRows key="mine" scope="mine" token={token} />
+              </>
+            )}
           </ProblemsGate>
         )}
       </section>
@@ -287,6 +273,7 @@ function InvitationRows({ token }: { token: string }) {
   const query = useQuery({
     queryKey: [...groupQueryKey, 'invitations', tokenQueryIdentity(token)],
     queryFn: ({ signal }) => getGroupInvitations(token, signal),
+    refetchInterval: 60_000,
   });
   const response = useMutation({
     mutationFn: ({
@@ -329,51 +316,55 @@ function InvitationRows({ token }: { token: string }) {
           message="초대에 응답하지 못했습니다"
         />
       )}
-      {query.data.items.length > 0 ? (
-        <ul className="practice-group-rows">
-          {query.data.items.map((invitation) => (
-            <li className="practice-group-action-row" key={invitation.id}>
-              <div className="practice-group-row-body">
-                <strong>{invitation.group_name}</strong>
-                <span className="practice-post-meta">
-                  <AccountHandle
-                    user={invitation}
-                    handle={invitation.inviter_handle}
+      {query.data.items.length > 0 && (
+        <section className="practice-group-inbox" aria-label="받은 초대">
+          <h2>
+            받은 초대{' '}
+            <span className="group-nav-count is-invited">
+              {query.data.items.length}
+            </span>
+          </h2>
+          <ul className="practice-group-rows">
+            {query.data.items.map((invitation) => (
+              <li className="practice-group-action-row" key={invitation.id}>
+                <div className="practice-group-row-body">
+                  <strong>{invitation.group_name}</strong>
+                  <span className="practice-post-meta">
+                    <AccountHandle
+                      user={invitation}
+                      handle={invitation.inviter_handle}
+                    >
+                      @{invitation.inviter_handle}
+                    </AccountHandle>{' '}
+                    님의 초대 <ProblemsDate value={invitation.created_at} />
+                  </span>
+                </div>
+                <div className="practice-toolbar">
+                  <button
+                    type="button"
+                    className="practice-button practice-button--compact"
+                    disabled={response.isPending}
+                    onClick={() =>
+                      response.mutate({ invitation, decision: 'decline' })
+                    }
                   >
-                    @{invitation.inviter_handle}
-                  </AccountHandle>{' '}
-                  님의 초대 <ProblemsDate value={invitation.created_at} />
-                </span>
-              </div>
-              <div className="practice-toolbar">
-                <button
-                  type="button"
-                  className="practice-button practice-button--compact"
-                  disabled={response.isPending}
-                  onClick={() =>
-                    response.mutate({ invitation, decision: 'decline' })
-                  }
-                >
-                  거절
-                </button>
-                <button
-                  type="button"
-                  className="practice-button practice-button--primary practice-button--compact"
-                  disabled={response.isPending}
-                  onClick={() =>
-                    response.mutate({ invitation, decision: 'accept' })
-                  }
-                >
-                  수락
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="practice-state" role="status">
-          대기 중인 그룹 초대가 없습니다.
-        </p>
+                    거절
+                  </button>
+                  <button
+                    type="button"
+                    className="practice-button practice-button--primary practice-button--compact"
+                    disabled={response.isPending}
+                    onClick={() =>
+                      response.mutate({ invitation, decision: 'accept' })
+                    }
+                  >
+                    수락
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );
