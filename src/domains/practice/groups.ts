@@ -411,3 +411,25 @@ export function deleteGroupPractice(
     method: 'DELETE',
   });
 }
+
+export function copyGroupWorkbook(
+  token: string,
+  groupId: string,
+  workbook: Workbook,
+  direction: 'import' | 'export',
+  visibility: Workbook['visibility'],
+) {
+  return requestProblems<Workbook>(
+    groupResource(groupId) + '/workbook-copies',
+    {
+      method: 'POST',
+      token,
+      body: {
+        workbook_id: workbook.id,
+        updated_at: workbook.updated_at,
+        direction,
+        visibility,
+      },
+    },
+  );
+}

@@ -39,7 +39,12 @@ import {
   type GroupSummary,
   type GroupVisibility,
 } from '@/domains/practice/groups';
-import { workbookPath, workbooksPath } from '@/domains/practice/workbooks';
+import GroupWorkbookCopy from './GroupWorkbookCopy';
+import {
+  workbookPath,
+  workbooksPath,
+  type Workbook,
+} from '@/domains/practice/workbooks';
 import PageNotice from '@/shared/ui/PageNotice';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import { GroupBoard, GroupProgress } from './GroupActivities';
@@ -668,7 +673,9 @@ function GroupContent({
             ))}
           </nav>
         )}
-        {tab === 'workbooks' && <GroupWorkbooks group={group} />}
+        {tab === 'workbooks' && (
+          <GroupWorkbooks key={group.id} group={group} token={token} />
+        )}
         {tab === 'practice' && token && (
           <GroupPractice group={group} token={token} />
         )}
@@ -720,7 +727,9 @@ function LinkOrLogin({ token, path }: { token?: string; path: string }) {
   );
 }
 
-function GroupWorkbooks({ group }: { group: Group }) {
+function GroupWorkbooks({ group, token }: { group: Group; token?: string }) {
+  const [copy, setCopy] = useState<Workbook | 'import'>();
+  const manage = token && canManageGroup(group.role);
   return (
     <>
       <header className="practice-section-heading">
@@ -730,19 +739,38 @@ function GroupWorkbooks({ group }: { group: Group }) {
             {group.workbooks.length.toLocaleString('ko-KR')}개
           </span>
         </div>
-        {canManageGroup(group.role) && (
-          <Link
-            className="practice-button practice-button--primary practice-button--compact"
-            to={workbooksPath + '/new?group_id=' + encodeURIComponent(group.id)}
-          >
-            문제셋 만들기
-          </Link>
+        {manage && (
+          <div className="practice-toolbar">
+            <button
+              type="button"
+              className="practice-button practice-button--compact"
+              onClick={() => setCopy('import')}
+            >
+              공개 문제셋 가져오기
+            </button>
+            <Link
+              className="practice-button practice-button--primary practice-button--compact"
+              to={
+                workbooksPath + '/new?group_id=' + encodeURIComponent(group.id)
+              }
+            >
+              문제셋 만들기
+            </Link>
+          </div>
         )}
       </header>
+      {manage && token && copy && (
+        <GroupWorkbookCopy
+          token={token}
+          group={group}
+          source={copy}
+          onClose={() => setCopy(undefined)}
+        />
+      )}
       {group.workbooks.length ? (
         <ul className="practice-group-rows">
           {group.workbooks.map((workbook) => (
-            <li key={workbook.id}>
+            <li className="group-workbook-row" key={workbook.id}>
               <Link
                 className="practice-group-list-link"
                 to={workbookPath(workbook.id)}
@@ -797,6 +825,16 @@ function GroupWorkbooks({ group }: { group: Group }) {
                   className="practice-group-arrow"
                 />
               </Link>
+              {manage && (
+                <button
+                  type="button"
+                  className="practice-button practice-button--compact"
+                  aria-label={workbook.title + ' 내보내기'}
+                  onClick={() => setCopy(workbook)}
+                >
+                  내보내기
+                </button>
+              )}
             </li>
           ))}
         </ul>
