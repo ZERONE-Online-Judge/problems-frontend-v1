@@ -74,6 +74,9 @@ import {
   type ProblemsAccess,
 } from './parts';
 import {
+  readSubmissionLanguage,
+  rememberSubmissionLanguage,
+  resolveDraftLanguage,
   ResizableProblemWorkspace,
   StatementFontScope,
   StatementFontSizeProvider,
@@ -847,11 +850,22 @@ function PracticeSubmit({
     language: JudgeLanguage;
   } | null>(null);
   const draft = openedSource ?? file.value;
-  const language = draft.language ?? allowed[0] ?? 'cpp17';
+  const [lastLanguage, setLastLanguage] = useState(() =>
+    readSubmissionLanguage(identity),
+  );
+  const language =
+    openedSource?.language ??
+    resolveDraftLanguage(
+      draft.code,
+      draft.language,
+      lastLanguage,
+      allowed,
+      allowed[0] ?? 'cpp17',
+    );
   function updateDraft(patch: Partial<PracticeDraft>) {
     file.update({
       ...openedSource,
-      ...(draft.language ? {} : { language }),
+      language,
       ...patch,
     });
     setOpenedSource(null);
@@ -1136,7 +1150,12 @@ function PracticeSubmit({
               ? '코드를 제출했습니다.'
               : ''
         }
-        onLanguageChange={(value) => updateDraft({ language: value })}
+        onLanguageChange={(value) => {
+          if (!allowed.includes(value)) return;
+          setLastLanguage(value);
+          rememberSubmissionLanguage(identity, value);
+          updateDraft({ language: value });
+        }}
         onSourceCodeChange={(value) => updateDraft({ code: value })}
         onSubmit={submit}
         beforeSubmit={

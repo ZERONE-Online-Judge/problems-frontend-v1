@@ -236,6 +236,17 @@ function source(relative) {
           h(
             'aside',
             { 'data-submit-panel': true },
+            h(
+              'select',
+              {
+                'aria-label': '제출 언어',
+                value: props.language,
+                onChange: (event) => props.onLanguageChange(event.target.value),
+              },
+              props.allowedLanguages.map((id) =>
+                h('option', { key: id, value: id }, id),
+              ),
+            ),
             h('textarea', {
               'aria-label': '제출 코드',
               value: props.sourceCode,
@@ -1207,6 +1218,35 @@ async function editCode(code) {
     editor.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
 }
+
+test('the last choice fills empty drafts regardless of verdict and stays with the first edit', async () => {
+  const language = () =>
+    document.querySelector('[data-submit-panel] select[aria-label="제출 언어"]');
+  problem.languages = ['cpp17', 'python311'];
+  await mount(signedIn);
+  await act(async () => {
+    language().value = 'python311';
+    language().dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await act(async () => root.unmount());
+  const key = 'reader-token' + draftPath;
+  const reopen = async (code, status) => {
+    client.clear();
+    files.set(key, { revision: 3, code, language: 'cpp17' });
+    problem.my_status = status;
+    root = createRoot(document.querySelector('main'));
+    await mount(signedIn);
+  };
+  await reopen('', 'accepted');
+  assert.equal(language().value, 'python311');
+  await editCode('print(17)');
+  assert.equal(language().value, 'python311');
+  await act(async () => root.unmount());
+  assert.equal(files.get(key).language, 'python311');
+  await reopen('int main(){}', 'wrong_answer');
+  assert.equal(language().value, 'cpp17');
+  assert.equal(document.querySelector('textarea').value, 'int main(){}');
+});
 
 test('drafts flush on navigation, restore after a fresh session, and isolate accounts', async () => {
   await mount(signedIn);
