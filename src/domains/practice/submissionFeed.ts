@@ -4,6 +4,7 @@ export { publicSubmissionStatuses } from './submissionFilters';
 
 export type PublicPracticeSubmission = PracticeSubmission & {
   author_handle: string | null;
+  difficulty?: string | null;
   service_admin?: boolean;
   updated_at: string;
   estimated_start_seconds?: number | null;

@@ -121,6 +121,7 @@ export function ProblemsPager({
   total,
   onPageChange,
   alwaysShow = false,
+  showPageCount = false,
   disabled = false,
 }: {
   page: number;
@@ -129,16 +130,25 @@ export function ProblemsPager({
   total?: number;
   onPageChange: (page: number) => void;
   alwaysShow?: boolean;
+  showPageCount?: boolean;
   disabled?: boolean;
 }) {
   const canNext =
     total === undefined ? count >= pageSize : (page + 1) * pageSize < total;
-  if (!alwaysShow && page === 0 && !canNext) return null;
+  const totalPages =
+    total === undefined ? undefined : Math.max(1, Math.ceil(total / pageSize));
+  const summary = (
+    <span className="practice-pager__summary" aria-live="polite">
+      현재 <strong>{page + 1}</strong>
+      {totalPages === undefined ? '페이지' : ` / 총 ${totalPages}페이지`}
+    </span>
+  );
+  if (!alwaysShow && page === 0 && !canNext) {
+    return showPageCount && total ? (
+      <div className="practice-pager">{summary}</div>
+    ) : null;
+  }
   if (alwaysShow) {
-    const totalPages =
-      total === undefined
-        ? undefined
-        : Math.max(1, Math.ceil(total / pageSize));
     const pages = problemsPageWindow(
       page,
       totalPages ?? (!canNext ? page + 1 : undefined),
@@ -149,10 +159,7 @@ export function ProblemsPager({
         aria-label="페이지 이동"
         aria-busy={disabled || undefined}
       >
-        <span className="practice-pager__summary">
-          현재 <strong>{page + 1}</strong>
-          {totalPages === undefined ? '페이지' : ` / 총 ${totalPages}페이지`}
-        </span>
+        {summary}
         <div className="practice-pager__controls">
           <button
             type="button"
@@ -207,7 +214,7 @@ export function ProblemsPager({
       >
         이전
       </button>
-      <span>{page + 1}페이지</span>
+      {showPageCount ? summary : <span>{page + 1}페이지</span>}
       <button
         type="button"
         className="practice-button"

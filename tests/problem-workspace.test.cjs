@@ -534,6 +534,10 @@ test('catalog keeps event names below titles and judge badges beside them', asyn
   );
 });
 
+const catalogPageSummary = () =>
+  document.querySelector('.practice-catalog-footer .practice-pager__summary')
+    ?.textContent;
+
 test('catalog page size follows the account and keeps the first visible problem within the new page', async () => {
   catalogTotal = 162;
   const path = '/problems?q=sort&sort=popular&state=solved';
@@ -541,12 +545,14 @@ test('catalog page size follows the account and keeps the first visible problem 
   files.set(key, { revision: 3, page_size: 30 });
   await mountCatalog(signedIn, path + '&page=4');
   assert.equal(sizeButton().textContent, '30개');
+  assert.equal(catalogPageSummary(), '현재 4 / 총 6페이지');
   assert.deepEqual(
     catalogRequests().map((c) => c.slice(1, 3)),
     [[90, 30]],
   );
   await selectCatalogSize(50);
   assert.equal(location(), path + '&page=2');
+  assert.equal(catalogPageSummary(), '현재 2 / 총 4페이지');
   assert.deepEqual(
     catalogRequests().map((c) => c.slice(1, 3)),
     [
@@ -565,6 +571,7 @@ test('catalog page size follows the account and keeps the first visible problem 
   ]);
   await click(button('다음'));
   assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [100, 50]);
+  assert.equal(catalogPageSummary(), '현재 3 / 총 4페이지');
   await act(async () => new Promise((r) => global.setTimeout(r, 200)));
   assert.deepEqual(files.get(key), { revision: 4, page_size: 50 });
   await mountCatalog({ ...signedIn, token: 'another-token' });
@@ -592,12 +599,19 @@ test('catalog falls back on invalid storage and bounds pages after the result se
   await mountCatalog(guest, '/problems?sort=popular&page=45');
   await flush();
   assert.equal(location(), '/problems?sort=popular&page=2');
+  assert.equal(catalogPageSummary(), '현재 2 / 총 2페이지');
   assert.equal(sizeButton().textContent, '20개');
   assert.equal(button('다음').disabled, true);
   await selectCatalogSize(50);
   assert.equal(location(), '/problems?sort=popular');
   assert.equal(sizeButton().textContent, '50개');
   assert.equal(button('다음'), undefined);
+  assert.equal(catalogPageSummary(), '현재 1 / 총 1페이지');
+});
+
+test('an empty catalog has no fictitious page', async () => {
+  await mountCatalog(guest, '/problems?q=empty');
+  assert.equal(catalogPageSummary(), undefined);
 });
 
 test('bookmarks filter the same catalog and release the account scope on other tabs', async () => {

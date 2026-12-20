@@ -397,6 +397,7 @@ function Catalog({
         {!needsAccount && !loadingSize && query.data && (
           <div className="practice-catalog-footer">
             <ProblemsPager
+              showPageCount
               page={page}
               pageSize={pageSize}
               count={items.length}

@@ -136,6 +136,14 @@
   min-width: 0;
 }
 
+.practice-feed-table td a.practice-feed-problem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
 .practice-feed-table td:nth-child(3) {
   min-width: 10rem;
   white-space: normal;

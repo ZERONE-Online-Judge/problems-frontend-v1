@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import { ProblemTier } from '@/components/problem/ProblemTier';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
 import SubmissionFilters from '@/components/problem/SubmissionFilters';
 import SubmissionSourceAction, {
@@ -278,8 +279,12 @@ export default function PublicSubmissions({
                         )}
                       </td>
                       <td>
-                        <Link to={problemPath(item.problem_id)}>
-                          {item.problem_title || item.problem_id}
+                        <Link
+                          className="practice-feed-problem"
+                          to={problemPath(item.problem_id)}
+                        >
+                          <ProblemTier value={item.difficulty} />
+                          <span>{item.problem_title || item.problem_id}</span>
                         </Link>
                       </td>
                       <td>
