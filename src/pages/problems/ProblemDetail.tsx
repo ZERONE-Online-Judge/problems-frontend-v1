@@ -7,6 +7,7 @@ import {
   type PracticeDraft,
 } from '@/domains/practice/previousWorkspace';
 import { ProblemTier } from '@/components/problem/ProblemTier';
+import WorkspaceViewGuide from './WorkspaceViewGuide';
 import { ProblemBackLink } from './ProblemNavigation';
 import { Mark } from './CatalogViews';
 import { useBookmarks } from './useBookmarks';
@@ -291,24 +292,44 @@ function ProblemWorkspace({
               showReset={false}
               SelectComponent={Select}
             />
-            <WorkspaceViewControls
-              value={workspaceMode}
-              onChange={(value) =>
-                selectLayout(
-                  value === 'combined'
-                    ? 'full'
-                    : value === 'submit'
-                      ? 'code'
-                      : 'statement',
-                )
+            <WorkspaceViewGuide
+              guest={!authenticated}
+              available={
+                canJudge &&
+                !access.pending &&
+                !access.error &&
+                (!authenticated || privateReady)
               }
-              canUseEditor={privateReady && (canJudge || viewingSource)}
-              disabledReason={
-                !privateReady
-                  ? '로그인한 뒤 코드 화면을 이용할 수 있습니다.'
-                  : '현재 이 문제는 코드 제출을 지원하지 않습니다.'
+              checkToken={
+                privateReady &&
+                !problem.has_solved &&
+                problem.my_status === 'unsubmitted' &&
+                !search.has('submission_id') &&
+                !search.has('layout') &&
+                search.get('view') !== 'submit'
+                  ? access.token
+                  : undefined
               }
-            />
+            >
+              <WorkspaceViewControls
+                value={workspaceMode}
+                onChange={(value) =>
+                  selectLayout(
+                    value === 'combined'
+                      ? 'full'
+                      : value === 'submit'
+                        ? 'code'
+                        : 'statement',
+                  )
+                }
+                canUseEditor={privateReady && (canJudge || viewingSource)}
+                disabledReason={
+                  !privateReady
+                    ? '로그인한 뒤 코드 화면을 이용할 수 있습니다.'
+                    : '현재 이 문제는 코드 제출을 지원하지 않습니다.'
+                }
+              />
+            </WorkspaceViewGuide>
           </div>
         )}
       </div>

@@ -33,7 +33,8 @@ const {
 } = require('react-router-dom');
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 let problem, submissions, calls, detailError, files;
-let catalogTotal, catalogItems;
+let catalogTotal, catalogItems, accountHistory;
+const guideKey = 'zoj.problems.workspaceViewGuide.v1';
 const catalogSettingsPath = '/me/catalog-settings';
 const settingsPath = '/me/practice-settings';
 const draftPath = '/problems/101/draft';
@@ -71,10 +72,11 @@ const apiMocks = {
     calls.push(['submissions', ...args]);
     return { items: submissions, total: submissions.length };
   },
-  listPracticeSubmissions: async () => ({
-    items: submissions,
-    total: submissions.length,
-  }),
+  listPracticeSubmissions: async (token, signal, offset, limit, problemId) => {
+    calls.push(['history', token, offset, limit, problemId]);
+    if (accountHistory instanceof Error) throw accountHistory;
+    return accountHistory;
+  },
   getPracticeSubmission: async (token, id) => {
     calls.push(['source', token, id]);
     if (detailError) throw detailError;
@@ -366,6 +368,10 @@ function location() {
   return document.querySelector('[data-location]').textContent;
 }
 beforeEach(() => {
+  accountHistory = {
+    items: [{ problem_id: '42', status: 'wrong_answer' }],
+    total: 1,
+  };
   catalogTotal = 0;
   catalogItems = [];
   problem = { ...baseProblem };
@@ -1405,4 +1411,77 @@ test('problem return skips tabs and restores the exact catalog history entry', a
     window.scrollTo = before;
     window.history.replaceState(null, '', '/problems/101');
   }
+});
+
+test('a first visit requires zero submissions across the account and a new browser', async () => {
+  accountHistory = { items: [], total: 0 };
+  await mount(signedIn);
+  const dialog = document.querySelector('dialog[open]');
+  assert.ok(dialog);
+  assert.deepEqual(
+    calls.find(([name]) => name === 'history'),
+    ['history', 'reader-token', 0, 1, undefined],
+  );
+  assert.deepEqual(
+    [...dialog.querySelectorAll('dt')].map((e) => e.lastChild.textContent),
+    ['전체', '문제만', '코드만'],
+  );
+  assert.equal(window.localStorage.getItem(guideKey), '1');
+  await click(button('알겠어요'));
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(location(), '/problems/101');
+  await click(nav('질문'));
+  await click(nav('문제'));
+  assert.equal(document.querySelector('dialog'), null);
+  await click(document.querySelector('[aria-label="풀이 화면 안내"]'));
+  assert.ok(document.querySelector('dialog[open]'));
+  await act(async () =>
+    document
+      .querySelector('dialog')
+      .dispatchEvent(new window.Event('cancel', { cancelable: true })),
+  );
+  assert.equal(document.querySelector('dialog'), null);
+  await click(button('코드만'));
+  assert.equal(location(), '/problems/101?layout=code');
+});
+
+test('an existing attempt on a different problem leaves the guide manual', async () => {
+  await mount(signedIn);
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(window.localStorage.getItem(guideKey), null);
+  await click(document.querySelector('[aria-label="풀이 화면 안내"]'));
+  assert.ok(document.querySelector('dialog[open]'));
+  await click(document.querySelector('[aria-label="안내 닫기"]'));
+  assert.equal(document.querySelector('dialog'), null);
+});
+
+for (const [label, access, path, setup] of [
+  ['guests', guest, '', () => {}],
+  [
+    'seen browser',
+    signedIn,
+    '',
+    () => window.localStorage.setItem(guideKey, '1'),
+  ],
+  ['locked problems', signedIn, '', () => (problem.judging_enabled = false)],
+  ['solved problems', signedIn, '', () => (problem.has_solved = true)],
+  ['explicit layout', signedIn, '?layout=statement', () => {}],
+  ['question tab', signedIn, '?view=questions', () => {}],
+]) {
+  test('no automatic guide or history query for ' + label, async () => {
+    accountHistory = { items: [], total: 0 };
+    setup();
+    await mount(access, '/problems/101' + path);
+    assert.equal(document.querySelector('dialog'), null);
+    assert.equal(
+      calls.some(([name]) => name === 'history'),
+      false,
+    );
+  });
+}
+test('a history error never counts as an empty account', async () => {
+  accountHistory = new Error('offline');
+  await mount(signedIn);
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(window.localStorage.getItem(guideKey), null);
 });
