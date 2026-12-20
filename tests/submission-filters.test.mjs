@@ -1,31 +1,61 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { URLSearchParams } from 'node:url';
+import { ACTIVE_LANGUAGES } from '../src/shared/judgeCatalog.ts';
 import {
   publicSubmissionStatuses,
   readSubmissionFilters,
   submissionFiltersSearch,
-  submissionLanguageOptions,
+  submissionLanguageFamilies,
 } from '../src/domains/practice/submissionFilters.ts';
 import {
   sourceLengthLabel,
   submissionStartEstimate,
 } from '../src/domains/practice/submissionDisplay.ts';
 
-test('language families include every supported version and legacy Python', () => {
-  assert.deepEqual(
-    submissionLanguageOptions
-      .filter((item) => item.family === 'cpp')
-      .map((item) => item.value),
-    ['cpp14', 'cpp17', 'cpp20', 'cpp23'],
+test('one language filter covers all ten languages and old version links', () => {
+  const families = submissionLanguageFamilies.map(({ value }) => value);
+  assert.deepEqual(families, [
+    'c',
+    'cpp',
+    'python',
+    'java',
+    'kotlin',
+    'javascript',
+    'typescript',
+    'csharp',
+    'go',
+    'rust',
+  ]);
+  for (const { id, monacoLanguage } of [
+    ...ACTIVE_LANGUAGES,
+    { id: 'python3', monacoLanguage: 'python' },
+  ]) {
+    assert.ok(families.includes(monacoLanguage));
+    const params = new URLSearchParams({ language: id });
+    const filters = readSubmissionFilters(params);
+    assert.equal(filters.language_family, monacoLanguage);
+    assert.equal('language' in filters, false);
+    assert.equal(
+      submissionFiltersSearch(params, filters).toString(),
+      'language_family=' + monacoLanguage,
+    );
+    assert.equal(submissionFiltersSearch(params, {}).toString(), '');
+  }
+  assert.equal(
+    readSubmissionFilters(
+      new URLSearchParams('language_family=java&language=cpp17'),
+    ).language_family,
+    'java',
   );
-  assert.deepEqual(
-    submissionLanguageOptions
-      .filter((item) => item.family === 'python')
-      .map((item) => item.value),
-    ['python311', 'python313', 'python314', 'pypy3', 'python3'],
+  assert.equal(
+    readSubmissionFilters(new URLSearchParams('language=unknown'))
+      .language_family,
+    '',
   );
-  assert.equal(submissionLanguageOptions.length, 23);
+});
+
+test('only public outcomes are filterable', () => {
   assert.equal(publicSubmissionStatuses.length, 10);
   assert.equal(
     publicSubmissionStatuses.some((item) => item.value === 'system_error'),
@@ -35,26 +65,25 @@ test('language families include every supported version and legacy Python', () =
 
 test('applying and resetting filters preserve the problem tab while returning to its first page', () => {
   const initial = new URLSearchParams(
-    'view=status&submission_page=4&submission_problem=101&layout=full',
+    'view=status&submission_page=4&submission_problem=101&layout=full&language=cpp23',
   );
   const filtered = submissionFiltersSearch(
     initial,
     {
       handle: 'reader',
       language_family: 'cpp',
-      language: 'cpp23',
       status: 'runtime_error',
     },
     'submission_page',
   );
   assert.equal(filtered.get('view'), 'status');
   assert.equal(filtered.get('layout'), 'full');
+  assert.equal(filtered.has('language'), false);
   assert.equal(filtered.has('submission_page'), false);
   assert.equal(filtered.has('submission_problem'), false);
   assert.deepEqual(readSubmissionFilters(filtered), {
     handle: 'reader',
     language_family: 'cpp',
-    language: 'cpp23',
     status: 'runtime_error',
   });
   const reset = submissionFiltersSearch(filtered, {}, 'submission_page');

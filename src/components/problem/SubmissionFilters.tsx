@@ -5,7 +5,6 @@ import Select from '@/shared/ui/Select';
 import {
   publicSubmissionStatuses,
   submissionLanguageFamilies,
-  submissionLanguageOptions,
   type SubmissionFilters as FilterValues,
 } from '@/domains/practice/submissionFilters';
 import './SubmissionFilters.css';
@@ -33,8 +32,6 @@ export default function SubmissionFilters({
   onApplyExtra,
 }: Props) {
   const [problemId, setProblemId] = useState(extraFields?.problem_id ?? '');
-  const [family, setFamily] = useState(filters.language_family ?? '');
-  const [language, setLanguage] = useState(filters.language ?? '');
   const count = Object.values({ ...filters, ...extraFields }).filter(
     Boolean,
   ).length;
@@ -43,8 +40,7 @@ export default function SubmissionFilters({
     const form = new FormData(event.currentTarget);
     const values = {
       handle: String(form.get('handle') ?? '').trim(),
-      language_family: family,
-      language,
+      language_family: String(form.get('language_family') ?? ''),
       status: String(form.get('status') ?? ''),
     };
     if (onApplyExtra)
@@ -82,45 +78,11 @@ export default function SubmissionFilters({
           </label>
         )}
         <label>
-          언어 묶음
-          <Select
-            name="language_family"
-            value={family}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              setFamily(value);
-              if (
-                language &&
-                value &&
-                submissionLanguageOptions.find(
-                  (item) => item.value === language,
-                )?.family !== value
-              )
-                setLanguage('');
-            }}
-          >
+          언어
+          <Select name="language_family" defaultValue={filters.language_family}>
             <option value="">전체 언어</option>
             {submissionLanguageFamilies.map((item) => (
               <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label>
-          개별 언어 · 버전
-          <Select
-            name="language"
-            value={language}
-            onChange={(event) => setLanguage(event.currentTarget.value)}
-          >
-            <option value="">전체 버전</option>
-            {submissionLanguageOptions.map((item) => (
-              <option
-                key={item.value}
-                value={item.value}
-                disabled={Boolean(family && item.family !== family)}
-              >
                 {item.label}
               </option>
             ))}
@@ -166,7 +128,8 @@ export default function SubmissionFilters({
           <button
             className="practice-button"
             type="button"
-            onClick={() => {
+            onClick={(event) => {
+              event.currentTarget.form?.reset();
               setProblemId('');
               onReset();
             }}

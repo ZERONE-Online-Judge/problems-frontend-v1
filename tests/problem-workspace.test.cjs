@@ -988,7 +988,7 @@ test('logging out clears personal status and source controls without reusing a p
   }
 });
 
-test('submission filters combine family, exact version and outcome without leaving this problem', async () => {
+test('submission filters combine language and outcome without leaving this problem', async () => {
   await mount(signedIn, '/problems/101?view=status');
   const form = document.querySelector('form[aria-label="이 문제의 제출 검색"]');
   assert.ok(form);
@@ -996,15 +996,16 @@ test('submission filters combine family, exact version and outcome without leavi
   assert.ok(form.querySelector('option[value="output_limit_exceeded"]'));
   form.querySelector('input[name="handle"]').value = 'reader';
   const family = form.querySelector('select[name="language_family"]');
-  const language = form.querySelector('select[name="language"]');
+  assert.equal(family.closest('label').firstChild.textContent.trim(), '언어');
+  assert.equal(family.options.length, 11);
+  assert.equal(form.querySelector('select[name="language"]'), null);
+  assert.equal(form.querySelector('option[value="python313"]'), null);
   const outcome = form.querySelector('select[name="status"]');
   await act(async () => {
     family.value = 'python';
     family.dispatchEvent(new window.Event('change', { bubbles: true }));
   });
   await act(async () => {
-    language.value = 'python313';
-    language.dispatchEvent(new window.Event('change', { bubbles: true }));
     outcome.value = 'time_limit_exceeded';
     outcome.dispatchEvent(new window.Event('change', { bubbles: true }));
   });
@@ -1022,7 +1023,6 @@ test('submission filters combine family, exact version and outcome without leavi
   assert.deepEqual(filters, {
     handle: 'reader',
     language_family: 'python',
-    language: 'python313',
     status: 'time_limit_exceeded',
   });
   await click(button('초기화'));
