@@ -756,7 +756,32 @@ function GroupWorkbooks({ group }: { group: Group }) {
                   )}
                 </div>
                 <span className="practice-group-workbook-count">
-                  문제 <strong>{workbook.problem_count}</strong>개
+                  {workbook.my_progress && workbook.problem_count > 0 ? (
+                    <span className="group-workbook-progress">
+                      <span>
+                        내 해결{' '}
+                        <strong>
+                          {workbook.my_progress.solved_count} /{' '}
+                          {workbook.problem_count}
+                        </strong>{' '}
+                        ·{' '}
+                        {Math.floor(
+                          (100 * workbook.my_progress.solved_count) /
+                            workbook.problem_count,
+                        )}
+                        %
+                      </span>
+                      <progress
+                        aria-label={workbook.title + ' 풀이 진행률'}
+                        max={workbook.problem_count}
+                        value={workbook.my_progress.solved_count}
+                      />
+                    </span>
+                  ) : (
+                    <>
+                      문제 <strong>{workbook.problem_count}</strong>개
+                    </>
+                  )}
                 </span>
                 <InterfaceIcon
                   name="arrowRight"
@@ -799,7 +824,10 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
   });
   const invitation = useMutation({
     mutationFn: (value: string) => inviteGroupMember(token, group.id, value),
-    onSuccess: () => setIdentifier(''),
+    onSuccess: () => {
+      setIdentifier('');
+      void client.invalidateQueries({ queryKey: groupQueryKey });
+    },
   });
 
   async function removeMember(handle: string) {
@@ -930,10 +958,62 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
           {invitation.isSuccess && (
             <PageNotice
               status="ready"
-              message={`@${invitation.data.target_handle} 님에게 그룹 초대를 보냈습니다.`}
+              message={
+                invitation.data.mail_queued === false
+                  ? '그룹 초대는 저장했지만 메일을 접수하지 못했습니다.'
+                  : invitation.data.mail_queued === null
+                    ? '이미 응답을 기다리는 초대가 있습니다.'
+                    : `@${invitation.data.target_handle} 님에게 그룹 초대를 보냈습니다.`
+              }
             />
           )}
         </form>
+      )}
+      {owner && (
+        <section aria-label="보낸 초대">
+          <header className="practice-section-heading">
+            <h3>보낸 초대</h3>
+            <span className="practice-count">
+              대기{' '}
+              {group.sent_invitations?.filter(
+                (item) => item.status === 'pending',
+              ).length ?? 0}
+              명
+            </span>
+          </header>
+          {group.sent_invitations?.length ? (
+            <ul className="practice-group-rows">
+              {group.sent_invitations.map((item) => (
+                <li key={item.id} className="practice-group-action-row">
+                  <div className="practice-group-row-body">
+                    <strong>
+                      <AccountHandle user={{}} handle={item.target_handle}>
+                        @{item.target_handle}
+                      </AccountHandle>
+                    </strong>
+                    <span className="practice-post-meta">
+                      <AccountHandle user={{}} handle={item.inviter_handle}>
+                        @{item.inviter_handle}
+                      </AccountHandle>{' '}
+                      님이 초대 · <ProblemsDate value={item.created_at} />
+                    </span>
+                  </div>
+                  <span className="practice-chip">
+                    {
+                      {
+                        pending: '응답 대기',
+                        accepted: '수락',
+                        declined: '거절',
+                      }[item.status]
+                    }
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="practice-muted">보낸 초대가 없습니다.</p>
+          )}
+        </section>
       )}
     </>
   );

@@ -37,6 +37,13 @@ export type GroupMember = {
 export type Group = GroupSummary & {
   members: GroupMember[];
   workbooks: Workbook[];
+  sent_invitations?: {
+    id: string;
+    target_handle: string;
+    inviter_handle: string;
+    status: 'pending' | 'accepted' | 'declined';
+    created_at: string;
+  }[];
 };
 
 export type GroupInvitation = {
@@ -201,6 +208,7 @@ export function inviteGroupMember(
     id: string;
     target_handle: string;
     status: 'pending';
+    mail_queued?: boolean | null;
   }>(groupResource(id) + '/invitations', {
     method: 'POST',
     token,

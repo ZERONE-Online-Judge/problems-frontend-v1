@@ -2,13 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import ProblemPreview from './ProblemPreview';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
-import {
-  listProblems,
-  problemPath,
-  type ProblemSummary,
-} from '@/domains/practice/api';
+import { listProblems, type ProblemSummary } from '@/domains/practice/api';
 import { groupPath, type GroupSummary } from '@/domains/practice/groups';
 import {
   saveWorkbook,
@@ -41,6 +38,7 @@ export default function WorkbookForm({
   group?: GroupSummary;
 }) {
   const formId = useId();
+  const [preview, setPreview] = useState<ProblemSummary>();
   const [title, setTitle] = useState(workbook?.title ?? '');
   const [description, setDescription] = useState(workbook?.description ?? '');
   const [visibility, setVisibility] = useState<WorkbookVisibility>(
@@ -167,6 +165,13 @@ export default function WorkbookForm({
           </label>
         </form>
       </section>
+      {preview && (
+        <ProblemPreview
+          problem={preview}
+          token={token}
+          onClose={() => setPreview(undefined)}
+        />
+      )}
       <div className="workbook-picker-grid">
         <section className="practice-card workbook-picker">
           <header className="practice-section-heading">
@@ -177,6 +182,7 @@ export default function WorkbookForm({
             canAdd={
               selected.length < workbookLimits.problems && !save.isPending
             }
+            onPreview={setPreview}
             onChoose={selectProblem}
           />
         </section>
@@ -199,13 +205,15 @@ export default function WorkbookForm({
                     <span className="practice-problem-number">
                       {formatProblemNumber(problem.id)}
                     </span>
-                    <Link
+                    <button
                       className="workbook-problem-link"
-                      to={problemPath(problem.id)}
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => setPreview(problem)}
                     >
                       <ProblemTier value={problem.difficulty} />
                       <span>{problem.title}</span>
-                    </Link>
+                    </button>
                   </div>
                   <div className="workbook-picker-controls">
                     <button
@@ -288,10 +296,12 @@ export default function WorkbookForm({
 function ProblemPicker({
   selectedIds,
   canAdd,
+  onPreview,
   onChoose,
 }: {
   selectedIds: Set<string>;
   canAdd: boolean;
+  onPreview: (problem: ProblemSummary) => void;
   onChoose: (problem: ProblemSummary) => void;
 }) {
   const [page, setPage] = useState(0);
@@ -332,13 +342,15 @@ function ProblemPicker({
                       <span className="practice-problem-number">
                         {formatProblemNumber(problem.id)}
                       </span>
-                      <Link
+                      <button
                         className="workbook-problem-link"
-                        to={problemPath(problem.id)}
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => onPreview(problem)}
                       >
                         <ProblemTier value={problem.difficulty} />
                         <span>{problem.title}</span>
-                      </Link>
+                      </button>
                     </div>
                     <button
                       className="practice-button"

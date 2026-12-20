@@ -219,11 +219,18 @@
   line-height: inherit;
 }
 
-.workbook-picker-problem a {
+.workbook-picker-problem button.workbook-problem-link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   overflow-wrap: anywhere;
 }
 
-.workbook-picker-problem a:hover {
+.workbook-picker-problem button.workbook-problem-link:hover {
   text-decoration: underline;
 }
 
