@@ -9,7 +9,7 @@ export type SubmissionFilters = {
 export const submissionLanguageFamilies = [
   { value: 'c', label: 'C' },
   { value: 'cpp', label: 'C++' },
-  { value: 'python', label: 'Python · CPython/PyPy' },
+  { value: 'python', label: 'Python · PyPy' },
   { value: 'java', label: 'Java' },
   { value: 'kotlin', label: 'Kotlin' },
   { value: 'javascript', label: 'JavaScript' },
