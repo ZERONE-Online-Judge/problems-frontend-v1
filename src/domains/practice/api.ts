@@ -17,6 +17,7 @@ const baseUrl = (
 
 export type ProblemsAccount = {
   handle: string | null;
+  service_admin?: boolean;
   is_service_master: boolean;
 };
 
@@ -107,6 +108,7 @@ export type PracticeSubmission = {
   is_own?: boolean;
   source_access_reason?: string;
   author_handle?: string | null;
+  service_admin?: boolean;
   problem_id: string;
   problem_title?: string;
   language: JudgeLanguage;
@@ -138,6 +140,7 @@ export type QuestionType =
 export type CommunityPost = {
   post_id: string;
   author_handle: string;
+  service_admin?: boolean;
   title: string;
   body: string;
   category: CommunityCategory;
@@ -151,6 +154,7 @@ export type CommunityPost = {
 export type CommunityComment = {
   comment_id: string;
   author_handle: string;
+  service_admin?: boolean;
   body: string;
   created_at: string;
   can_delete: boolean;

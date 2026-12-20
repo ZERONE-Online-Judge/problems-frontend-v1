@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -227,7 +228,9 @@ export function GroupProgress({
             <tbody>
               {query.data.items.map((item) => (
                 <tr key={item.handle}>
-                  <td>@{item.handle}</td>
+                  <td>
+                    <AccountHandle user={item}>@{item.handle}</AccountHandle>
+                  </td>
                   <td>
                     {item.attempted_count} / {query.data.problem_count}
                   </td>

@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import PostFields from './PostFields';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -118,7 +119,7 @@ export default function GroupPostThread({
         <div className="practice-group-row-body">
           <strong>{post.title}</strong>
           <span className="practice-post-meta">
-            @{post.author_handle}
+            <AccountHandle user={post}>@{post.author_handle}</AccountHandle>
             <span aria-hidden="true">·</span>
             <ProblemsDate value={post.created_at} />
             {post.edited_at && <span>수정됨</span>}
@@ -248,7 +249,11 @@ function GroupComments({
                 <li key={comment.id}>
                   <div>
                     <div className="practice-post-meta">
-                      <strong>@{comment.author_handle}</strong>
+                      <strong>
+                        <AccountHandle user={comment}>
+                          @{comment.author_handle}
+                        </AccountHandle>
+                      </strong>
                       <ProblemsDate value={comment.created_at} />
                     </div>
                     <p className="practice-user-text">{comment.body}</p>

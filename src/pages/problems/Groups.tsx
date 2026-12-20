@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import './PracticeComposer.css';
 import { CollectionCard } from '@/components/problem/CollectionCard';
 import { Users, LockKeyhole, Globe2, BookOpen } from 'lucide-react';
@@ -240,7 +241,10 @@ function GroupRow({ group }: { group: GroupSummary }) {
       }
       byline={
         <>
-          <span>그룹장 @{group.owner_handle}</span>
+          <span>
+            그룹장{' '}
+            <AccountHandle user={group}>@{group.owner_handle}</AccountHandle>
+          </span>
           {group.role && <span>{groupRoleLabels[group.role]}</span>}
         </>
       }
@@ -313,8 +317,10 @@ function InvitationRows({ token }: { token: string }) {
               <div className="practice-group-row-body">
                 <strong>{invitation.group_name}</strong>
                 <span className="practice-post-meta">
-                  @{invitation.inviter_handle} 님의 초대{' '}
-                  <ProblemsDate value={invitation.created_at} />
+                  <AccountHandle user={invitation}>
+                    @{invitation.inviter_handle}
+                  </AccountHandle>{' '}
+                  님의 초대 <ProblemsDate value={invitation.created_at} />
                 </span>
               </div>
               <div className="practice-toolbar">
@@ -594,7 +600,10 @@ function GroupContent({
             </p>
           )}
           <div className="practice-group-hero-meta">
-            <span>그룹장 @{group.owner_handle}</span>
+            <span>
+              그룹장{' '}
+              <AccountHandle user={group}>@{group.owner_handle}</AccountHandle>
+            </span>
             <GroupCounts group={group} />
           </div>
         </header>
@@ -834,7 +843,9 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
           <li className="practice-group-action-row" key={member.handle}>
             <div className="practice-group-row-body">
               <div className="practice-group-title">
-                <strong>@{member.handle}</strong>
+                <strong>
+                  <AccountHandle user={member}>@{member.handle}</AccountHandle>
+                </strong>
                 <span className="practice-chip">
                   {groupRoleLabels[member.role]}
                 </span>

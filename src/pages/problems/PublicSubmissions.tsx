@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -268,7 +269,9 @@ export default function PublicSubmissions({
                                 encodeURIComponent(item.author_handle),
                             }}
                           >
-                            {item.author_handle}
+                            <AccountHandle user={item}>
+                              {item.author_handle}
+                            </AccountHandle>
                           </Link>
                         ) : (
                           '—'

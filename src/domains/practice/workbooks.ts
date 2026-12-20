@@ -31,6 +31,7 @@ export type Workbook = {
   description: string;
   visibility: WorkbookVisibility;
   author_handle: string;
+  service_admin?: boolean;
   created_at: string;
   updated_at: string;
   problem_count: number;

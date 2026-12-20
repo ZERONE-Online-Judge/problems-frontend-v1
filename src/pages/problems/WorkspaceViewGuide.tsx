@@ -39,12 +39,14 @@ const modes = [
 
 export default function WorkspaceViewGuide({
   available,
+  accountKey,
   children,
   guest,
   resumed,
   checkToken,
 }: {
   available: boolean;
+  accountKey: string;
   children: ReactNode;
   guest: boolean;
   resumed?: boolean;
@@ -58,6 +60,7 @@ export default function WorkspaceViewGuide({
         {children}
       </div>
       <Guide
+        accountKey={accountKey}
         target={target}
         checkToken={checkToken}
         resumed={resumed}
@@ -97,11 +100,13 @@ export default function WorkspaceViewGuide({
 }
 
 export function SubmissionGuide({
+  accountKey,
   checkToken,
   first,
   target,
 }: {
   checkToken?: string;
+  accountKey: string;
   first?: PracticeSubmission;
   target: RefObject<HTMLElement | null>;
 }) {
@@ -138,6 +143,7 @@ export function SubmissionGuide({
   );
   return (
     <Guide
+      accountKey={accountKey}
       key={first?.id ?? 'start'}
       target={target}
       checkToken={checkToken}
@@ -161,7 +167,8 @@ export function SubmissionGuide({
 function Guide({
   children,
   checkToken,
-  seenKey,
+  accountKey,
+  seenKey: guide,
   label,
   heading,
   target,
@@ -170,6 +177,7 @@ function Guide({
 }: {
   children: ReactNode;
   checkToken?: string;
+  accountKey: string;
   seenKey: string;
   label: string;
   heading: string;
@@ -177,6 +185,8 @@ function Guide({
   firstId?: string;
   resumed?: boolean;
 }) {
+  // Old unsuffixed flags might belong to a guest or another account.
+  const seenKey = guide + ':' + accountKey;
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
   const ring = useRef<HTMLDivElement>(null);
@@ -191,6 +201,21 @@ function Guide({
   useEffect(() => {
     if ((!resumed && !checkToken) || alreadySeen(seenKey)) return;
     let active = true;
+    let otherDialog: Element | null = null;
+    function showWhenReady() {
+      if (!active || alreadySeen(seenKey)) return;
+      otherDialog = document.querySelector('dialog[open]');
+      if (otherDialog) {
+        otherDialog.addEventListener('close', showWhenReady, { once: true });
+        return;
+      }
+      if (
+        !document.activeElement?.matches(
+          'textarea, input, [contenteditable="true"]',
+        )
+      )
+        setOpen(true);
+    }
     // A problem can be unsubmitted even when the account has solved others.
     // Query the account's full history with the smallest available page size.
     const eligible = checkToken
@@ -228,16 +253,7 @@ function Guide({
       : Promise.resolve(resumed);
     void eligible.then(
       (firstVisit) => {
-        if (
-          active &&
-          firstVisit &&
-          !alreadySeen(seenKey) &&
-          !document.querySelector('dialog[open]') &&
-          !document.activeElement?.matches(
-            'textarea, input, [contenteditable="true"]',
-          )
-        )
-          setOpen(true);
+        if (firstVisit) showWhenReady();
       },
       () => {
         /* If history is unavailable, keep the guide manual. */
@@ -245,6 +261,7 @@ function Guide({
     );
     return () => {
       active = false;
+      otherDialog?.removeEventListener('close', showWhenReady);
     };
   }, [client, checkToken, seenKey, firstId, resumed]);
 

@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import {
   keepPreviousData,
   useQuery,
@@ -247,6 +248,7 @@ function SubmissionHistory({
             !query.isPlaceholderData &&
             !query.isError && (
               <SubmissionGuide
+                accountKey={tokenQueryIdentity(token)}
                 first={data.items[0]}
                 target={data.items.length ? firstLink : (problemTab ?? title)}
                 checkToken={
@@ -316,7 +318,9 @@ function SubmissionHistory({
                             className="practice-table-handle"
                             title={'@' + item.author_handle}
                           >
-                            @{item.author_handle}
+                            <AccountHandle user={item}>
+                              @{item.author_handle}
+                            </AccountHandle>
                           </span>
                         ) : (
                           '—'

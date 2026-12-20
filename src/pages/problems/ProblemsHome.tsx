@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
@@ -110,7 +111,10 @@ export function ProblemsHome() {
                     <span>
                       <strong>{book.title}</strong>
                       <small>
-                        {book.problem_count}문제 · @{book.author_handle}
+                        {book.problem_count}문제 ·{' '}
+                        <AccountHandle user={book}>
+                          @{book.author_handle}
+                        </AccountHandle>
                       </small>
                     </span>
                     <InterfaceIcon name="arrowRight" size={18} />

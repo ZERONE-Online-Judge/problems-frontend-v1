@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import type { RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -120,9 +121,14 @@ export function SubmissionSourceModal({
           <div>
             <h2>제출 #{submission.submission_number ?? '—'} 코드</h2>
             <p>
-              {submission.author_handle
-                ? `@${submission.author_handle} · `
-                : ''}
+              {submission.author_handle && (
+                <>
+                  <AccountHandle user={submission}>
+                    @{submission.author_handle}
+                  </AccountHandle>{' '}
+                  ·{' '}
+                </>
+              )}
               {submissionLanguageLabel(submission)}
               {' · 코드 길이 '}
               {sourceLengthLabel(

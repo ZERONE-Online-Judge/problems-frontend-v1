@@ -34,7 +34,7 @@ const {
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 let problem, submissions, calls, detailError, files;
 let catalogTotal, catalogItems, accountHistory;
-const guideKey = 'zoj.problems.workspaceViewGuide.v1';
+const guideKey = 'zoj.problems.workspaceViewGuide.v1:reader-token';
 const catalogSettingsPath = '/me/catalog-settings';
 const settingsPath = '/me/practice-settings';
 const draftPath = '/problems/101/draft';
@@ -188,7 +188,10 @@ function source(relative) {
       return require('../src/shared/judgeCatalog.ts');
     if (id === '@/domains/practice/api') return apiMocks;
     if (id === '@/domains/identityAccess/queryIdentity')
-      return { tokenQueryIdentity: (token) => token || 'guest' };
+      return {
+        tokenQueryIdentity: (token) =>
+          token === 'second-session-token' ? 'reader-token' : token || 'guest',
+      };
     if (id === '@/auth/session')
       return {
         problemsLoginUrl: (next) => '/login?next=' + encodeURIComponent(next),
@@ -776,6 +779,28 @@ test('anonymous readers keep a full-width statement and only private tabs or cod
     calls.filter(([kind]) => kind === 'source' || kind === 'submissions')
       .length,
     0,
+  );
+});
+
+test('public submission marks follow the author, not the viewer', async () => {
+  submissions = ['admin', 'reader'].map((handle, i) => ({
+    id: handle,
+    submission_number: i + 1,
+    problem_id: '101',
+    language: 'cpp17',
+    status: 'accepted',
+    created_at: '2026-12-06T00:00:00Z',
+    author_handle: handle,
+    service_admin: i === 0,
+  }));
+  await mount(signedIn, '/problems/101?view=status');
+  const marks = document.querySelectorAll(
+    '.practice-table-handle zoj-service-master-badge',
+  );
+  assert.equal(marks.length, 1);
+  assert.equal(
+    marks[0].closest('.practice-table-handle').textContent,
+    '@admin',
   );
 });
 
@@ -1445,6 +1470,35 @@ test('a first visit requires zero submissions across the account and a new brows
   assert.equal(location(), '/problems/101?layout=code');
 });
 
+test('a new account gets its own guide in a previously used browser', async () => {
+  accountHistory = { items: [], total: 0 };
+  problem.my_status = null;
+  const legacy = 'zoj.problems.workspaceViewGuide.v1';
+  for (const suffix of ['', ':guest', ':other-id'])
+    window.localStorage.setItem(legacy + suffix, '1');
+  await mount({ ...signedIn, token: 'second-session-token' });
+  assert.ok(document.querySelector('dialog[open]'));
+  assert.equal(window.localStorage.getItem(guideKey), '1');
+  assert.equal(
+    window.localStorage.getItem(legacy + ':second-session-token'),
+    null,
+  );
+});
+
+test('a first visit waits for an existing dialog to close', async () => {
+  accountHistory = { items: [], total: 0 };
+  const other = document.createElement('dialog');
+  document.body.append(other);
+  other.showModal();
+  await mount(signedIn);
+  assert.equal(window.localStorage.getItem(guideKey), null);
+  await act(async () => {
+    other.close();
+    other.dispatchEvent(new window.Event('close'));
+  });
+  assert.equal(window.localStorage.getItem(guideKey), '1');
+});
+
 test('an existing attempt on a different problem leaves the guide manual', async () => {
   await mount(signedIn);
   assert.equal(document.querySelector('dialog'), null);
@@ -1487,7 +1541,7 @@ test('a history error never counts as an empty account', async () => {
 });
 
 const submissionHelp = '[aria-label="코드 제출과 이어 쓰기 안내"]';
-const resumedKey = 'zoj.problems.resumedViewGuide.v1';
+const resumedKey = 'zoj.problems.resumedViewGuide.v1:reader-token';
 function firstSubmission() {
   submissions = [
     {

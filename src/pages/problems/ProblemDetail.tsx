@@ -303,6 +303,7 @@ function ProblemWorkspace({
               SelectComponent={Select}
             />
             <WorkspaceViewGuide
+              accountKey={tokenQueryIdentity(access.token)}
               guest={!authenticated}
               resumed={resumeFromMine && resumedId === state.resumeSubmissionId}
               available={
@@ -314,7 +315,8 @@ function ProblemWorkspace({
               checkToken={
                 privateReady &&
                 !problem.has_solved &&
-                problem.my_status === 'unsubmitted' &&
+                (problem.my_status == null ||
+                  problem.my_status === 'unsubmitted') &&
                 !search.has('submission_id') &&
                 !search.has('layout') &&
                 search.get('view') !== 'submit'

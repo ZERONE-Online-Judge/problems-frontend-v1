@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -348,7 +349,11 @@ function PostList({
                           {questionLabel(post)}
                         </span>
                       )}
-                      <span>@{post.author_handle}</span>
+                      <span>
+                        <AccountHandle user={post}>
+                          @{post.author_handle}
+                        </AccountHandle>
+                      </span>
                       <ProblemsDate value={post.created_at} />
                     </span>
                   </Link>
@@ -697,7 +702,9 @@ function ThreadContent({
           {!embeddedProblemId && !fromProblem && <LinkedProblem {...post} />}
         </div>
         <div className="practice-post-meta">
-          <strong>@{post.author_handle}</strong>
+          <strong>
+            <AccountHandle user={post}>@{post.author_handle}</AccountHandle>
+          </strong>
           <ProblemsDate value={post.created_at} />
         </div>
       </header>
@@ -729,7 +736,11 @@ function ThreadContent({
             {comments.map((comment) => (
               <li key={comment.comment_id}>
                 <header className="practice-post-meta">
-                  <strong>@{comment.author_handle}</strong>
+                  <strong>
+                    <AccountHandle user={comment}>
+                      @{comment.author_handle}
+                    </AccountHandle>
+                  </strong>
                   <ProblemsDate value={comment.created_at} />
                   {comment.can_delete && access.token && (
                     <button

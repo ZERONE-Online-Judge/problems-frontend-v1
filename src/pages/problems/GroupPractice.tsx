@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -415,7 +416,9 @@ function PracticeStandings({
           {ranked.map((item) => (
             <tr key={item.handle} role="row">
               <td role="cell">{item.rank}</td>
-              <td role="cell">@{item.handle}</td>
+              <td role="cell">
+                <AccountHandle user={item}>@{item.handle}</AccountHandle>
+              </td>
               <td role="cell">
                 <small
                   className="group-practice-mobile-label"

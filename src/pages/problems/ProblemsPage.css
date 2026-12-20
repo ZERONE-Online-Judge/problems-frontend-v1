@@ -338,6 +338,21 @@
   text-decoration: none;
   font-weight: 680;
 }
+.practice-operator-handle {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.practice-operator-handle > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.practice-operator-handle > zoj-service-master-badge {
+  flex: none;
+}
 .practice-table :is(a, span).practice-table-handle {
   display: block;
   width: max-content;

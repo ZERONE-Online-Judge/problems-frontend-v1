@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { importPreviousWorkspace } from '@/domains/practice/previousWorkspace';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createElement, useEffect, useRef, useState } from 'react';
@@ -182,6 +183,7 @@ export default function ProblemsPage() {
                   ? undefined
                   : loginTo,
               handle: access.profile?.handle || undefined,
+              'service-master': access.profile?.service_admin ? '' : undefined,
               email: session.account?.email,
               'profile-url':
                 token && accountUrl
@@ -534,7 +536,11 @@ function ProblemsAccount({
           <div className="practice-form">
             <dl className="practice-registered-id">
               <dt>등록한 아이디</dt>
-              <dd>@{access.profile.handle}</dd>
+              <dd>
+                <AccountHandle user={access.profile}>
+                  @{access.profile.handle}
+                </AccountHandle>
+              </dd>
             </dl>
             <p className="practice-muted">
               아이디로 로그인할 수 있고 게시글과 댓글에도 이 아이디가

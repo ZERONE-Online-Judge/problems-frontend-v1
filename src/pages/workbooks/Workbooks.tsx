@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { CollectionCard } from '@/components/problem/CollectionCard';
 import { Star, BookOpen } from 'lucide-react';
 import Select from '@/shared/ui/Select';
@@ -249,7 +250,11 @@ function WorkbookRow({
       }
       byline={
         <>
-          <span>@{workbook.author_handle}</span>
+          <span>
+            <AccountHandle user={workbook}>
+              @{workbook.author_handle}
+            </AccountHandle>
+          </span>
           <ProblemsDate value={workbook.updated_at} />
           {mine && (
             <WorkbookVisibility
@@ -388,7 +393,11 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
               value={workbook.visibility}
               group={Boolean(workbook.group_id)}
             />
-            <span>@{workbook.author_handle}</span>
+            <span>
+              <AccountHandle user={workbook}>
+                @{workbook.author_handle}
+              </AccountHandle>
+            </span>
             <ProblemsDate value={workbook.updated_at} />
           </div>
           <WorkbookSocial workbook={workbook} access={access} />

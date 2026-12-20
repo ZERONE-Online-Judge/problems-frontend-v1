@@ -1,3 +1,4 @@
+import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,6 +13,7 @@ import { ProblemsError, ProblemsLoading, ProblemsPager } from './parts';
 
 type ProblemRecord = {
   author_handle: string;
+  service_admin?: boolean;
   language: string;
   score: number | null;
   runtime_ms: number | null;
@@ -148,14 +150,18 @@ export default function ProblemRecords({
                             encodeURIComponent(record.author_handle)
                           }
                         >
-                          {record.author_handle}
+                          <AccountHandle user={record}>
+                            {record.author_handle}
+                          </AccountHandle>
                         </Link>
                       ) : (
                         <span
                           className="practice-table-handle"
                           title={`${record.author_handle} · 로그인한 뒤 이 사용자의 제출을 확인할 수 있습니다.`}
                         >
-                          {record.author_handle}
+                          <AccountHandle user={record}>
+                            {record.author_handle}
+                          </AccountHandle>
                         </span>
                       )}
                     </td>
