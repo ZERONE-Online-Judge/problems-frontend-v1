@@ -19,7 +19,6 @@ import {
   listProblems,
   problemPath,
   randomProblem,
-  type ProblemSort,
   type ProblemSummary,
 } from '@/domains/practice/api';
 import {
@@ -31,36 +30,13 @@ import {
 } from './parts';
 import { Shuffle } from 'lucide-react';
 import { useBookmarks } from './useBookmarks';
+import { catalogFilters } from '@/domains/practice/catalogFilters';
 import { Controls, Mark } from './CatalogViews';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import './ProblemCatalog.css';
 
 const formatNumber = new Intl.NumberFormat('ko-KR');
-const quickOrders: { value: ProblemSort; label: string; title: string }[] = [
-  { value: 'number', label: '전체', title: '문제 번호순' },
-  { value: 'latest', label: '최근 공개', title: '최근에 공개된 문제부터' },
-  { value: 'popular', label: '인기 문제', title: '최근 30일 제출이 많은 순' },
-  {
-    value: 'most_missed',
-    label: '오답 많은 문제',
-    title: '최근 30일 정답 외 판정이 많은 순',
-  },
-];
-const sortOptions: { value: ProblemSort; label: string }[] = [
-  { value: 'number', label: '번호 오름차순' },
-  { value: 'submissions_desc', label: '제출 많은 순' },
-  { value: 'acceptance_rate_asc', label: '정답 비율 낮은 순' },
-  { value: 'acceptance_rate_desc', label: '정답 비율 높은 순' },
-  { value: 'solved_desc', label: '맞힌 사람 많은 순' },
-  { value: 'attempted_asc', label: '시도 인원 오름차순' },
-  { value: 'attempted_desc', label: '시도 인원 내림차순' },
-  { value: 'solve_rate_asc', label: '인원별 해결률 오름차순' },
-  { value: 'solve_rate_desc', label: '인원별 해결률 내림차순' },
-];
-
-const orders = [...quickOrders, ...sortOptions];
-
 function Count({ value }: { value?: number | null }) {
   return value == null ? (
     <>
@@ -131,16 +107,12 @@ function Catalog({
   const location = useLocation();
   const navigate = useNavigate();
   const catalogLocation = location.pathname + location.search;
-  const algorithms = [
-    ...new Set((search.get('algorithm') ?? '').split(',').filter(Boolean)),
-  ];
-  const anyAlgorithm = search.get('algorithm_match') === 'any';
+  const { algorithms, anyAlgorithm, keyword, sort } = catalogFilters(search);
   const random = useMutation({
     mutationFn: () => randomProblem(algorithms, anyAlgorithm),
     onSuccess: ({ id }) =>
       navigate(problemPath(id), { state: { catalogLocation } }),
   });
-  const keyword = (search.get('q') ?? '').trim().slice(0, 120);
   const page = parseProblemsPage(search.get('page'));
 
   function changePage(nextPage: number, replace = false) {
@@ -149,8 +121,6 @@ function Catalog({
     else next.delete('page');
     setSearch(next, { replace });
   }
-  const sort =
-    orders.find(({ value }) => value === search.get('sort'))?.value ?? 'number';
   const query = useQuery({
     queryKey: [
       'practice',
@@ -241,15 +211,8 @@ function Catalog({
           </p>
         )}
         <Controls
-          {...{
-            search,
-            setSearch,
-            sort,
-            quickOrders,
-            sortOptions,
-            algorithms,
-            anyAlgorithm,
-          }}
+          search={search}
+          setSearch={setSearch}
           signedIn={!!access.token && !markedOnly}
         />
         {needsAccount ? (

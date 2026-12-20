@@ -19,8 +19,10 @@ import {
   ProblemsError,
   ProblemsLoading,
   ProblemsPager,
-  ProblemsSearch,
 } from '@/pages/problems/parts';
+import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
+import { catalogFilters } from '@/domains/practice/catalogFilters';
+import { Controls } from '@/pages/problems/CatalogViews';
 import { isApiClientError } from '@/shared/api/errors';
 import PageNotice from '@/shared/ui/PageNotice';
 
@@ -178,6 +180,7 @@ export default function WorkbookForm({
             <h2>문제 추가</h2>
           </header>
           <ProblemPicker
+            token={token}
             selectedIds={selectedIds}
             canAdd={
               selected.length < workbookLimits.problems && !save.isPending
@@ -294,30 +297,58 @@ export default function WorkbookForm({
 }
 
 function ProblemPicker({
+  token,
   selectedIds,
   canAdd,
   onPreview,
   onChoose,
 }: {
+  token: string;
   selectedIds: Set<string>;
   canAdd: boolean;
   onPreview: (problem: ProblemSummary) => void;
   onChoose: (problem: ProblemSummary) => void;
 }) {
   const [page, setPage] = useState(0);
-  const [keyword, setKeyword] = useState('');
+  const [search, setSearch] = useState(() => new URLSearchParams());
+  const { keyword, sort, algorithms, anyAlgorithm } = catalogFilters(search);
+  const state = search.get('state') || '';
   const query = useQuery({
-    queryKey: ['practice', 'catalog', keyword, page, pickerPageSize],
+    queryKey: [
+      'practice',
+      'catalog',
+      tokenQueryIdentity(token),
+      state,
+      keyword,
+      algorithms,
+      anyAlgorithm,
+      page,
+      pickerPageSize,
+      sort,
+    ],
+    staleTime: state === 'marked' ? 0 : undefined,
     queryFn: ({ signal }) =>
-      listProblems(signal, page * pickerPageSize, pickerPageSize, keyword),
+      listProblems(
+        signal,
+        page * pickerPageSize,
+        pickerPageSize,
+        keyword,
+        sort,
+        token,
+        state,
+        algorithms,
+        anyAlgorithm,
+      ),
   });
   return (
     <>
       <div className="workbook-picker-search">
-        <ProblemsSearch
-          label="문제 제목 또는 번호"
-          onSearch={(value) => {
-            setKeyword(value);
+        <Controls
+          picker
+          signedIn
+          search={search}
+          setSearch={(next) => {
+            setSearch(next);
             setPage(0);
           }}
         />
@@ -371,8 +402,8 @@ function ProblemPicker({
             </ul>
           ) : (
             <p className="practice-state">
-              {keyword
-                ? '검색 결과가 없습니다.'
+              {keyword || state || algorithms.length
+                ? '조건에 맞는 문제가 없습니다.'
                 : '아직 공개된 문제가 없습니다.'}
             </p>
           )}

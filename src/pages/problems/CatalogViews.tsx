@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { Bookmark, Search, X } from 'lucide-react';
 import Select from '@/shared/ui/Select';
 import type { useBookmarks } from './useBookmarks';
-import type { SetURLSearchParams } from 'react-router-dom';
+import {
+  catalogFilters,
+  quickOrders,
+  sortOptions,
+} from '@/domains/practice/catalogFilters';
 import {
   type Algorithm,
   requestPublicProblems,
@@ -38,22 +42,15 @@ export function Mark({
 export function Controls({
   search,
   setSearch,
-  sort,
-  quickOrders,
-  sortOptions,
   signedIn,
-  algorithms,
-  anyAlgorithm,
+  picker = false,
 }: {
-  algorithms: string[];
-  anyAlgorithm: boolean;
   search: URLSearchParams;
-  setSearch: SetURLSearchParams;
-  sort: ProblemSort;
-  quickOrders: { label: string; value: ProblemSort; title: string }[];
-  sortOptions: { label: string; value: ProblemSort }[];
+  setSearch: (next: URLSearchParams) => void;
   signedIn: boolean;
+  picker?: boolean;
 }) {
+  const { sort, algorithms, anyAlgorithm } = catalogFilters(search);
   const options = useQuery({
     queryKey: ['practice', 'problem-algorithms'],
     queryFn: ({ signal }) =>
@@ -105,23 +102,25 @@ export function Controls({
   return (
     <>
       <div className="catalog-controls">
-        <div
-          className="catalog-orders"
-          role="group"
-          aria-label="문제 목록 필터"
-        >
-          {filters.map(({ value, label, title }) => (
-            <button
-              key={value}
-              type="button"
-              title={title}
-              aria-pressed={value === active}
-              onClick={() => chooseFilter(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {!picker && (
+          <div
+            className="catalog-orders"
+            role="group"
+            aria-label="문제 목록 필터"
+          >
+            {filters.map(({ value, label, title }) => (
+              <button
+                key={value}
+                type="button"
+                title={title}
+                aria-pressed={value === active}
+                onClick={() => chooseFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div
           className={
             signedIn ? 'catalog-queries with-state' : 'catalog-queries'
@@ -185,12 +184,12 @@ export function Controls({
             value={sort}
             onChange={(e) => orderBy(e.target.value)}
           >
-            {!marked && quick && sort !== 'number' && (
+            {!picker && !marked && quick && sort !== 'number' && (
               <option value={sort} hidden>
                 다른 정렬
               </option>
             )}
-            {marked &&
+            {(picker || marked) &&
               quickOrders.slice(1).map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
@@ -209,6 +208,7 @@ export function Controls({
               onChange={(e) => change('state', e.target.value)}
             >
               <option value="">전체 문제</option>
+              {picker && <option value="marked">북마크</option>}
               <option value="solved">푼 문제</option>
               <option value="unsolved">미해결 전체</option>
               <option value="attempted">시도 중</option>

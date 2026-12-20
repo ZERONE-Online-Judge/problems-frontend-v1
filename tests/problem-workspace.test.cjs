@@ -1916,3 +1916,97 @@ test('multiple algorithms support all or any and reset only the page', async () 
   await click(document.querySelector('button[aria-label="문자열 분류 제거"]'));
   assert.equal(location(), '/problems?q=test&algorithm=dp');
 });
+
+test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분류를 함께 적용한다', async () => {
+  const Form = source('pages/workbooks/WorkbookForm.tsx').default;
+  catalogItems = [baseProblem];
+  catalogTotal = 33;
+  const choose = async (name, label) => {
+    await click(document.querySelector(`button[aria-label="${name}"]`));
+    await click(
+      [...document.querySelectorAll('.zoj-select-option')].find(
+        (x) => x.textContent === label,
+      ),
+    );
+  };
+  const path = '/problems/workbooks/new?group_id=team&problem_id=101';
+  await act(async () =>
+    root.render(
+      h(
+        QueryClientProvider,
+        { client },
+        h(
+          MemoryRouter,
+          { initialEntries: [path] },
+          h(Form, {
+            token: 'reader-token',
+            group: { id: 'team', visibility: 'private' },
+            initialProblem: {
+              ...baseProblem,
+              id: '102',
+              title: '먼저 선택한 문제',
+            },
+          }),
+          h(Location),
+        ),
+      ),
+    ),
+  );
+  await flush();
+  await click(button('추가'));
+  await click(button('다음'));
+  assert.equal(catalogRequests().at(-1)[1], 12);
+  await choose('문제 정렬', '최근 공개');
+  assert.equal(catalogRequests().at(-1)[1], 0);
+  await choose('풀이 상태', '미시도');
+  await choose('알고리즘 분류', '문자열');
+  await choose('알고리즘 분류', '다이나믹 프로그래밍');
+  assert.deepEqual(catalogRequests().at(-1), [
+    'catalog',
+    0,
+    12,
+    '',
+    'latest',
+    'reader-token',
+    'unsubmitted',
+    ['strings', 'dp'],
+    false,
+  ]);
+  await click(button('하나 이상'));
+  await click(button('다음'));
+  assert.deepEqual(catalogRequests().at(-1), [
+    'catalog',
+    12,
+    12,
+    '',
+    'latest',
+    'reader-token',
+    'unsubmitted',
+    ['strings', 'dp'],
+    true,
+  ]);
+  await choose('풀이 상태', '북마크');
+  assert.deepEqual(catalogRequests().at(-1), [
+    'catalog',
+    0,
+    12,
+    '',
+    'latest',
+    'reader-token',
+    'marked',
+    ['strings', 'dp'],
+    true,
+  ]);
+  await click(button('분류 초기화'));
+  assert.deepEqual(catalogRequests().at(-1).slice(-2), [[], false]);
+  assert.equal(location(), path);
+  assert.equal(button('추가됨').disabled, true);
+  assert.deepEqual(
+    [
+      ...document.querySelectorAll(
+        'ol.workbook-picker-list .practice-problem-number',
+      ),
+    ].map((x) => x.textContent),
+    ['00102', '00101'],
+  );
+});
