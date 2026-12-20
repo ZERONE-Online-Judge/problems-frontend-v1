@@ -1,26 +1,79 @@
 import './tier.css';
+
+const emblems = {
+  미정: (
+    <path
+      d="M8 9a3 3 0 1 1 4.7 2.5C11.5 12.3 11 12.6 11 14m0 3v.1"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      fill="none"
+    />
+  ),
+  브론즈: <path d="m4.8 12 6.2-5.5 6.2 5.5v4.5L11 11l-6.2 5.5z" />,
+  실버: (
+    <path d="m5 9 6-4.5L17 9v3l-6-4.5L5 12zm0 5.5 6-4.5 6 4.5v3L11 13l-6 4.5z" />
+  ),
+  골드: (
+    <path d="m11 4 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" />
+  ),
+  플래티넘: (
+    <path d="M11 3.6C12.4 9 13 9.6 18.5 11 13 12.4 12.4 13 11 18.6 9.6 13 9 12.4 3.5 11 9 9.6 9.6 9 11 3.6Z" />
+  ),
+  다이아: (
+    <path fillRule="evenodd" d="M4 9.5 7.5 6h7L18 9.5 11 18zm3 1 4 5 4-5z" />
+  ),
+  루비: (
+    <path
+      fillRule="evenodd"
+      d="M11 4 17 7.5v7L11 18l-6-3.5v-7zm0 3-3.3 4 3.3 4 3.3-4z"
+    />
+  ),
+  마스터: (
+    <path d="m4 7 4.2 3 2.8-5.5 2.8 5.5L18 7l-1.7 7H5.7zm2 8.5h10v1.8H6z" />
+  ),
+};
+
+type Tier = keyof typeof emblems;
+const names = new Map<string, Tier>([
+  ['bronze', '브론즈'],
+  ['silver', '실버'],
+  ['gold', '골드'],
+  ['platinum', '플래티넘'],
+  ['diamond', '다이아'],
+  ['다이아몬드', '다이아'],
+  ['ruby', '루비'],
+  ['master', '마스터'],
+]);
+
 export function ProblemTier({ value }: { value?: string | null }) {
-  if (!value) return <span className="zoj-tier">미정</span>;
-  const [tier, rank] = value.split(' ');
-  const number = ['', 'I', 'II', 'III', 'IV', 'V'].indexOf(rank);
+  const [name = '', ...rank] = value?.trim().split(/\s+/) ?? [];
+  const tier = Object.hasOwn(emblems, name)
+    ? (name as Tier)
+    : (names.get(name.toLowerCase()) ?? '미정');
+  const label = tier === '미정' ? tier : [tier, ...rank].join(' ');
   return (
-    <span className="zoj-tier" data-tier={tier}>
-      <svg viewBox="0 0 20 23" width="17" height="20" aria-hidden="true">
-        <path fill="currentColor" d="M10 1 19 4v9q0 4-9 9-9-5-9-9V4z" />
-        <path fill="white" opacity=".17" d="M10 1 19 4v3L1 14V4z" />
-        <text
-          x="10"
-          y="15"
-          fill="white"
-          fontFamily="system-ui,sans-serif"
-          fontSize="11"
-          fontWeight="800"
-          textAnchor="middle"
-        >
-          {number > 0 ? number : ''}
-        </text>
+    <span
+      className="zoj-tier"
+      data-tier={tier}
+      role="img"
+      aria-label={`난이도 ${label}`}
+      title={label}
+    >
+      <svg viewBox="0 0 22 24" aria-hidden="true">
+        <path
+          d="M11 1 21 4v8c0 5-4.8 8.4-10 11C5.8 20.4 1 17 1 12V4z"
+          fill="var(--tier-fill, currentColor)"
+          stroke="var(--tier-edge, none)"
+        />
+        <path d="M11 1 21 4v3L1 15V4z" fill="white" opacity=".16" />
+        <path
+          d="M11 23c5.2-2.6 10-6 10-11V4L11 1z"
+          fill="#142043"
+          opacity=".08"
+        />
+        <g fill="white">{emblems[tier]}</g>
       </svg>
-      {value}
     </span>
   );
 }

@@ -59,12 +59,20 @@
 }
 
 .practice-detail-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.24em;
   font-size: clamp(30px, 3.6vw, 52px);
   font-weight: 720;
   line-height: 1.2;
   letter-spacing: -0.05em;
   overflow-wrap: anywhere;
   word-break: keep-all;
+}
+
+.practice-detail-title .zoj-tier {
+  width: 0.76em;
+  margin-top: 0.18em;
 }
 
 .practice-detail-toolbar {
@@ -74,6 +82,10 @@
 
 .practice-detail-toolbar .zoj-workspace-font-toolbar {
   max-width: 100%;
+}
+
+.practice-detail-toolbar .zoj-workspace-views > button {
+  white-space: nowrap;
 }
 
 .practice-detail-language > :is(select, button).zoj-select {
@@ -721,10 +733,12 @@
     gap: 9px;
     padding-bottom: 0;
   }
+  .practice-detail-toolbar .zoj-workspace-font-toolbar {
+    width: 100%;
+  }
   .practice-detail-toolbar
     .zoj-workspace-font-toolbar:has(.practice-detail-language) {
     display: grid;
-    width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 12px;
   }
@@ -735,8 +749,9 @@
     min-width: 0;
     gap: 7px;
   }
-  .practice-detail-toolbar .zoj-workspace-views {
+  .practice-detail-toolbar .zoj-workspace-font-toolbar > .zoj-workspace-views {
     grid-column: 1 / -1;
+    width: 100%;
   }
   .practice-detail-toolbar:has(.practice-detail-language)
     :is(select, button).zoj-select {
@@ -746,6 +761,7 @@
   }
   .practice-detail-toolbar .zoj-workspace-views > button {
     flex: 1;
+    padding-inline: 6px;
   }
   .practice-source-modal {
     padding: 16px;

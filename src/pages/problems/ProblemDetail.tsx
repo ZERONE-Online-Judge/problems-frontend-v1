@@ -7,6 +7,7 @@ import {
   type PracticeDraft,
 } from '@/domains/practice/previousWorkspace';
 import { ProblemTier } from '@/components/problem/ProblemTier';
+import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import WorkspaceViewGuide from './WorkspaceViewGuide';
 import { ProblemBackLink } from './ProblemNavigation';
 import { Mark } from './CatalogViews';
@@ -246,8 +247,9 @@ function ProblemWorkspace({
           </div>
         </div>
         <div className="practice-detail-status-line">
-          <span className="practice-detail-number">문제 {problem.id}</span>
-          <ProblemTier value={problem.difficulty} />
+          <span className="practice-detail-number">
+            문제 {formatProblemNumber(problem.id)}
+          </span>
           {privateReady && <Mark problem={problem} bookmarks={bookmarks} />}
           {bookmarks.error && (
             <span role="alert">북마크를 처리하지 못했습니다.</span>
@@ -255,7 +257,8 @@ function ProblemWorkspace({
           {authenticated && <ProblemSolveState problem={problem} />}
         </div>
         <h1 className="practice-detail-title" lang={language}>
-          {document.title || problem.title}
+          <ProblemTier value={problem.difficulty} />
+          <span>{document.title || problem.title}</span>
         </h1>
         <ProblemMetadata problem={problem} />
       </header>

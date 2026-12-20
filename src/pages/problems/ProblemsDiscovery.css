@@ -88,7 +88,12 @@
   overflow-wrap: anywhere;
 }
 
-.problems-discovery-rows :is(span, svg) {
+.problems-discovery-rows strong .zoj-tier {
+  margin-right: 7px;
+  vertical-align: -0.3em;
+}
+
+.problems-discovery-rows a > :is(span, svg) {
   color: var(--zoj-muted);
   font-size: 13px;
 }

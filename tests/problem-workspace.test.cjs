@@ -1607,3 +1607,72 @@ test('opening a submission URL directly does not trigger first resume', async ()
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(window.localStorage.getItem(resumedKey), null);
 });
+
+test('problem numbers and tiers share the title column without changing links', async () => {
+  const tiers = [
+    '미정',
+    '브론즈',
+    '실버',
+    '골드',
+    '플래티넘',
+    '다이아',
+    '루비',
+    '마스터',
+  ];
+  const ids = ['1', '12', '123', '1234', '12345', '123456', '231', '832'];
+  catalogItems = tiers.map((tier, i) => ({
+    ...baseProblem,
+    id: ids[i],
+    difficulty: i === 0 ? null : i === 3 ? '골드 IV' : tier,
+  }));
+  catalogTotal = catalogItems.length;
+  await mountCatalog(signedIn);
+  assert.equal(document.querySelector('.col-tier'), null);
+  const rows = [
+    ...document.querySelectorAll('.practice-catalog-table tbody tr'),
+  ];
+  assert.equal(rows.length, tiers.length);
+  assert.deepEqual(
+    rows.map((r) => r.querySelector('.col-number').textContent),
+    ['00001', '00012', '00123', '01234', '12345', '123456', '00231', '00832'],
+  );
+  const icons = rows.map((r) =>
+    r.querySelector('.practice-catalog-heading > .zoj-tier'),
+  );
+  assert.deepEqual(
+    icons.map((i) => i.dataset.tier),
+    tiers,
+  );
+  assert.equal(icons[3].getAttribute('aria-label'), '난이도 골드 IV');
+  for (const [i, row] of rows.entries()) {
+    assert.equal(
+      row.querySelector('a').getAttribute('href'),
+      '/problems/' + ids[i],
+    );
+    assert.equal(
+      row.children.length,
+      document.querySelector('.practice-catalog-table thead tr').children
+        .length,
+    );
+    assert.ok(icons[i].querySelector('svg'));
+  }
+});
+
+test('problem detail displays the tier at the start of the heading', async () => {
+  problem.difficulty = 'Diamond II';
+  await mount();
+  assert.equal(
+    document.querySelector('.practice-detail-number').textContent,
+    '문제 00101',
+  );
+  const title = document.querySelector('h1.practice-detail-title');
+  assert.equal(
+    title.firstElementChild.getAttribute('aria-label'),
+    '난이도 다이아 II',
+  );
+  assert.equal(title.textContent, problem.title);
+  assert.equal(
+    document.querySelector('.practice-detail-status-line .zoj-tier'),
+    null,
+  );
+});

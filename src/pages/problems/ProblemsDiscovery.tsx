@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import { ProblemTier } from '@/components/problem/ProblemTier';
 import ProblemSolveState from '@/components/problem/ProblemSolveState';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import type { ProblemsAccess } from './parts';
@@ -92,6 +93,7 @@ export default function ProblemsDiscovery({
           ...item,
           path: workbooksPath + '/' + encodeURIComponent(item.id),
           solveStatus: null,
+          icon: null,
           summary: item.favorite_count
             ? '즐겨찾기 ' + item.favorite_count.toLocaleString('ko-KR')
             : item.recent_submission_count === undefined
@@ -123,6 +125,7 @@ export default function ProblemsDiscovery({
           return {
             ...item,
             path: problemPath(item.id),
+            icon: <ProblemTier value={item.difficulty} />,
             summary,
             solveStatus: access.token ? (
               <ProblemSolveState problem={item} />
@@ -185,10 +188,11 @@ export default function ProblemsDiscovery({
         {wrapper &&
           (rows.length ? (
             <ul className="problems-discovery-rows" aria-label={selected.label}>
-              {rows.map(({ id, title, path, summary, solveStatus }) => (
+              {rows.map(({ id, title, path, summary, solveStatus, icon }) => (
                 <li key={id}>
                   <Link to={path}>
                     <strong>
+                      {icon}
                       {title}
                       {solveStatus}
                     </strong>

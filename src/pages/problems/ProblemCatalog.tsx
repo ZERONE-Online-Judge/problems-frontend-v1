@@ -33,6 +33,7 @@ import { Shuffle } from 'lucide-react';
 import { useBookmarks } from './useBookmarks';
 import { Controls, Mark } from './CatalogViews';
 import { ProblemTier } from '@/components/problem/ProblemTier';
+import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import './ProblemCatalog.css';
 
 const formatNumber = new Intl.NumberFormat('ko-KR');
@@ -275,9 +276,6 @@ function Catalog({
                     번호
                   </th>
                   <th scope="col">제목</th>
-                  <th scope="col" className="col-tier">
-                    난이도
-                  </th>
                   {access.token && (
                     <th scope="col" className="col-state">
                       내 풀이
@@ -315,16 +313,21 @@ function Catalog({
               <tbody>
                 {items.map((problem) => (
                   <tr key={problem.id}>
-                    <td className="col-number">{problem.id}</td>
+                    <td className="col-number">
+                      {formatProblemNumber(problem.id)}
+                    </td>
                     <td className="practice-catalog-title">
                       <div className="practice-catalog-heading">
-                        <Link
-                          to={problemPath(problem.id)}
-                          state={{ catalogLocation }}
-                        >
-                          {problem.title}
-                        </Link>
-                        <ProblemBadges problem={problem} />
+                        <ProblemTier value={problem.difficulty} />
+                        <div>
+                          <Link
+                            to={problemPath(problem.id)}
+                            state={{ catalogLocation }}
+                          >
+                            {problem.title}
+                          </Link>
+                          <ProblemBadges problem={problem} />
+                        </div>
                       </div>
                       {problem.source_label && (
                         <span
@@ -334,9 +337,6 @@ function Catalog({
                           {problem.source_label}
                         </span>
                       )}
-                    </td>
-                    <td className="col-tier">
-                      <ProblemTier value={problem.difficulty} />
                     </td>
                     {access.token && (
                       <td className="col-state">

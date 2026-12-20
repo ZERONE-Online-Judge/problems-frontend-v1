@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
+import { ProblemTier } from '@/components/problem/ProblemTier';
+import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import {
   listProblems,
   problemPath,
@@ -195,15 +197,21 @@ export default function WorkbookForm({
                   <span className="workbook-picker-position">{index + 1}</span>
                   <div className="workbook-picker-problem">
                     <span className="practice-problem-number">
-                      {problem.id}
+                      {formatProblemNumber(problem.id)}
                     </span>
-                    <Link to={problemPath(problem.id)}>{problem.title}</Link>
+                    <Link
+                      className="workbook-problem-link"
+                      to={problemPath(problem.id)}
+                    >
+                      <ProblemTier value={problem.difficulty} />
+                      <span>{problem.title}</span>
+                    </Link>
                   </div>
                   <div className="workbook-picker-controls">
                     <button
                       className="practice-button"
                       type="button"
-                      aria-label={`문제 #${problem.id} 위로 이동`}
+                      aria-label={`문제 #${formatProblemNumber(problem.id)} 위로 이동`}
                       disabled={index === 0 || save.isPending}
                       onClick={() => moveProblem(index, index - 1)}
                     >
@@ -212,7 +220,7 @@ export default function WorkbookForm({
                     <button
                       className="practice-button"
                       type="button"
-                      aria-label={`문제 #${problem.id} 아래로 이동`}
+                      aria-label={`문제 #${formatProblemNumber(problem.id)} 아래로 이동`}
                       disabled={index === selected.length - 1 || save.isPending}
                       onClick={() => moveProblem(index, index + 1)}
                     >
@@ -221,7 +229,7 @@ export default function WorkbookForm({
                     <button
                       className="practice-button practice-button--danger"
                       type="button"
-                      aria-label={`문제 #${problem.id} 제거`}
+                      aria-label={`문제 #${formatProblemNumber(problem.id)} 제거`}
                       disabled={save.isPending}
                       onClick={() => removeProblem(problem)}
                     >
@@ -322,9 +330,15 @@ function ProblemPicker({
                   <li key={problem.id} className="workbook-picker-row">
                     <div className="workbook-picker-problem">
                       <span className="practice-problem-number">
-                        {problem.id}
+                        {formatProblemNumber(problem.id)}
                       </span>
-                      <Link to={problemPath(problem.id)}>{problem.title}</Link>
+                      <Link
+                        className="workbook-problem-link"
+                        to={problemPath(problem.id)}
+                      >
+                        <ProblemTier value={problem.difficulty} />
+                        <span>{problem.title}</span>
+                      </Link>
                     </div>
                     <button
                       className="practice-button"
@@ -333,8 +347,8 @@ function ProblemPicker({
                       disabled={chosen || !canAdd}
                       aria-label={
                         chosen
-                          ? `문제 #${problem.id} 추가됨`
-                          : `문제 #${problem.id} 추가`
+                          ? `문제 #${formatProblemNumber(problem.id)} 추가됨`
+                          : `문제 #${formatProblemNumber(problem.id)} 추가`
                       }
                     >
                       {chosen ? '추가됨' : '추가'}

@@ -1,32 +1,37 @@
 .zoj-tier {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #556078;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
+  display: inline-block;
+  flex: none;
+  width: 18px;
   vertical-align: middle;
+  line-height: 0;
 }
 .zoj-tier svg {
-  flex-shrink: 0;
+  display: block;
+  width: 100%;
 }
-.zoj-tier[data-tier='브론즈'] svg {
-  color: #a86131;
+.zoj-tier[data-tier='미정'] {
+  --tier-fill: #e9edf5;
+  --tier-edge: #c3ccdc;
+  color: #5f6d86;
 }
-.zoj-tier[data-tier='실버'] svg {
-  color: #556f8b;
+.zoj-tier[data-tier='브론즈'] {
+  color: #b25b29;
 }
-.zoj-tier[data-tier='골드'] svg {
-  color: #ba7805;
+.zoj-tier[data-tier='실버'] {
+  color: #617895;
 }
-.zoj-tier[data-tier='플래티넘'] svg {
-  color: #148976;
+.zoj-tier[data-tier='골드'] {
+  color: #dd9000;
 }
-.zoj-tier[data-tier='다이아'] svg {
-  color: #197fc1;
+.zoj-tier[data-tier='플래티넘'] {
+  color: #00a48d;
 }
-.zoj-tier[data-tier='루비'] svg {
-  color: #ca3755;
+.zoj-tier[data-tier='다이아'] {
+  color: #197bcf;
+}
+.zoj-tier[data-tier='루비'] {
+  color: #df3455;
+}
+.zoj-tier[data-tier='마스터'] {
+  color: #7347e5;
 }

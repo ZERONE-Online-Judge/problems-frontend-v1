@@ -350,7 +350,9 @@ export function listProblems(
     offset: String(offset),
     limit: String(limit),
   });
-  if (keyword) query.set('q', keyword);
+  // The server compares the search term with the unpadded publication ID.
+  const term = keyword.trim();
+  if (term) query.set('q', /^0\d{4}$/.test(term) ? String(Number(term)) : term);
   if (sort) query.set('sort', sort);
   if (state) query.set('state', state);
   const read = state ? request : requestPublicProblems;

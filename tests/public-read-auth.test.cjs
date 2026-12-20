@@ -212,3 +212,22 @@ test('a submission write stays protected through token refresh and its pending r
   await pending;
   assert.equal(getFrontendUpdateSafety().operations, 0);
 });
+
+test('catalog search resolves a padded number but preserves text and longer numbers', async () => {
+  for (const [keyword, term] of [
+    ['00042', '42'],
+    ['00101', '101'],
+    ['01012번', '01012번'],
+    ['123456', '123456'],
+  ]) {
+    replies.push({ status: 200, body: { items: [], total: 0 } });
+    await api.listProblems(new global.AbortController().signal, 0, 20, keyword);
+    assert.equal(
+      new global.URL(
+        requests.at(-1).url,
+        'https://problems.zoj.kr',
+      ).searchParams.get('q'),
+      term,
+    );
+  }
+});

@@ -2,6 +2,7 @@ import { CollectionCard } from '@/components/problem/CollectionCard';
 import { Star, BookOpen } from 'lucide-react';
 import Select from '@/shared/ui/Select';
 import { ProblemTier } from '@/components/problem/ProblemTier';
+import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import ProblemSolveState from '@/components/problem/ProblemSolveState';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -482,11 +483,18 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
               <tr key={problem.id}>
                 <td>{index + 1}</td>
                 <td className="workbook-problem-id">
-                  <span className="practice-problem-number">{problem.id}</span>
+                  <span className="practice-problem-number">
+                    {formatProblemNumber(problem.id)}
+                  </span>
                 </td>
                 <td className="workbook-problem-title">
-                  <ProblemTier value={problem.difficulty} />{' '}
-                  <Link to={problemPath(problem.id)}>{problem.title}</Link>
+                  <Link
+                    className="workbook-problem-link"
+                    to={problemPath(problem.id)}
+                  >
+                    <ProblemTier value={problem.difficulty} />
+                    <span>{problem.title}</span>
+                  </Link>
                 </td>
                 {showPersonalStatus && (
                   <td className="workbook-problem-status">
