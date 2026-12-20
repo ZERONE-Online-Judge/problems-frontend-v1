@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 type Choice = {
   value: string;
   label: string;
+  keywords: string[];
   disabled: boolean;
   group: string;
   selected: boolean;
@@ -31,18 +32,42 @@ function visibleOptions(select: HTMLSelectElement) {
   );
 }
 
+function normalized(text: string) {
+  return text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s._–—-]+/gu, '');
+}
+
 /** Keep native labels, form values and change events with a shared popup. */
 const Select = forwardRef<
   HTMLSelectElement,
-  SelectHTMLAttributes<HTMLSelectElement>
->(function Select({ className, children, ...props }, ref) {
+  SelectHTMLAttributes<HTMLSelectElement> & { searchPlaceholder?: string }
+>(function Select({ className, children, searchPlaceholder, ...props }, ref) {
   const control = useRef<HTMLSelectElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const search = useRef({ text: '', at: 0 });
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const [choices, setChoices] = useState<Choice[]>([]);
+  const [items, setChoices] = useState<Choice[]>([]);
+  const [filter, setFilter] = useState('');
+  const choices = matched(filter);
+  function matched(value: string) {
+    const term = normalized(value);
+    if (!term) return items;
+    const exact: Choice[] = [],
+      partial: Choice[] = [];
+    for (const item of items) {
+      if (item.keywords.includes(term)) exact.push(item);
+      else if (
+        item.keywords.some((word) => word.includes(term)) ||
+        normalized(item.group).includes(term)
+      )
+        partial.push(item);
+    }
+    return [...exact, ...partial];
+  }
   const [active, setActive] = useState(-1);
   useImperativeHandle(ref, () => control.current!);
 
@@ -73,7 +98,13 @@ const Select = forwardRef<
   function openMenu() {
     const select = control.current;
     if (!select || select.disabled || !custom) return;
+    setFilter('');
     const items = visibleOptions(select).map((option) => ({
+      keywords: searchPlaceholder
+        ? [option.label, ...(option.dataset.keywords ?? '').split('|')].map(
+            normalized,
+          )
+        : [],
       value: option.value,
       label: option.label,
       disabled: option.disabled || Boolean(optionGroup(option)?.disabled),
@@ -138,7 +169,10 @@ const Select = forwardRef<
       const below = window.innerHeight - rect.bottom - 12;
       const above = rect.top - 12;
       const upwards = below < 160 && above > below;
-      const width = Math.min(Math.max(rect.width, 180), window.innerWidth - 24);
+      const width = Math.min(
+        Math.max(rect.width, searchPlaceholder ? 305 : 180),
+        window.innerWidth - 24,
+      );
       menu.style.width = `${width}px`;
       menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
       menu.style.maxHeight = `${Math.max(80, Math.min(304, upwards ? above : below))}px`;
@@ -148,13 +182,15 @@ const Select = forwardRef<
         : 'auto';
     }
     place();
+    if (searchPlaceholder && !window.matchMedia?.('(pointer: coarse)').matches)
+      menu.querySelector('input')?.focus({ preventScroll: true });
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => {
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [visible]);
+  }, [visible, searchPlaceholder]);
 
   useEffect(() => {
     if (!visible) return;
@@ -175,7 +211,7 @@ const Select = forwardRef<
       popup.current
         ?.querySelector(`[data-index="${active}"]`)
         ?.scrollIntoView?.({ block: 'nearest' });
-  }, [active, visible]);
+  }, [active, visible, filter]);
 
   function handleKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key === 'Tab') {
@@ -268,7 +304,9 @@ const Select = forwardRef<
             if (visible) setOpen(false);
             else openMenu();
           }}
-          onBlur={() => setOpen(false)}
+          onBlur={(e) => {
+            if (!popup.current?.contains(e.relatedTarget)) setOpen(false);
+          }}
           onKeyDown={handleKey}
         />
       )}
@@ -295,42 +333,109 @@ const Select = forwardRef<
           <div
             ref={popup}
             className="zoj-select-menu"
-            role="listbox"
-            id={listId}
-            aria-label={props['aria-label'] || '선택 항목'}
             onPointerDown={(event) => {
-              if (event.pointerType !== 'touch') event.preventDefault();
+              if (
+                event.pointerType !== 'touch' &&
+                (event.target as Element).tagName !== 'INPUT'
+              )
+                event.preventDefault();
             }}
-            onMouseDown={(event) => event.preventDefault()}
+            onMouseDown={(event) => {
+              if ((event.target as Element).tagName !== 'INPUT')
+                event.preventDefault();
+            }}
           >
-            {choices.map((choice, index) => (
-              <div key={`${index}-${choice.value}`}>
-                {choice.group &&
-                (index === 0 || choices[index - 1].group !== choice.group) ? (
-                  <div className="zoj-select-group">{choice.group}</div>
-                ) : null}
-                <div
-                  role="option"
-                  id={`${listId}-${index}`}
-                  data-index={index}
-                  aria-selected={choice.selected}
-                  aria-disabled={choice.disabled || undefined}
-                  data-active={active === index}
-                  className="zoj-select-option"
-                  onPointerMove={(event) => {
-                    if (event.pointerType === 'mouse' && !choice.disabled)
-                      setActive(index);
+            {searchPlaceholder && (
+              <div className="zoj-select-search">
+                <input
+                  type="search"
+                  aria-label="항목 검색"
+                  placeholder={searchPlaceholder}
+                  role="combobox"
+                  aria-controls={listId}
+                  aria-expanded={visible}
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    active >= 0 ? listId + '-' + active : undefined
+                  }
+                  value={filter}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setFilter(value);
+                    setActive(
+                      matched(value).findIndex((choice) => !choice.disabled),
+                    );
+                    if (popup.current) popup.current.scrollTop = 0;
                   }}
-                  onClick={(event) => {
+                  onBlur={(event) => {
+                    if (
+                      event.relatedTarget !== trigger.current &&
+                      !popup.current?.contains(event.relatedTarget)
+                    )
+                      setOpen(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === 'Tab') {
+                      setOpen(false);
+                      return;
+                    }
+                    if (
+                      !['Enter', 'Escape', 'ArrowUp', 'ArrowDown'].includes(
+                        event.key,
+                      )
+                    )
+                      return;
                     event.preventDefault();
                     event.stopPropagation();
-                    choose(index);
+                    if (event.key === 'Escape') {
+                      setOpen(false);
+                      trigger.current?.focus({ preventScroll: true });
+                    } else if (event.key === 'Enter') choose(active);
+                    else move(event.key === 'ArrowUp' ? -1 : 1);
                   }}
-                >
-                  <span>{choice.label}</span>
-                </div>
+                />
               </div>
-            ))}
+            )}
+            <div
+              role="listbox"
+              id={listId}
+              aria-label={props['aria-label'] || '선택 항목'}
+            >
+              {choices.map((choice, index) => (
+                <div key={`${index}-${choice.value}`}>
+                  {choice.group &&
+                  (index === 0 || choices[index - 1].group !== choice.group) ? (
+                    <div className="zoj-select-group">{choice.group}</div>
+                  ) : null}
+                  <div
+                    role="option"
+                    id={`${listId}-${index}`}
+                    data-index={index}
+                    aria-selected={choice.selected}
+                    aria-disabled={choice.disabled || undefined}
+                    data-active={active === index}
+                    className="zoj-select-option"
+                    onPointerMove={(event) => {
+                      if (event.pointerType === 'mouse' && !choice.disabled)
+                        setActive(index);
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      choose(index);
+                    }}
+                  >
+                    <span>{choice.label}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {searchPlaceholder && !choices.length && (
+              <p className="zoj-select-empty" role="status">
+                검색 결과가 없습니다.
+              </p>
+            )}
           </div>,
           control.current.closest('dialog') || document.body,
         )}

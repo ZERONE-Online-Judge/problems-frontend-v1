@@ -107,3 +107,27 @@ button.zoj-select {
     opacity: 1;
   }
 }
+
+.zoj-select-search {
+  position: sticky;
+  top: -5px;
+  background: white;
+  padding: 5px;
+  z-index: 1;
+}
+.zoj-select-search input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #c7cef0;
+  border-radius: 7px;
+  background: #f8f9fe;
+  outline-color: #818cf8;
+  font-size: 16px;
+}
+.zoj-select-search + [role='listbox'] .zoj-select-option {
+  scroll-margin-top: 58px;
+}
+.zoj-select-empty {
+  padding: 16px 12px;
+  color: #64748b;
+}

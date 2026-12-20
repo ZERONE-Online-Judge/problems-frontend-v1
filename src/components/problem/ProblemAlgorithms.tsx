@@ -4,7 +4,13 @@ import { Eye, EyeOff } from 'lucide-react';
 import type { Algorithm } from '@/domains/practice/api';
 import './ProblemAlgorithms.css';
 
-export default function ProblemAlgorithms({ tags }: { tags?: Algorithm[] }) {
+export default function ProblemAlgorithms({
+  tags,
+  preview = false,
+}: {
+  tags?: Algorithm[];
+  preview?: boolean;
+}) {
   const [visible, setVisible] = useState(false);
   const id = useId();
   if (!tags?.length) return null;
@@ -29,9 +35,13 @@ export default function ProblemAlgorithms({ tags }: { tags?: Algorithm[] }) {
         {visible &&
           tags.map(({ id, label }) => (
             <li key={id}>
-              <Link to={'/problems?algorithm=' + encodeURIComponent(id)}>
-                {label}
-              </Link>
+              {preview ? (
+                <span>{label}</span>
+              ) : (
+                <Link to={'/problems?algorithm=' + encodeURIComponent(id)}>
+                  {label}
+                </Link>
+              )}
             </li>
           ))}
       </ul>

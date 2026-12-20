@@ -54,9 +54,15 @@ export function Controls({
   const options = useQuery({
     queryKey: ['practice', 'problem-algorithms'],
     queryFn: ({ signal }) =>
-      requestPublicProblems<Algorithm[]>('/problem-algorithms', { signal }),
+      requestPublicProblems<Algorithm[]>('/problem-algorithms?details=true', {
+        signal,
+      }),
     staleTime: 3600000,
   });
+  const groups: Record<string, Algorithm[]> = Object.create(null);
+  for (const option of options.data ?? []) {
+    (groups[option.group ?? '알고리즘'] ??= []).push(option);
+  }
   function selectAlgorithms(ids: string[]) {
     const next = new URLSearchParams(search);
     if (ids.length) next.set('algorithm', ids.join(','));
@@ -161,6 +167,7 @@ export function Controls({
           <Select
             aria-label="알고리즘 분류"
             className="catalog-algorithm-select"
+            searchPlaceholder="분류 이름, 영문 또는 약칭"
             value=""
             disabled={
               !options.data || algorithms.length === options.data.length
@@ -173,10 +180,19 @@ export function Controls({
             <option value="" hidden>
               {algorithms.length ? '분류 추가' : '알고리즘 분류'}
             </option>
-            {options.data?.map(({ id, label }) => (
-              <option key={id} value={id} disabled={algorithms.includes(id)}>
-                {label}
-              </option>
+            {Object.entries(groups).map(([name, group]) => (
+              <optgroup key={name} label={name}>
+                {group?.map(({ id, label, aliases }) => (
+                  <option
+                    key={id}
+                    value={id}
+                    disabled={algorithms.includes(id)}
+                    data-keywords={[id, ...(aliases ?? [])].join('|')}
+                  >
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </Select>
           <Select

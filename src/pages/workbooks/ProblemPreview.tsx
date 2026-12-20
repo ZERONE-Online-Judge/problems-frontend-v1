@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import ProblemAlgorithms from '@/components/problem/ProblemAlgorithms';
 import ProblemStatement from '@/components/problem/ProblemStatement';
 import StatementLanguageSelect from '@/components/problem/StatementLanguageSelect';
 import { ProblemTier } from '@/components/problem/ProblemTier';
@@ -84,6 +85,7 @@ export default function ProblemPreview({
               document={document}
               language={language}
             />
+            <ProblemAlgorithms key={data.id} tags={data.algorithms} preview />
           </>
         )
       )}

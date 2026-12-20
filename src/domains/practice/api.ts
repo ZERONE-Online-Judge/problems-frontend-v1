@@ -63,7 +63,12 @@ export type PracticeLanguageLimits = {
   automatic_adjustment?: boolean;
 };
 
-export type Algorithm = { id: string; label: string };
+export type Algorithm = {
+  id: string;
+  label: string;
+  group?: string;
+  aliases?: string[];
+};
 
 export type PracticeProblem = ProblemSummary & {
   algorithms?: Algorithm[];

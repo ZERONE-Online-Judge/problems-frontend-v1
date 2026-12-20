@@ -30,6 +30,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.problem-algorithms li > span,
 .problem-algorithms a {
   display: block;
   background: #f0efff;

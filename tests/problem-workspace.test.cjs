@@ -60,9 +60,13 @@ const baseProblem = {
 };
 const apiMocks = {
   requestPublicProblems: async (path) => {
-    assert.equal(path, '/problem-algorithms');
+    assert.equal(path, '/problem-algorithms?details=true');
     return [
-      { id: 'dp', label: '다이나믹 프로그래밍' },
+      {
+        id: 'dp',
+        label: '다이나믹 프로그래밍',
+        aliases: ['Dynamic Programming'],
+      },
       { id: 'strings', label: '문자열' },
     ];
   },
@@ -1823,6 +1827,10 @@ test('short coding requests accepted rows and drops the old offset', async () =>
 
 test('개인·그룹 문제셋 검색과 선택 목록에서 지문만 미리 보고 돌아온다', async () => {
   const Form = source('pages/workbooks/WorkbookForm.tsx').default;
+  problem = {
+    ...baseProblem,
+    algorithms: [{ id: 'dp', label: '다이나믹 프로그래밍' }],
+  };
   catalogItems = [baseProblem];
   catalogTotal = 1;
   for (const group of [undefined, { id: 'team', visibility: 'private' }]) {
@@ -1853,6 +1861,23 @@ test('개인·그룹 문제셋 검색과 선택 목록에서 지문만 미리 �
     for (const item of items) {
       await click(item);
       assert.ok(document.querySelector('dialog .practice-detail-document'));
+      const toggle = document.querySelector(
+        'dialog .problem-algorithms button',
+      );
+      assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+      assert.equal(
+        document.querySelector('dialog .problem-algorithms li'),
+        null,
+      );
+      await click(toggle);
+      assert.equal(
+        document.querySelector('dialog .problem-algorithms li').textContent,
+        '다이나믹 프로그래밍',
+      );
+      assert.equal(
+        document.querySelector('dialog .problem-algorithms a'),
+        null,
+      );
       assert.equal(
         document.querySelector('dialog .practice-detail-submit'),
         null,
@@ -2009,4 +2034,31 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
     ].map((x) => x.textContent),
     ['00102', '00101'],
   );
+});
+
+test('분류 검색은 영문 별칭을 찾고 Enter 키로 표준 ID만 선택한다', async () => {
+  await mountCatalog(guest);
+  await click(document.querySelector('button[aria-label="알고리즘 분류"]'));
+  const input = document.querySelector('.zoj-select-search input');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      'value',
+    ).set.call(input, 'DYNAMIC-pro gramming');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.deepEqual(
+    [...document.querySelectorAll('.zoj-select-option')].map(
+      (x) => x.textContent,
+    ),
+    ['다이나믹 프로그래밍'],
+  );
+  await act(async () => {
+    input.dispatchEvent(
+      new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+  });
+  await flush();
+  assert.equal(location(), '/problems?algorithm=dp');
+  assert.equal(document.querySelector('.zoj-select-search'), null);
 });
