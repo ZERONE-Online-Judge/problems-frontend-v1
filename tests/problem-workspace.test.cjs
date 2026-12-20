@@ -1485,3 +1485,125 @@ test('a history error never counts as an empty account', async () => {
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(window.localStorage.getItem(guideKey), null);
 });
+
+const submissionHelp = '[aria-label="코드 제출과 이어 쓰기 안내"]';
+const resumedKey = 'zoj.problems.resumedViewGuide.v1';
+function firstSubmission() {
+  submissions = [
+    {
+      id: 'first-code',
+      problem_id: '101',
+      submission_number: 1,
+      status: 'wrong_answer',
+      language: 'cpp17',
+      created_at: '2026-12-06T00:00:00Z',
+      is_own: true,
+    },
+  ];
+  accountHistory = { items: submissions, total: 1 };
+}
+
+test('a new solver sees submit help in Mine, then the language link and the workspace guide on first resume', async () => {
+  accountHistory = { items: [], total: 0 };
+  window.localStorage.setItem(guideKey, '1');
+  await mount(signedIn, '/problems/101?view=mine');
+  await flush();
+  const intro = document.querySelector('dialog[open]');
+  assert.ok(intro);
+  assert.match(intro.textContent, /코드 제출하기.*전체.*코드만.*제출하기/);
+  assert.match(intro.textContent, /언어 이름/);
+  assert.equal(
+    calls.some(([kind]) => kind === 'source'),
+    false,
+  );
+  await click(button('알겠어요'));
+  await click(nav('문제'));
+  await click(nav('내 제출'));
+  assert.equal(document.querySelector('dialog'), null);
+  await click(nav('문제'));
+  firstSubmission();
+  await click(button('제출하기'));
+  await flush();
+  const help = document.querySelector('dialog[open]');
+  assert.ok(help);
+  const link = document.querySelector('a.practice-language-link');
+  assert.ok(help.textContent.includes(link.textContent));
+  assert.match(help.textContent, /이전 코드로 이어 쓰기/);
+  assert.equal(
+    calls.some(([kind]) => kind === 'source'),
+    false,
+  );
+  await click(button('알겠어요'));
+  await click(link);
+  await flush();
+  assert.equal(
+    location(),
+    '/problems/101?view=submit&submission_id=first-code',
+  );
+  assert.equal(
+    document.querySelector('[aria-label="제출 코드"]').value,
+    'int main() { return 0; }',
+  );
+  assert.deepEqual(
+    [...document.querySelectorAll('dialog[open] dt')].map(
+      (el) => el.lastChild.textContent,
+    ),
+    ['전체', '문제만', '코드만'],
+  );
+  assert.equal(window.localStorage.getItem(resumedKey), '1');
+  await click(button('알겠어요'));
+  await click(nav('내 제출'));
+  assert.equal(document.querySelector('dialog'), null);
+  await click(document.querySelector('a.practice-language-link'));
+  await flush();
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(calls.filter(([kind]) => kind === 'submit').length, 1);
+  assert.equal(
+    calls.some(([kind]) => kind === 'save'),
+    false,
+  );
+});
+
+test('experienced solvers can replay the instructions, and first resume is independent of account history', async () => {
+  firstSubmission();
+  accountHistory.total = 12;
+  await mount(signedIn, '/problems/101?view=mine');
+  await flush();
+  assert.equal(document.querySelector('dialog'), null);
+  await click(document.querySelector(submissionHelp));
+  assert.match(
+    document.querySelector('dialog[open]').textContent,
+    /이전 코드로 이어 쓰기/,
+  );
+  await click(document.querySelector('[aria-label="안내 닫기"]'));
+  await click(document.querySelector('a.practice-language-link'));
+  await flush();
+  assert.equal(window.localStorage.getItem(resumedKey), '1');
+  await click(button('알겠어요'));
+  await click(nav('채점현황'));
+  assert.equal(document.querySelector(submissionHelp), null);
+  assert.equal(document.querySelector('dialog'), null);
+});
+test('failed source and filtered empty pages never consume the first resume', async () => {
+  accountHistory = { items: [], total: 0 };
+  await mount(signedIn, '/problems/101?view=mine&language=cpp17');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(
+    calls.some(([kind]) => kind === 'history'),
+    false,
+  );
+  firstSubmission();
+  detailError = new Error('offline');
+  await click(button('새로고침'));
+  await click(document.querySelector('a.practice-language-link'));
+  await flush();
+  assert.equal(window.localStorage.getItem(resumedKey), null);
+  assert.equal(document.querySelector('dialog'), null);
+});
+test('opening a submission URL directly does not trigger first resume', async () => {
+  firstSubmission();
+  await mount(signedIn, '/problems/101?view=submit&submission_id=first-code');
+  await flush();
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(window.localStorage.getItem(resumedKey), null);
+});

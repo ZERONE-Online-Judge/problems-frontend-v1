@@ -29,6 +29,7 @@ import {
   submissionPageSearch,
   type SubmissionPaginationScope,
 } from '@/domains/practice/submissionPagination';
+import { SubmissionGuide } from './WorkspaceViewGuide';
 import { PracticeSubmissionTabs } from './PublicSubmissions';
 import {
   ProblemsDate,
@@ -70,11 +71,13 @@ export function ProblemSubmissionHistory({
   problemId,
   pageParameter = 'submission_page',
   scope = 'mine',
+  problemTab,
 }: {
   access: ProblemsAccess;
   problemId?: string;
   pageParameter?: SubmissionPaginationScope['parameter'];
   scope?: 'mine' | 'all';
+  problemTab?: RefObject<HTMLAnchorElement | null>;
 }) {
   const section = useRef<HTMLElement>(null);
   return (
@@ -91,6 +94,7 @@ export function ProblemSubmissionHistory({
             scope={scope}
             problemId={problemId}
             pageParameter={pageParameter}
+            problemTab={problemTab}
             containerRef={section}
           />
         )}
@@ -104,6 +108,7 @@ function SubmissionHistory({
   problemId,
   pageParameter,
   containerRef,
+  problemTab,
   scope,
 }: {
   token: string;
@@ -111,6 +116,7 @@ function SubmissionHistory({
   problemId?: string;
   pageParameter: SubmissionPaginationScope['parameter'];
   containerRef: RefObject<HTMLElement | null>;
+  problemTab?: RefObject<HTMLAnchorElement | null>;
 }) {
   const [search, setSearch] = useSearchParams();
   const client = useQueryClient();
@@ -119,6 +125,8 @@ function SubmissionHistory({
     problemId,
   });
   const previousPage = useRef(page);
+  const firstLink = useRef<HTMLAnchorElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [viewedSource, setViewedSource] = useState<PracticeSubmission | null>(
     null,
   );
@@ -231,7 +239,28 @@ function SubmissionHistory({
   return (
     <>
       <header className="practice-section-heading">
-        <h2>{scope === 'mine' ? '내 제출' : '채점현황'}</h2>
+        <div className="practice-heading-group">
+          <h2 ref={title}>{scope === 'mine' ? '내 제출' : '채점현황'}</h2>
+          {scope === 'mine' &&
+            (problemTab || pageParameter === 'page') &&
+            data &&
+            !query.isPlaceholderData &&
+            !query.isError && (
+              <SubmissionGuide
+                first={data.items[0]}
+                target={data.items.length ? firstLink : (problemTab ?? title)}
+                checkToken={
+                  problemTab &&
+                  page === 0 &&
+                  !Object.values(filters).some(Boolean) &&
+                  data.items.length <= 1 &&
+                  data.total === data.items.length
+                    ? token
+                    : undefined
+                }
+              />
+            )}
+        </div>
         <button
           type="button"
           className="practice-button practice-button--compact"
@@ -275,7 +304,7 @@ function SubmissionHistory({
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((item) => (
+                {data.items.map((item, index) => (
                   <tr key={item.id}>
                     <td className="practice-submission-number">
                       {item.submission_number ?? '—'}
@@ -306,6 +335,8 @@ function SubmissionHistory({
                     </td>
                     <td>
                       <SubmissionSourceAction
+                        resumeFromMine={scope === 'mine'}
+                        linkRef={index === 0 ? firstLink : undefined}
                         submission={item}
                         owner={scope === 'mine' || item.is_own === true}
                         authenticated

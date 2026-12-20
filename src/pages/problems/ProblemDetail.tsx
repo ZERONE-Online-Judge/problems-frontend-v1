@@ -167,6 +167,12 @@ function ProblemWorkspace({
 }) {
   const [search, setSearch] = useSearchParams();
   const { state, pathname, search: query, hash } = useLocation();
+  const problemTab = useRef<HTMLAnchorElement>(null);
+  const [resumedId, setResumedId] = useState<string>();
+  const resumeFromMine = Boolean(
+    state?.resumeSubmissionId &&
+    state.resumeSubmissionId === search.get('submission_id'),
+  );
   const returnPath = state?.catalogLocation;
   const catalogPath =
     typeof returnPath === 'string' &&
@@ -270,6 +276,7 @@ function ProblemWorkspace({
               ) : (
                 <Link
                   key={key}
+                  ref={key === 'statement' ? problemTab : undefined}
                   to={tabLocation(key)}
                   replace
                   state={state}
@@ -294,6 +301,7 @@ function ProblemWorkspace({
             />
             <WorkspaceViewGuide
               guest={!authenticated}
+              resumed={resumeFromMine && resumedId === state.resumeSubmissionId}
               available={
                 canJudge &&
                 !access.pending &&
@@ -334,7 +342,11 @@ function ProblemWorkspace({
         )}
       </div>
       {view === 'mine' ? (
-        <ProblemSubmissionHistory problemId={problem.id} access={access} />
+        <ProblemSubmissionHistory
+          problemId={problem.id}
+          access={access}
+          problemTab={canJudge ? problemTab : undefined}
+        />
       ) : view === 'status' ? (
         <ProblemSubmissionHistory
           problemId={problem.id}
@@ -389,6 +401,7 @@ function ProblemWorkspace({
                         ':' +
                         (search.get('submission_id') ?? '')
                       }
+                      onResume={resumeFromMine ? setResumedId : undefined}
                       sourceSubmissionId={
                         search.get('submission_id') || undefined
                       }
@@ -834,11 +847,13 @@ function PracticeSubmit({
   token,
   standalone,
   sourceSubmissionId,
+  onResume,
 }: {
   problem: PracticeProblem;
   token: string;
   standalone: boolean;
   sourceSubmissionId?: string;
+  onResume?: (id: string) => void;
 }) {
   const navigate = useNavigate();
   const { state: navigationState } = useLocation();
@@ -925,6 +940,29 @@ function PracticeSubmit({
       });
     return () => controller.abort();
   }, [sourceSubmissionId, token, problem.id, allowed]);
+  useEffect(() => {
+    if (
+      onResume &&
+      sourceSubmissionId &&
+      openedSource &&
+      !sourceLoading &&
+      file.status === 'ready' &&
+      sourceLanguage &&
+      allowed.includes(openedSource.language) &&
+      isActiveLanguage(sourceLanguage)
+    ) {
+      onResume(sourceSubmissionId);
+    }
+  }, [
+    onResume,
+    sourceSubmissionId,
+    openedSource,
+    sourceLoading,
+    file.status,
+    sourceLanguage,
+    allowed,
+  ]);
+
   const mutation = useMutation({
     mutationFn: () =>
       submitPracticeSolution(

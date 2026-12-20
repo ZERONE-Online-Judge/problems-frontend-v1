@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
@@ -14,6 +15,8 @@ import { sourceLengthLabel } from '@/domains/practice/submissionDisplay';
 import { ProblemsError, ProblemsLoading } from '@/pages/problems/parts';
 
 type SourceActionProps = {
+  resumeFromMine?: boolean;
+  linkRef?: RefObject<HTMLAnchorElement | null>;
   submission: PracticeSubmission;
   owner?: boolean;
   authenticated: boolean;
@@ -23,6 +26,8 @@ type SourceActionProps = {
 export default function SubmissionSourceAction({
   submission,
   owner,
+  linkRef,
+  resumeFromMine,
   authenticated,
   onView,
 }: SourceActionProps) {
@@ -30,6 +35,10 @@ export default function SubmissionSourceAction({
   if (own) {
     return (
       <Link
+        ref={linkRef}
+        state={
+          resumeFromMine ? { resumeSubmissionId: submission.id } : undefined
+        }
         className="practice-language-link"
         to={practiceSubmissionResubmitPath(submission)}
         title="이 코드로 다시 제출"
