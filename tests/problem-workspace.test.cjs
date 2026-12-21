@@ -556,6 +556,23 @@ test('catalog keeps event names below titles and judge badges beside them', asyn
   );
 });
 
+test('catalog pairs both limits with labels in the mobile card', async () => {
+  catalogItems = [{ ...baseProblem, time_limit_ms: 1500, memory_limit_mb: 1024 }];
+  catalogTotal = catalogItems.length;
+  await mountCatalog(guest);
+  const row = document.querySelector('.practice-catalog-table tbody tr');
+  assert.deepEqual(
+    Array.from(row.querySelectorAll('.col-limit'), (cell) => [
+      cell.dataset.label,
+      cell.textContent,
+    ]),
+    [
+      ['시간 제한', '1.5초'],
+      ['메모리 제한', '1,024 MB'],
+    ],
+  );
+});
+
 const catalogPageSummary = () =>
   document.querySelector('.practice-catalog-footer .practice-pager__summary')
     ?.textContent;

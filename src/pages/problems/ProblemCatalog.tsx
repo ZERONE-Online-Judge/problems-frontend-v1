@@ -244,7 +244,12 @@ function Catalog({
             </p>
           </div>
         ) : (
-          <div className="practice-catalog-surface">
+          <div
+            className="practice-catalog-surface"
+            role="region"
+            aria-labelledby="problem-catalog-title"
+            tabIndex={0}
+          >
             <table
               className="practice-catalog-table"
               aria-label={markedOnly ? '북마크' : '문제 목록'}
@@ -343,10 +348,10 @@ function Catalog({
                         ? '—'
                         : problem.acceptance_rate.toFixed(2) + '%'}
                     </td>
-                    <td className="col-stat col-limit">
+                    <td className="col-stat col-limit" data-label="시간 제한">
                       {formatNumber.format(problem.time_limit_ms / 1000)}초
                     </td>
-                    <td className="col-stat col-limit">
+                    <td className="col-stat col-limit" data-label="메모리 제한">
                       {formatNumber.format(problem.memory_limit_mb)} MB
                     </td>
                     {access.token && (
