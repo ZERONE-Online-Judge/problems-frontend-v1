@@ -175,6 +175,7 @@
     color: #747e95;
   }
   .catalog-queries .zoj-select.zoj-select {
+    --zoj-select-mobile-font-size: clamp(13px, 3vw, 15px);
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -197,7 +198,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.34fr) minmax(0, 0.9fr);
   }
   .catalog-queries.with-state .zoj-select.zoj-select {
-    --zoj-select-mobile-font-size: clamp(12px, 3vw, 15px);
     padding: 0 17px 0 7px;
     background-position: right 4px center;
     background-size: 13px;
