@@ -35,6 +35,6 @@
   --tier-fill: #4b6080;
 }
 .zoj-tier[data-rank][data-tier='골드'] {
-  --tier-fill: #ffbe27;
-  --tier-numeral: #502b00;
+  --tier-fill: #b57500;
+  --tier-edge: #ffc327;
 }

@@ -107,7 +107,7 @@ export function ProblemTier({ value }: { value?: string | null }) {
           </>
         )}
         {numeral ? (
-          <path d={rankPaths[numeral]} fill="var(--tier-numeral, white)" />
+          <path d={rankPaths[numeral]} fill="white" />
         ) : (
           <g fill="white">{emblems[tier]}</g>
         )}

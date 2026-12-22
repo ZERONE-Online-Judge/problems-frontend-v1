@@ -1837,9 +1837,9 @@ test('tier shields show Roman numerals for both Roman and numeric ranks', async 
       roman.querySelector('svg').innerHTML,
       numeric.querySelector('svg').innerHTML,
     );
-    numerals.add(
-      roman.querySelector('svg > path:last-child').getAttribute('d'),
-    );
+    const glyph = roman.querySelector('svg > path:last-child');
+    assert.equal(glyph.getAttribute('fill'), 'white');
+    numerals.add(glyph.getAttribute('d'));
   }
   assert.equal(numerals.size, 5);
   for (const icon of icons.slice(10)) {
