@@ -18,6 +18,7 @@ const sections = {
     ['문제집 홈', '/'],
     ['문제 목록', '/problems'],
     ['단계별로 풀기', '/problems/steps'],
+    ['알고리즘별로 풀기', '/problems/algorithms'],
     ['문제셋', '/problems/workbooks'],
     ['티어 안내', '/problems/tiers'],
     ['제출 현황', '/problems/status'],

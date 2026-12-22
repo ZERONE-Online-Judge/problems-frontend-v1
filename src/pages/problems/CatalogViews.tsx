@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bookmark, Search, X } from 'lucide-react';
 import Select from '@/shared/ui/Select';
 import type { useBookmarks } from './useBookmarks';
@@ -47,11 +48,13 @@ export function Controls({
   search,
   setSearch,
   signedIn,
+  topicTitle,
   picker = false,
 }: {
   search: URLSearchParams;
   setSearch: (next: URLSearchParams) => void;
   signedIn: boolean;
+  topicTitle?: string;
   picker?: boolean;
 }) {
   const { sort, algorithms, anyAlgorithm, range } = catalogFilters(search);
@@ -254,12 +257,27 @@ export function Controls({
           알고리즘 분류 다시 불러오기
         </button>
       )}
-      {(range || algorithms.length > 0) && (
+      {(topicTitle || range || algorithms.length > 0) && (
         <div
           className="catalog-algorithms"
           role="group"
           aria-label="선택한 검색 조건"
         >
+          {topicTitle && (
+            <>
+              <Link className="practice-back" to="/problems/algorithms">
+                주제 바꾸기
+              </Link>
+              <button
+                type="button"
+                className="catalog-tag"
+                aria-label={topicTitle + ' 주제 해제'}
+                onClick={() => change('topic', '')}
+              >
+                {topicTitle} <X aria-hidden="true" size={14} />
+              </button>
+            </>
+          )}
           {range && (
             <button
               type="button"

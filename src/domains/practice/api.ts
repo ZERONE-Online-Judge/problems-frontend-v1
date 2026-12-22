@@ -360,8 +360,10 @@ function catalogQuery(
   keyword: string,
   state?: string,
   range?: TierRange,
+  topic?: string,
 ) {
   const params = new URLSearchParams();
+  if (topic) params.set('topic', topic);
   // The server compares the search term with the unpadded publication ID.
   const term = keyword.trim();
   if (term)
@@ -382,6 +384,7 @@ export function randomProblem(
     state?: string;
     token?: string;
     range?: TierRange;
+    topic?: string;
   } = {},
 ) {
   const { keyword = '', state, token, range } = options;
@@ -391,6 +394,7 @@ export function randomProblem(
     keyword,
     state,
     range,
+    options.topic,
   ).toString();
   return request<{ id: string }>(
     '/problems/random' + (params ? '?' + params : ''),
@@ -409,20 +413,24 @@ export function listProblems(
   algorithms: string[] = [],
   anyAlgorithm = false,
   range?: TierRange,
+  topic?: string,
 ) {
   const query = new URLSearchParams({
     ...Object.fromEntries(
-      catalogQuery(algorithms, anyAlgorithm, keyword, state, range),
+      catalogQuery(algorithms, anyAlgorithm, keyword, state, range, topic),
     ),
     offset: String(offset),
     limit: String(limit),
   });
   if (sort) query.set('sort', sort);
   const read = state ? request : requestPublicProblems;
-  return read<Collection<ProblemSummary>>('/problems?' + query, {
-    signal,
-    token,
-  });
+  return read<Collection<ProblemSummary> & { topic_title?: string }>(
+    '/problems?' + query,
+    {
+      signal,
+      token,
+    },
+  );
 }
 
 export function getPracticeProblem(

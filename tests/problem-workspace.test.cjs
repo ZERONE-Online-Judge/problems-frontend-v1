@@ -612,6 +612,7 @@ test('catalog page size follows the account and keeps the first visible problem 
     [],
     false,
     undefined,
+    undefined,
   ]);
   await click(button('다음'));
   assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [100, 50]);
@@ -778,6 +779,7 @@ test('bookmarks filter the same catalog and release the account scope on other t
     'marked',
     [],
     false,
+    undefined,
     undefined,
   ]);
   await click(button('최근 공개'));
@@ -2273,11 +2275,12 @@ test('difficulty bounds reset pagination and combine with sorting and existing f
     ['dp'],
     false,
     { min: 6, max: 14 },
+    undefined,
   ]);
   await trigger();
   await click(button('미정'));
   await click(button('적용'));
-  assert.deepEqual(catalogRequests().at(-1).at(-1), { min: 0, max: 0 });
+  assert.deepEqual(catalogRequests().at(-1).at(-2), { min: 0, max: 0 });
   await click(document.querySelector('button[aria-label="난이도 범위 해제"]'));
   assert.equal(
     location(),
@@ -2295,12 +2298,12 @@ test('multiple algorithms support all or any and reset only the page', async () 
     ),
   );
   assert.equal(location(), '/problems?q=test&algorithm=dp%2Cstrings');
-  assert.deepEqual(catalogRequests().at(-1).slice(-3, -1), [
+  assert.deepEqual(catalogRequests().at(-1).slice(7, 9), [
     ['dp', 'strings'],
     false,
   ]);
   await click(button('하나 이상'));
-  assert.deepEqual(catalogRequests().at(-1).slice(-3, -1), [
+  assert.deepEqual(catalogRequests().at(-1).slice(7, 9), [
     ['dp', 'strings'],
     true,
   ]);
@@ -2651,4 +2654,101 @@ test('learning path isolates personal progress and resumes the first unfinished 
   await render(guest);
   assert.equal(start(), '/problems/workbooks/book0');
   assert.equal(document.querySelectorAll('.learning-path progress').length, 0);
+});
+
+test('algorithm topics support aliases, field selection and account-specific counts', async (t) => {
+  const Topics = source('pages/problems/AlgorithmTopics.tsx').default;
+  t.mock.method(apiMocks, 'requestPublicProblems', async (path, { token }) => {
+    assert.equal(path, '/algorithm-topics');
+    return {
+      items: [
+        {
+          id: 'dp',
+          title: '동적 계획법',
+          section: '동적 계획법',
+          keywords: ['Dynamic Programming', 'dp'],
+        },
+        {
+          id: 'bfs',
+          title: '너비 우선 탐색',
+          section: '그래프·트리',
+          keywords: ['BFS'],
+        },
+      ].map((item) => ({
+        ...item,
+        description: '설명',
+        problem_count: 12,
+        solved_count: token ? 12 : undefined,
+      })),
+    };
+  });
+  const render = async (access) => {
+    await act(async () =>
+      root.render(
+        h(
+          QueryClientProvider,
+          { client },
+          h(
+            MemoryRouter,
+            { key: access.token || 'guest' },
+            h(Topics, { access }),
+            h(Location),
+          ),
+        ),
+      ),
+    );
+    await flush();
+  };
+  await render(signedIn);
+  assert.equal(document.querySelectorAll('.topic-link progress').length, 2);
+  assert.equal(document.querySelector('.topic-link progress').value, 12);
+  await click(button('그래프·트리'));
+  assert.equal(document.querySelectorAll('.topic-link').length, 1);
+  assert.equal(
+    document.querySelector('.topic-link').getAttribute('href'),
+    '/problems?topic=bfs&sort=difficulty_asc',
+  );
+  const input = document.querySelector('.topic-search input');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      'value',
+    ).set.call(input, 'DYNAMIC-pro gramming');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.equal(document.querySelectorAll('.topic-link').length, 0);
+  await click(button('전체 분야'));
+  assert.equal(
+    document.querySelector('.topic-link').getAttribute('href'),
+    '/problems?topic=dp&sort=difficulty_asc',
+  );
+  await click(document.querySelector('button[aria-label="검색어 지우기"]'));
+  assert.equal(document.querySelectorAll('.topic-link').length, 2);
+  await render(guest);
+  assert.equal(document.querySelectorAll('.topic-link progress').length, 0);
+});
+
+test('topic stays active while sorting and clearing it resets the page but keeps other filters', async (t) => {
+  catalogTotal = 162;
+  t.mock.method(apiMocks, 'listProblems', async (...args) => {
+    calls.push(['catalog', ...args.slice(1)]);
+    return {
+      items: catalogItems,
+      total: catalogTotal,
+      topic_title: args.at(-1) ? '최단 경로' : undefined,
+    };
+  });
+  await mountCatalog(
+    guest,
+    '/problems?topic=shortest_path&sort=difficulty_asc&algorithm=graph',
+  );
+  assert.equal(catalogRequests().at(-1).at(-1), 'shortest_path');
+  await click(button('최근 공개'));
+  await click(button('다음'));
+  assert.equal(catalogRequests().at(-1).at(-1), 'shortest_path');
+  await click(
+    document.querySelector('button[aria-label="최단 경로 주제 해제"]'),
+  );
+  assert.equal(location(), '/problems?sort=latest&algorithm=graph');
+  assert.equal(catalogRequests().at(-1).at(-1), undefined);
 });

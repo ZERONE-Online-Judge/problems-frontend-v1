@@ -44,6 +44,7 @@ import ProblemDetail from './ProblemDetail';
 import ProblemProposal from './ProblemProposal';
 import { ProblemsHome } from './ProblemsHome';
 import PublicSubmissions from './PublicSubmissions';
+import AlgorithmTopics from './AlgorithmTopics';
 import TierGuide from './TierGuide';
 import WorkbookSteps from '../workbooks/WorkbookSteps';
 import ProblemsJudgeGuide from './ProblemsJudgeGuide';
@@ -92,7 +93,7 @@ export default function ProblemsPage() {
   }, [registeredToken]);
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(steps|tiers|workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
+    !/^\/problems\/(steps|algorithms|tiers|workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
@@ -324,6 +325,10 @@ export default function ProblemsPage() {
               path={problemsPages.catalog.path}
               element={<ProblemCatalog access={access} />}
             />
+            <Route
+              path={problemsPages.algorithms.path}
+              element={<AlgorithmTopics access={access} />}
+            />
             <Route path={problemsPages.tiers.path} element={<TierGuide />} />
             <Route
               path={problemsPages.steps.path}
@@ -460,6 +465,13 @@ function ProblemsNavigation({
         onClick={onNavigate}
       >
         {problemsPages.steps.title}
+      </NavLink>
+      <NavLink
+        className={className}
+        to={problemsPages.algorithms.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.algorithms.title}
       </NavLink>
       <NavLink
         className={className}

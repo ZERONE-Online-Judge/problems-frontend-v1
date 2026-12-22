@@ -90,6 +90,7 @@ function Catalog({
   const settingsError =
     status === 'loadError' || status === 'conflict' || status === 'error';
   const bookmarks = useBookmarks(token);
+  const topic = search.get('topic') || undefined;
   const filter = search.get('state') || '';
   const markedOnly = filter === 'marked';
   const needsAccount =
@@ -116,6 +117,7 @@ function Catalog({
         state,
         token: access.token,
         range,
+        topic,
       }),
     onSuccess: ({ id }) =>
       navigate(problemPath(id), { state: { catalogLocation } }),
@@ -138,6 +140,7 @@ function Catalog({
       algorithms,
       anyAlgorithm,
       range,
+      topic,
       page,
       pageSize,
       sort,
@@ -156,6 +159,7 @@ function Catalog({
         algorithms,
         anyAlgorithm,
         range,
+        topic,
       ),
   });
   const items = query.data?.items ?? [];
@@ -223,6 +227,9 @@ function Catalog({
           search={search}
           setSearch={setSearch}
           signedIn={!!access.token && !markedOnly}
+          topicTitle={
+            topic ? query.data?.topic_title || '알고리즘 주제' : undefined
+          }
         />
         {needsAccount ? (
           <div className="practice-card">
@@ -245,9 +252,9 @@ function Catalog({
         ) : items.length === 0 ? (
           <div className="practice-state practice-card" role="status">
             <p>
-              {markedOnly && !keyword && !algorithms.length && !range
+              {markedOnly && !keyword && !algorithms.length && !range && !topic
                 ? '북마크한 문제가 없습니다.'
-                : keyword || state || algorithms.length || range
+                : keyword || state || algorithms.length || range || topic
                   ? '검색 조건에 맞는 문제가 없습니다.'
                   : '아직 공개된 문제가 없습니다.'}
             </p>
