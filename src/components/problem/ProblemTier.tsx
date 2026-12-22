@@ -1,3 +1,4 @@
+import type { ProblemDifficulty } from '@/domains/practice/api';
 import { TierCrest } from './TierCrest';
 import './tier.css';
 
@@ -57,7 +58,12 @@ const rankPaths = {
 };
 const romanRanks = ['I', 'II', 'III', 'IV', 'V'] as const;
 
-function parseTier(value?: string | null) {
+type TierProps = { problem: ProblemDifficulty };
+
+function parseTier({
+  difficulty: value,
+  difficulty_provisional,
+}: ProblemDifficulty) {
   const [name = '', ...rank] = value?.trim().split(/\s+/) ?? [];
   const tier = Object.hasOwn(emblems, name)
     ? (name as Tier)
@@ -67,23 +73,49 @@ function parseTier(value?: string | null) {
     ? Number(suffix)
     : romanRanks.findIndex((rank) => rank === suffix) + 1;
   const numeral = tier === '미정' ? undefined : romanRanks[level - 1];
-  return { tier, level, numeral, label: numeral ? `${tier} ${numeral}` : tier };
+  const provisional =
+    difficulty_provisional === true && (tier !== '미정' || value == null);
+  const grade = numeral ? `${tier} ${numeral}` : tier;
+  const label = !provisional
+    ? grade
+    : tier === '미정'
+      ? '임시'
+      : `${grade} (임시)`;
+  return { tier, level, numeral, provisional, label };
 }
 
-export function ProblemTierLabel({ value }: { value: string }) {
-  return parseTier(value).label;
+function ProvisionalClock({ badge }: { badge: boolean }) {
+  return (
+    <g
+      className="zoj-tier-clock"
+      transform={
+        badge ? 'translate(20.8 21.6)' : 'translate(11 11) scale(1.15)'
+      }
+      stroke="white"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    >
+      <circle r="5.8" fill={badge ? '#1f2c4a' : 'none'} />
+      <path d="M0-3.2V0l2.3 1.4" fill="none" />
+    </g>
+  );
 }
 
-export function ProblemTier({ value }: { value?: string | null }) {
-  const { tier, level, numeral, label } = parseTier(value);
+export function ProblemTierLabel({ problem }: TierProps) {
+  return parseTier(problem).label;
+}
+
+export function ProblemTier({ problem }: TierProps) {
+  const { tier, level, numeral, provisional, label } = parseTier(problem);
   return (
     <span
       className="zoj-tier"
       data-tier={tier}
+      data-provisional={provisional || undefined}
       data-rank={numeral ? level : undefined}
       role="img"
       aria-label={`난이도 ${label}`}
-      title={label}
+      title={provisional && tier === '미정' ? '임시 난이도' : label}
     >
       <svg viewBox="0 0 22 24" aria-hidden="true">
         {tier === '플래티넘' ||
@@ -108,9 +140,10 @@ export function ProblemTier({ value }: { value?: string | null }) {
         )}
         {numeral ? (
           <path d={rankPaths[numeral]} fill="white" />
-        ) : (
+        ) : provisional && tier === '미정' ? null : (
           <g fill="white">{emblems[tier]}</g>
         )}
+        {provisional && <ProvisionalClock badge={tier !== '미정'} />}
       </svg>
     </span>
   );

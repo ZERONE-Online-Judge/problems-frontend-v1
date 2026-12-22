@@ -1891,6 +1891,60 @@ test('upper tiers keep Roman numerals clear and use only local shield gradients'
   assert.equal(icons[6].dataset.rank, undefined);
 });
 
+test('only provisional tiers have clocks and an explicit temporary label', async () => {
+  const grades = [
+    { difficulty: null },
+    { difficulty: null, difficulty_provisional: true },
+    { difficulty: '골드 III', difficulty_provisional: true },
+    { difficulty: '골드 3', difficulty_provisional: false },
+    { difficulty: 'master', difficulty_provisional: true },
+    { difficulty: '실버', difficulty_provisional: 'false' },
+  ];
+  catalogItems = grades.map((grade, i) => ({
+    ...baseProblem,
+    id: String(i + 1),
+    ...grade,
+  }));
+  catalogTotal = grades.length;
+  await mountCatalog(signedIn);
+  const icons = [
+    ...document.querySelectorAll('.practice-catalog-heading > .zoj-tier'),
+  ];
+  assert.deepEqual(
+    icons.map((icon) => icon.title),
+    [
+      '미정',
+      '임시 난이도',
+      '골드 III (임시)',
+      '골드 III',
+      '마스터 (임시)',
+      '실버',
+    ],
+  );
+  assert.deepEqual(
+    icons.map((icon) => Boolean(icon.querySelector('.zoj-tier-clock'))),
+    [false, true, true, false, true, false],
+  );
+  assert.equal(icons[2].getAttribute('aria-label'), '난이도 골드 III (임시)');
+  assert.equal(icons[2].dataset.rank, '3');
+  assert.equal(icons[1].dataset.rank, undefined);
+  assert.equal(icons[4].dataset.rank, undefined);
+});
+
+test('problem details flag provisional ranks in the title and support information', async () => {
+  problem.difficulty = 'Diamond 4';
+  problem.difficulty_provisional = true;
+  await mount();
+  const icon = document.querySelector('h1.practice-detail-title .zoj-tier');
+  assert.equal(icon.title, '다이아 IV (임시)');
+  assert.ok(icon.querySelector('.zoj-tier-clock'));
+  assert.ok(
+    [...document.querySelectorAll('.practice-detail-facts dd')].some(
+      (el) => el.textContent === icon.title,
+    ),
+  );
+});
+
 test('problem detail displays the tier at the start of the heading', async () => {
   problem.difficulty = 'Diamond 2';
   await mount();

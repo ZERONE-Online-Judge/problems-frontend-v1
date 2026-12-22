@@ -277,7 +277,7 @@ export default function PublicSubmissions({
                           className="practice-feed-problem"
                           to={problemPath(item.problem_id)}
                         >
-                          <ProblemTier value={item.difficulty} />
+                          <ProblemTier problem={item} />
                           <span>{item.problem_title || item.problem_id}</span>
                         </Link>
                       </td>

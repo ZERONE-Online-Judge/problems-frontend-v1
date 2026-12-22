@@ -3,7 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Trophy, CheckCircle2 } from 'lucide-react';
 import ModalDialog from '@/shared/ui/ModalDialog';
-import { problemPath, requestProblems } from '@/domains/practice/api';
+import {
+  problemPath,
+  requestProblems,
+  type ProblemDifficulty,
+} from '@/domains/practice/api';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 import './AccountHandle.css';
@@ -15,7 +19,7 @@ type Profile = {
   avatar_url: string | null;
   solved_count: number;
   rank: number | null;
-  problems: { id: string; title: string; difficulty: string | null }[];
+  problems: (ProblemDifficulty & { id: string; title: string })[];
 };
 
 function BadgeName({
@@ -156,7 +160,7 @@ function ProfileDialog({
                 <li key={problem.id}>
                   <Link to={problemPath(problem.id)} onClick={close}>
                     <span>{formatProblemNumber(problem.id)}</span>
-                    <ProblemTier value={problem.difficulty} />
+                    <ProblemTier problem={problem} />
                     <span>{problem.title}</span>
                   </Link>
                 </li>

@@ -27,7 +27,12 @@ export type ProblemSolveStatus =
   | 'accepted'
   | 'pending';
 
-export type ProblemSummary = {
+export type ProblemDifficulty = {
+  difficulty?: string | null;
+  difficulty_provisional?: boolean;
+};
+
+export type ProblemSummary = ProblemDifficulty & {
   my_status?: ProblemSolveStatus | null;
   my_score?: number | null;
   max_score?: number | null;
@@ -44,7 +49,6 @@ export type ProblemSummary = {
   source_kind?: 'editor' | 'contest' | null;
   source_label?: string | null;
   interactive?: boolean;
-  difficulty?: string | null;
   score_mode?: 'acm' | 'ioi' | null;
   judging_enabled?: boolean;
   languages?: JudgeLanguage[];

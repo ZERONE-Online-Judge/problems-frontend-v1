@@ -125,7 +125,7 @@ export default function ProblemsDiscovery({
           return {
             ...item,
             path: problemPath(item.id),
-            icon: <ProblemTier value={item.difficulty} />,
+            icon: <ProblemTier problem={item} />,
             summary,
             solveStatus: access.token ? (
               <ProblemSolveState problem={item} />

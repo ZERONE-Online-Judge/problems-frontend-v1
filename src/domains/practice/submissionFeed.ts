@@ -1,14 +1,18 @@
-import { requestPublicProblems, type PracticeSubmission } from './api';
+import {
+  requestPublicProblems,
+  type PracticeSubmission,
+  type ProblemDifficulty,
+} from './api';
 import type { SubmissionFilters } from './submissionFilters';
 export { publicSubmissionStatuses } from './submissionFilters';
 
-export type PublicPracticeSubmission = PracticeSubmission & {
-  author_handle: string | null;
-  difficulty?: string | null;
-  service_admin?: boolean;
-  updated_at: string;
-  estimated_start_seconds?: number | null;
-};
+export type PublicPracticeSubmission = PracticeSubmission &
+  ProblemDifficulty & {
+    author_handle: string | null;
+    service_admin?: boolean;
+    updated_at: string;
+    estimated_start_seconds?: number | null;
+  };
 
 export type QueueEstimate = {
   waiting_count: number;

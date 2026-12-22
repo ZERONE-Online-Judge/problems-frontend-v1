@@ -501,7 +501,7 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
                     className="workbook-problem-link"
                     to={problemPath(problem.id)}
                   >
-                    <ProblemTier value={problem.difficulty} />
+                    <ProblemTier problem={problem} />
                     <span>{problem.title}</span>
                   </Link>
                 </td>

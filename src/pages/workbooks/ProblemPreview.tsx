@@ -43,7 +43,7 @@ export default function ProblemPreview({
       onClose={onClose}
       aria-label="문제 미리보기"
       eyebrow={'문제 ' + formatProblemNumber(problem.id)}
-      icon={<ProblemTier value={problem.difficulty} />}
+      icon={<ProblemTier problem={data ?? problem} />}
       title={document?.title || problem.title}
       description={
         data &&

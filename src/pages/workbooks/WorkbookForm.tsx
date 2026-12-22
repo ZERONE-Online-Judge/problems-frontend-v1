@@ -214,7 +214,7 @@ export default function WorkbookForm({
                       aria-haspopup="dialog"
                       onClick={() => setPreview(problem)}
                     >
-                      <ProblemTier value={problem.difficulty} />
+                      <ProblemTier problem={problem} />
                       <span>{problem.title}</span>
                     </button>
                   </div>
@@ -379,7 +379,7 @@ function ProblemPicker({
                         aria-haspopup="dialog"
                         onClick={() => onPreview(problem)}
                       >
-                        <ProblemTier value={problem.difficulty} />
+                        <ProblemTier problem={problem} />
                         <span>{problem.title}</span>
                       </button>
                     </div>

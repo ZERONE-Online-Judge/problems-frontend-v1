@@ -302,7 +302,7 @@ function Catalog({
                     </td>
                     <td className="practice-catalog-title">
                       <div className="practice-catalog-heading">
-                        <ProblemTier value={problem.difficulty} />
+                        <ProblemTier problem={problem} />
                         <div>
                           <Link
                             to={problemPath(problem.id)}

@@ -17,6 +17,10 @@
   --tier-edge: #c3ccdc;
   color: #5f6d86;
 }
+.zoj-tier[data-tier='미정'][data-provisional] {
+  --tier-fill: #5961ad;
+  --tier-edge: #444e9b;
+}
 .zoj-tier[data-tier='브론즈'] {
   color: #b25b29;
 }

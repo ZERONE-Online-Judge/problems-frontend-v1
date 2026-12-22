@@ -261,7 +261,7 @@ function ProblemWorkspace({
           {authenticated && <ProblemSolveState problem={problem} />}
         </div>
         <h1 className="practice-detail-title" lang={language}>
-          <ProblemTier value={problem.difficulty} />
+          <ProblemTier problem={problem} />
           <span>{document.title || problem.title}</span>
         </h1>
         <ProblemMetadata problem={problem} />
@@ -626,11 +626,11 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
                 <dd>{origin}</dd>
               </div>
             )}
-            {problem.difficulty && (
+            {(problem.difficulty || problem.difficulty_provisional) && (
               <div>
                 <dt>난이도</dt>
                 <dd>
-                  <ProblemTierLabel value={problem.difficulty} />
+                  <ProblemTierLabel problem={problem} />
                 </dd>
               </div>
             )}
