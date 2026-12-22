@@ -1,3 +1,4 @@
+import type { ProblemSort } from './catalogFilters';
 import type { TierRange } from './difficulty';
 import { protectFrontendWrite } from '@zoj/frontend-update-ui';
 import {
@@ -351,22 +352,7 @@ export const practiceSubmissionResubmitPath = (
   '?view=submit&submission_id=' +
   encodeURIComponent(submission.id);
 
-export type ProblemSort =
-  | 'difficulty_asc'
-  | 'difficulty_desc'
-  | 'number'
-  | 'number_desc'
-  | 'latest'
-  | 'popular'
-  | 'most_missed'
-  | 'attempted_asc'
-  | 'attempted_desc'
-  | 'solve_rate_asc'
-  | 'solved_desc'
-  | 'submissions_desc'
-  | 'acceptance_rate_asc'
-  | 'acceptance_rate_desc'
-  | 'solve_rate_desc';
+export type { ProblemSort } from './catalogFilters';
 
 function catalogQuery(
   ids: string[],

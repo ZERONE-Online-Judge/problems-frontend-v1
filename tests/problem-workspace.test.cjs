@@ -687,11 +687,11 @@ test('the catalog opens in number order and keeps both difficulty orders on one 
   await click(button('난이도순'));
   assert.equal(location(), '/problems?sort=difficulty_asc');
   assert.equal(active(), '난이도순');
-  assert.equal(sortLabel(), '난이도 낮은 순');
+  assert.equal(sortLabel(), '난이도 오름차순');
   assert.equal(catalogRequests().at(-1)[4], 'difficulty_asc');
   await click(button('다음'));
   assert.equal(location(), '/problems?sort=difficulty_asc&page=2');
-  await chooseCatalog('문제 정렬', '난이도 높은 순');
+  await chooseCatalog('문제 정렬', '난이도 내림차순');
   assert.equal(active(), '난이도순');
   assert.equal(location(), '/problems?sort=difficulty_desc');
   await click(button('전체'));
@@ -704,11 +704,31 @@ test('the catalog opens in number order and keeps both difficulty orders on one 
 test('recent, popular and most missed tabs mirror the sort menu without conflating descending numbers', async () => {
   catalogTotal = 162;
   await mountCatalog(guest, '/problems?min_level=6&max_level=15');
-  for (const [tab, label, sort] of [
-    ['최근 공개', '최근 공개순', 'latest'],
-    ['인기 문제', '인기순', 'popular'],
-    ['오답 많은 문제', '오답 많은 순', 'most_missed'],
+  await click(document.querySelector('button[aria-label="문제 정렬"]'));
+  const items = [...document.querySelectorAll('.zoj-select-option')];
+  assert.deepEqual(
+    items.map((o) => o.textContent),
+    [
+      '번호',
+      '난이도',
+      '공개일',
+      '인기도',
+      '오답 수',
+      '제출 수',
+      '정답 수',
+      '맞힌 사람',
+      '정답 비율',
+      '시도 인원',
+      '인원별 해결률',
+    ].flatMap((key) => [key + ' 오름차순', key + ' 내림차순']),
+  );
+  await click(items[0]);
+  for (const [tab, metric, sort, reverse] of [
+    ['최근 공개', '공개일', 'latest', 'oldest'],
+    ['인기 문제', '인기도', 'popular', 'least_popular'],
+    ['오답 많은 문제', '오답 수', 'most_missed', 'least_missed'],
   ]) {
+    const label = metric + ' 내림차순';
     await click(button(tab));
     assert.equal(
       document
@@ -717,6 +737,13 @@ test('recent, popular and most missed tabs mirror the sort menu without conflati
       label,
     );
     assert.equal(catalogRequests().at(-1)[4], sort);
+    await chooseCatalog('문제 정렬', metric + ' 오름차순');
+    assert.equal(catalogRequests().at(-1)[4], reverse);
+    assert.equal(
+      document.querySelector('.catalog-orders [aria-pressed="true"]')
+        .textContent,
+      tab,
+    );
     await chooseCatalog('문제 정렬', '번호 내림차순');
     assert.equal(
       location(),
@@ -2231,7 +2258,7 @@ test('difficulty bounds reset pagination and combine with sorting and existing f
     location(),
     '/problems?q=test&algorithm=dp&state=solved&min_level=6&max_level=10',
   );
-  await chooseCatalog('문제 정렬', '난이도 높은 순');
+  await chooseCatalog('문제 정렬', '난이도 내림차순');
   await trigger();
   await chooseCatalog('최대 난이도', '골드 II');
   await click(button('적용'));
@@ -2313,7 +2340,7 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
   await click(button('추가'));
   await click(button('다음'));
   assert.equal(catalogRequests().at(-1)[1], 12);
-  await chooseCatalog('문제 정렬', '최근 공개순');
+  await chooseCatalog('문제 정렬', '공개일 내림차순');
   assert.equal(catalogRequests().at(-1)[1], 0);
   await chooseCatalog('풀이 상태', '미시도');
   await chooseCatalog('알고리즘 분류', '문자열');

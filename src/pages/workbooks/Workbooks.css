@@ -198,7 +198,8 @@
   border: 0;
   height: 42px;
   padding-inline: 10px 23px;
-  font-size: 14px;
+  --zoj-select-mobile-font-size: 14px;
+  font-size: var(--zoj-select-mobile-font-size);
   background-position: right 6px center;
   background-size: 15px;
   border-radius: 0;
@@ -219,7 +220,7 @@
 
 @container (max-width: 421px) {
   .workbook-picker-search .catalog-queries.with-state {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   }
   .workbook-picker-search
     .catalog-queries.with-state
@@ -232,6 +233,14 @@
     button.zoj-select
     + button.zoj-select[aria-label='문제 정렬'] {
     border-left: 0;
+  }
+}
+
+@container (max-width: 305px) {
+  .workbook-picker-search .catalog-queries.with-state button.zoj-select {
+    --zoj-select-mobile-font-size: 12px;
+    padding-inline: 6px 18px;
+    background-position: right 4px center;
   }
 }
 

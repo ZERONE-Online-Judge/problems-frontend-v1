@@ -1,18 +1,46 @@
 import { tierRange } from './difficulty';
-import type { ProblemSort } from './api';
 
 export const defaultCatalogSort = 'number';
+export const sortGroups = [
+  {
+    label: '문제 정보',
+    pairs: [
+      ['번호', defaultCatalogSort, 'number_desc'],
+      ['난이도', 'difficulty_asc', 'difficulty_desc'],
+      ['공개일', 'oldest', 'latest'],
+    ],
+  },
+  {
+    label: '최근 30일',
+    pairs: [
+      ['인기도', 'least_popular', 'popular'],
+      ['오답 수', 'least_missed', 'most_missed'],
+    ],
+  },
+  {
+    label: '전체 기록',
+    pairs: [
+      ['제출 수', 'submissions_asc', 'submissions_desc'],
+      ['정답 수', 'accepted_asc', 'accepted_desc'],
+      ['맞힌 사람', 'solved_asc', 'solved_desc'],
+      ['정답 비율', 'acceptance_rate_asc', 'acceptance_rate_desc'],
+      ['시도 인원', 'attempted_asc', 'attempted_desc'],
+      ['인원별 해결률', 'solve_rate_asc', 'solve_rate_desc'],
+    ],
+  },
+] as const;
+export type ProblemSort = (typeof sortGroups)[number]['pairs'][number][1 | 2];
+
+const sortValues = sortGroups.flatMap(({ pairs }) =>
+  pairs.flatMap(([, asc, desc]) => [asc, desc]),
+);
 
 export const quickOrders: {
   value: ProblemSort;
   label: string;
   title: string;
 }[] = [
-  {
-    value: defaultCatalogSort,
-    label: '전체',
-    title: '문제 번호순',
-  },
+  { value: defaultCatalogSort, label: '전체', title: '문제 번호순' },
   {
     value: 'difficulty_asc',
     label: '난이도순',
@@ -26,23 +54,18 @@ export const quickOrders: {
     title: '최근 30일 정답 외 판정이 많은 순',
   },
 ];
-export const sortOptions: { value: ProblemSort; label: string }[] = [
-  { value: defaultCatalogSort, label: '번호 오름차순' },
-  { value: 'number_desc', label: '번호 내림차순' },
-  { value: 'difficulty_asc', label: '난이도 낮은 순' },
-  { value: 'difficulty_desc', label: '난이도 높은 순' },
-  { value: 'latest', label: '최근 공개순' },
-  { value: 'popular', label: '인기순' },
-  { value: 'most_missed', label: '오답 많은 순' },
-  { value: 'submissions_desc', label: '제출 많은 순' },
-  { value: 'acceptance_rate_asc', label: '정답 비율 낮은 순' },
-  { value: 'acceptance_rate_desc', label: '정답 비율 높은 순' },
-  { value: 'solved_desc', label: '맞힌 사람 많은 순' },
-  { value: 'attempted_asc', label: '시도 인원 오름차순' },
-  { value: 'attempted_desc', label: '시도 인원 내림차순' },
-  { value: 'solve_rate_asc', label: '인원별 해결률 오름차순' },
-  { value: 'solve_rate_desc', label: '인원별 해결률 내림차순' },
-];
+
+export function catalogTab(sort: ProblemSort) {
+  for (const { pairs } of sortGroups) {
+    const pair = pairs.find(([, asc, desc]) => sort === asc || sort === desc);
+    if (pair)
+      return (
+        quickOrders.find(({ value }) => value === pair[1] || value === pair[2])
+          ?.value ?? defaultCatalogSort
+      );
+  }
+  return defaultCatalogSort;
+}
 
 export function catalogFilters(search: URLSearchParams) {
   const algorithms = [
@@ -52,7 +75,7 @@ export function catalogFilters(search: URLSearchParams) {
     algorithms.length > 1 && search.get('algorithm_match') === 'any';
   const keyword = (search.get('q') ?? '').trim().slice(0, 120);
   const sort =
-    sortOptions.find(({ value }) => value === search.get('sort'))?.value ??
+    sortValues.find((value) => value === search.get('sort')) ??
     defaultCatalogSort;
   return { algorithms, anyAlgorithm, keyword, sort, range: tierRange(search) };
 }

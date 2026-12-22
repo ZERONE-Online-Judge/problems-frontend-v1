@@ -7,7 +7,8 @@ import {
   catalogFilters,
   defaultCatalogSort,
   quickOrders,
-  sortOptions,
+  sortGroups,
+  catalogTab,
 } from '@/domains/practice/catalogFilters';
 import {
   type Algorithm,
@@ -92,11 +93,7 @@ export function Controls({
     setEntry(query);
   }
   const marked = search.get('state') === 'marked';
-  const tabSort = sort === 'difficulty_desc' ? 'difficulty_asc' : sort;
-  const active = marked
-    ? 'marked'
-    : (quickOrders.find((order) => order.value === tabSort)?.value ??
-      defaultCatalogSort);
+  const active = marked ? 'marked' : catalogTab(sort);
   const filters = [
     quickOrders[0],
     { value: 'marked' as const, label: '북마크', title: '북마크한 문제' },
@@ -219,10 +216,17 @@ export function Controls({
             value={sort}
             onChange={(e) => orderBy(e.target.value)}
           >
-            {sortOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+            {sortGroups.map(({ label, pairs }) => (
+              <optgroup key={label} label={label}>
+                {pairs.flatMap(([name, asc, desc]) => [
+                  <option key={asc} value={asc}>
+                    {name} 오름차순
+                  </option>,
+                  <option key={desc} value={desc}>
+                    {name} 내림차순
+                  </option>,
+                ])}
+              </optgroup>
             ))}
           </Select>
           {signedIn && (
