@@ -658,6 +658,36 @@ test('an empty catalog has no fictitious page', async () => {
   assert.equal(catalogPageSummary(), undefined);
 });
 
+const chooseCatalog = async (name, label) => {
+  await click(document.querySelector(`button[aria-label="${name}"]`));
+  await click(
+    [...document.querySelectorAll('.zoj-select-option')].find(
+      (x) => x.textContent === label,
+    ),
+  );
+};
+
+test('the catalog defaults to easy first and preserves explicit problem-number sorting', async () => {
+  catalogTotal = 162;
+  await mountCatalog(guest);
+  const sortButton = () =>
+    document.querySelector('button[aria-label="문제 정렬"]');
+  assert.equal(sortButton().textContent.trim(), '난이도 낮은 순');
+  assert.equal(catalogRequests().at(-1)[4], 'difficulty_asc');
+  await chooseCatalog('문제 정렬', '번호 오름차순');
+  assert.equal(location(), '/problems?sort=number');
+  await click(button('다음'));
+  assert.equal(location(), '/problems?sort=number&page=2');
+  assert.equal(catalogRequests().at(-1)[4], 'number');
+  await chooseCatalog('문제 정렬', '난이도 낮은 순');
+  assert.equal(location(), '/problems');
+  assert.equal(catalogRequests().at(-1)[4], 'difficulty_asc');
+  await click(button('인기 문제'));
+  await click(button('전체'));
+  assert.equal(sortButton().textContent.trim(), '난이도 낮은 순');
+  assert.equal(catalogRequests().at(-1)[4], 'difficulty_asc');
+});
+
 test('bookmarks filter the same catalog and release the account scope on other tabs', async () => {
   await mountCatalog(signedIn, '/problems?q=sort&sort=popular&page=3');
   const selected = () =>
@@ -671,7 +701,7 @@ test('bookmarks filter the same catalog and release the account scope on other t
     0,
     20,
     'sort',
-    'number',
+    'difficulty_asc',
     'reader-token',
     'marked',
     [],
@@ -2144,14 +2174,7 @@ test('difficulty bounds reset pagination and combine with sorting and existing f
   );
   const trigger = () =>
     click(document.querySelector('button[aria-label="난이도 범위"]'));
-  const choose = async (name, label) => {
-    await click(document.querySelector(`button[aria-label="${name}"]`));
-    await click(
-      [...document.querySelectorAll('.zoj-select-option')].find(
-        (x) => x.textContent === label,
-      ),
-    );
-  };
+
   await trigger();
   await click(button('실버'));
   assert.equal(
@@ -2163,9 +2186,9 @@ test('difficulty bounds reset pagination and combine with sorting and existing f
     location(),
     '/problems?q=test&algorithm=dp&state=solved&min_level=6&max_level=10',
   );
-  await choose('문제 정렬', '난이도 높은 순');
+  await chooseCatalog('문제 정렬', '난이도 높은 순');
   await trigger();
-  await choose('최대 난이도', '골드 II');
+  await chooseCatalog('최대 난이도', '골드 II');
   await click(button('적용'));
   assert.deepEqual(catalogRequests().at(-1), [
     'catalog',
@@ -2217,14 +2240,7 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
   const Form = source('pages/workbooks/WorkbookForm.tsx').default;
   catalogItems = [baseProblem];
   catalogTotal = 33;
-  const choose = async (name, label) => {
-    await click(document.querySelector(`button[aria-label="${name}"]`));
-    await click(
-      [...document.querySelectorAll('.zoj-select-option')].find(
-        (x) => x.textContent === label,
-      ),
-    );
-  };
+
   const path = '/problems/workbooks/new?group_id=team&problem_id=101';
   await act(async () =>
     root.render(
@@ -2252,11 +2268,11 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
   await click(button('추가'));
   await click(button('다음'));
   assert.equal(catalogRequests().at(-1)[1], 12);
-  await choose('문제 정렬', '최근 공개');
+  await chooseCatalog('문제 정렬', '최근 공개');
   assert.equal(catalogRequests().at(-1)[1], 0);
-  await choose('풀이 상태', '미시도');
-  await choose('알고리즘 분류', '문자열');
-  await choose('알고리즘 분류', '다이나믹 프로그래밍');
+  await chooseCatalog('풀이 상태', '미시도');
+  await chooseCatalog('알고리즘 분류', '문자열');
+  await chooseCatalog('알고리즘 분류', '다이나믹 프로그래밍');
   assert.deepEqual(catalogRequests().at(-1), [
     'catalog',
     0,
@@ -2283,7 +2299,7 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
     true,
     undefined,
   ]);
-  await choose('풀이 상태', '북마크');
+  await chooseCatalog('풀이 상태', '북마크');
   assert.deepEqual(catalogRequests().at(-1), [
     'catalog',
     0,

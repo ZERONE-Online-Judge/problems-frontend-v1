@@ -5,6 +5,7 @@ import Select from '@/shared/ui/Select';
 import type { useBookmarks } from './useBookmarks';
 import {
   catalogFilters,
+  defaultCatalogSort,
   quickOrders,
   sortOptions,
 } from '@/domains/practice/catalogFilters';
@@ -92,7 +93,7 @@ export function Controls({
   }
   const quick = quickOrders.find((o) => o.value === sort);
   const marked = search.get('state') === 'marked';
-  const active = marked ? 'marked' : (quick?.value ?? 'number');
+  const active = marked ? 'marked' : (quick?.value ?? defaultCatalogSort);
   const filters = [
     quickOrders[0],
     { value: 'marked' as const, label: '북마크', title: '북마크한 문제' },
@@ -103,7 +104,7 @@ export function Controls({
     if (marked && value === 'marked') return;
     if (value === 'marked') next.set('state', 'marked');
     else if (marked) next.delete('state');
-    if (value === 'marked' || value === 'number') next.delete('sort');
+    if (value === 'marked' || value === defaultCatalogSort) next.delete('sort');
     else next.set('sort', value);
     next.delete('page');
     if (next.toString() !== search.toString()) setSearch(next);
@@ -116,7 +117,7 @@ export function Controls({
     if (next.toString() !== search.toString()) setSearch(next);
   };
   const orderBy = (value: string) =>
-    change('sort', value === 'number' ? '' : value);
+    change('sort', value === defaultCatalogSort ? '' : value);
   return (
     <>
       <div className="catalog-controls">
@@ -215,7 +216,7 @@ export function Controls({
             value={sort}
             onChange={(e) => orderBy(e.target.value)}
           >
-            {!picker && !marked && quick && sort !== 'number' && (
+            {!picker && !marked && quick && sort !== defaultCatalogSort && (
               <option value={sort} hidden>
                 다른 정렬
               </option>
