@@ -3,12 +3,11 @@
 }
 .tier-feedback-closed button,
 .tier-feedback button,
-.tier-feedback-top span,
-.tier-feedback-actions span {
+.tier-feedback span:not(.zoj-tier) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   white-space: nowrap;
 }
 .tier-feedback-closed button {
@@ -20,98 +19,174 @@
 .tier-feedback-closed button:hover {
   text-decoration: underline;
 }
-.tier-feedback {
-  border: 1px solid var(--zoj-border);
-  border-radius: 14px;
-  background: var(--zoj-surface-raised);
-  padding: 18px 22px;
-  margin: 0 0 18px;
+.zoj-modal-shell.tier-feedback {
+  max-width: 526px;
+  border-radius: 20px;
   color: var(--zoj-ink);
   font-size: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .tier-feedback fieldset {
   min-width: 0;
-  padding: 0;
+  padding: 22px 26px 0;
   border: 0;
   margin: 0;
 }
-.tier-feedback-top,
+.tier-feedback-heading > div,
 .tier-feedback-actions,
-.tier-feedback-choices,
-.tier-feedback-top > div:first-child {
+.tier-feedback-problem {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-.tier-feedback-top {
+  gap: 8px;
   justify-content: space-between;
-  gap: 12px;
 }
-.tier-feedback-top strong {
+.tier-feedback-heading span {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--zoj-accent);
+}
+.tier-feedback-heading .tier-feedback-success {
+  color: #047857;
+}
+.tier-feedback-heading h2 {
+  margin: 4px 0 20px;
+  font-size: 23px;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+  font-weight: 750;
+}
+.tier-feedback-problem {
+  padding: 15px 18px;
+  background: var(--zoj-surface);
+  border-radius: 12px;
+  gap: 16px;
+}
+.tier-feedback-problem > div {
+  min-width: 0;
+}
+.tier-feedback-problem > div:last-child {
+  flex-shrink: 0;
+  text-align: right;
+}
+.tier-feedback-problem small {
+  display: block;
+  color: var(--zoj-muted);
+  font-size: 12px;
+  font-weight: 550;
+  margin-bottom: 5px;
+}
+.tier-feedback-problem strong {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   font-size: 16px;
   letter-spacing: -0.025em;
 }
-.tier-feedback-top span,
-.tier-feedback-actions span {
-  font-size: 13px;
-  color: var(--zoj-muted);
+.tier-feedback-problem span:not(.zoj-tier) {
+  font-weight: 650;
+  line-height: 24px;
+}
+.tier-feedback-problem .zoj-tier {
+  width: 20px;
 }
 .tier-feedback button {
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 7px 12px;
-  min-height: 36px;
+  min-height: 38px;
   color: var(--zoj-muted);
   border: 1px solid transparent;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.tier-feedback-heading button {
+  min-height: 32px;
+  padding: 5px;
+  margin-right: -6px;
 }
 .tier-feedback-choices {
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 0;
 }
 .tier-feedback-choices button,
 .tier-feedback-picker button {
-  background: var(--zoj-surface);
+  background: var(--zoj-surface-raised);
   border-color: var(--zoj-border);
   color: var(--zoj-ink);
+}
+.tier-feedback-choices button {
+  flex-direction: column;
+  gap: 8px;
+  min-height: 92px;
+  border-radius: 12px;
+}
+.tier-feedback-choices button svg {
+  color: #2563bc;
+}
+.tier-feedback-choices button:nth-child(2) svg {
+  color: #059669;
+}
+.tier-feedback-choices button:nth-child(3) svg {
+  color: #e36529;
 }
 .tier-feedback button:is(:hover:enabled, [aria-pressed='true']) {
   color: var(--zoj-accent);
   border-color: var(--zoj-accent);
-  background: color-mix(in srgb, var(--zoj-accent) 7%, var(--zoj-surface));
+  background: color-mix(
+    in srgb,
+    var(--zoj-accent) 6%,
+    var(--zoj-surface-raised)
+  );
+}
+.tier-feedback button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 0.5px var(--zoj-accent);
+}
+.tier-feedback button[aria-pressed='true'] svg {
+  color: var(--zoj-accent);
 }
 .tier-feedback button:disabled {
-  opacity: 0.5;
+  opacity: 0.46;
   cursor: not-allowed;
 }
 .tier-feedback-picker {
-  margin: 16px auto 0;
-  max-width: 420px;
+  margin: 18px auto 0;
   display: grid;
-  gap: 5px;
+  gap: 6px;
 }
 .tier-feedback-picker > div {
   display: grid;
-  grid-template-columns: 70px repeat(5, minmax(0, 1fr));
+  grid-template-columns: 90px repeat(5, minmax(0, 1fr));
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-weight: 600;
+}
+.tier-feedback-picker > div span:not(.zoj-tier) {
+  justify-content: flex-start;
 }
 .tier-feedback-picker button {
   padding: 4px 0;
+  font-size: 13px;
 }
 .tier-feedback-actions {
   border-top: 1px solid var(--zoj-border);
-  margin-top: 15px;
-  padding-top: 13px;
+  margin-top: 22px;
+  padding: 16px 0 18px;
   justify-content: flex-end;
   gap: 6px;
+  flex-wrap: wrap;
 }
-.tier-feedback-actions span {
+.tier-feedback-actions span:not(.zoj-tier) {
   margin-right: auto;
+  font-size: 13px;
+  color: var(--zoj-muted);
 }
 .tier-feedback .tier-feedback-save {
   background: var(--zoj-accent);
   color: white;
+  padding: 10px 18px;
 }
 .tier-feedback .tier-feedback-save:enabled:hover {
   background: var(--zoj-accent-hover, #4338ca);
@@ -119,36 +194,53 @@
 }
 .tier-feedback [role='alert'] {
   color: #be123c;
-  margin: 10px 0 0;
+  margin: 0 0 18px;
 }
-@media (max-width: 620px) {
-  .tier-feedback {
-    padding: 14px 12px;
+@media (max-width: 540px) {
+  .tier-feedback fieldset {
+    padding: 14px 16px 0;
     font-size: 13px;
   }
+  .tier-feedback-heading h2 {
+    font-size: 20px;
+    margin-bottom: 15px;
+  }
+  .tier-feedback-problem {
+    padding: 12px;
+    gap: 8px;
+  }
+  .tier-feedback-problem strong {
+    font-size: 14px;
+  }
+  .tier-feedback-problem .zoj-tier {
+    width: 17px;
+  }
   .tier-feedback-choices {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-    gap: 4px;
+    gap: 6px;
+    margin-top: 12px;
   }
   .tier-feedback-choices button {
-    padding: 6px 0;
-    font-size: 12px;
-    min-height: 42px;
-  }
-  .tier-feedback-choices svg {
-    display: none;
+    padding: 8px 0;
+    font-size: 13px;
+    min-height: 80px;
   }
   .tier-feedback-picker > div {
-    grid-template-columns: 54px repeat(5, minmax(0, 1fr));
+    grid-template-columns: 75px repeat(5, minmax(0, 1fr));
     gap: 4px;
   }
-  .tier-feedback-actions span {
+  .tier-feedback-picker .zoj-tier {
+    width: 14px;
+  }
+  .tier-feedback-actions {
+    margin-top: 16px;
+    padding: 13px 0 15px;
+  }
+  .tier-feedback-actions span:not(.zoj-tier) {
     width: 100%;
     justify-content: flex-start;
+    margin-bottom: 6px;
   }
   .tier-feedback-actions button {
-    padding: 6px 9px;
+    padding: 8px 10px;
   }
 }

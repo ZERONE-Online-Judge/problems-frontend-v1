@@ -6,6 +6,8 @@ import {
   Check,
   ChartNoAxesColumn,
   Pencil,
+  X,
+  CircleCheck,
 } from 'lucide-react';
 import {
   ProblemTier,
@@ -19,6 +21,8 @@ import {
   type PracticeProblem,
 } from '@/domains/practice/api';
 import { ApiClientError } from '@/shared/api/errors';
+import { formatProblemNumber } from '@/domains/practice/problemNumber';
+import Modal from '@/shared/ui/Modal';
 import './DifficultyFeedback.css';
 
 const tiers = [
@@ -96,10 +100,21 @@ export default function DifficultyFeedback({
     },
   });
 
+  const congratulations = prompt && vote.state === 'new';
+  function dismiss() {
+    if (save.isPending) return;
+    if (congratulations && !save.isError) save.mutate({ action: 'skip' });
+    else setOpen(false);
+  }
+
   if (!open)
     return (
       <div className="tier-feedback-closed" aria-live="polite">
-        <button type="button" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
           {target ? (
             <>
               <ProblemTier problem={{ difficulty: label(target) }} />내 평가 ·{' '}
@@ -116,132 +131,152 @@ export default function DifficultyFeedback({
     );
 
   return (
-    <section className="tier-feedback" aria-label="난이도 평가">
-      <fieldset disabled={save.isPending}>
-        <div className="tier-feedback-top">
-          <div>
-            <strong>
+    <Modal aria-label="난이도 평가" closeOnBackdrop={false} onClose={dismiss}>
+      <section className="zoj-modal-shell tier-feedback">
+        <fieldset disabled={save.isPending}>
+          <header className="tier-feedback-heading">
+            <div>
+              {congratulations ? (
+                <span className="tier-feedback-success">
+                  <CircleCheck size={17} strokeWidth={2.5} />
+                  정답입니다
+                </span>
+              ) : (
+                <span>
+                  <ChartNoAxesColumn size={16} />
+                  난이도 평가
+                </span>
+              )}
+              <button type="button" aria-label="평가 창 닫기" onClick={dismiss}>
+                <X size={20} />
+              </button>
+            </div>
+            <h2>
               {baseline ? '문제 난이도는 어땠나요?' : '어떤 티어가 적절한가요?'}
-            </strong>
-            {baseline && (
+            </h2>
+          </header>
+          <div className="tier-feedback-problem">
+            <div>
+              <small>문제 {formatProblemNumber(problem.id)}</small>
+              <strong>{problem.title}</strong>
+            </div>
+            <div>
+              <small>현재 티어</small>
               <span>
-                현재 <ProblemTier problem={problem} />
+                <ProblemTier problem={problem} />
                 <ProblemTierLabel problem={problem} />
               </span>
+            </div>
+          </div>
+          <div className="tier-feedback-top">
+            {baseline && (
+              <div className="tier-feedback-choices">
+                {choices.map(({ direction: value, text, icon: Icon }) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={direction === value}
+                    disabled={
+                      baseline + value < 1 ||
+                      baseline + value > tiers.length * 5
+                    }
+                    onClick={() => {
+                      setDirection(value);
+                      setSelected(
+                        value === 0
+                          ? baseline
+                          : target && Math.sign(target - baseline) === value
+                            ? target
+                            : null,
+                      );
+                    }}
+                  >
+                    <Icon size={21} strokeWidth={2.2} aria-hidden />
+                    {text}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-          {baseline && (
-            <div className="tier-feedback-choices">
-              {choices.map(({ direction: value, text, icon: Icon }) => (
-                <button
-                  type="button"
-                  key={value}
-                  aria-pressed={direction === value}
-                  disabled={
-                    baseline + value < 1 || baseline + value > tiers.length * 5
-                  }
-                  onClick={() => {
-                    setDirection(value);
-                    setSelected(
-                      value === 0
-                        ? baseline
-                        : target && Math.sign(target - baseline) === value
-                          ? target
-                          : null,
-                    );
-                  }}
-                >
-                  <Icon size={15} aria-hidden />
-                  {text}
-                </button>
-              ))}
+          {(!baseline || (direction !== null && direction !== 0)) && (
+            <div
+              className="tier-feedback-picker"
+              role="group"
+              aria-label="예상 티어 선택"
+            >
+              {tiers.map((tier, i) => {
+                const levels = ranks
+                  .map((_, j) => i * 5 + j + 1)
+                  .filter(
+                    (level) =>
+                      !baseline || Math.sign(level - baseline) === direction,
+                  );
+                return (
+                  levels.length > 0 && (
+                    <div key={tier}>
+                      <span>
+                        <ProblemTier problem={{ difficulty: tier }} />
+                        {tier}
+                      </span>
+                      {levels.map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          style={{ gridColumn: 2 + ((level - 1) % 5) }}
+                          aria-label={label(level)}
+                          title={label(level)}
+                          aria-pressed={selected === level}
+                          onClick={() => setSelected(level)}
+                        >
+                          {ranks[(level - 1) % 5]}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                );
+              })}
             </div>
           )}
-        </div>
-        {(!baseline || (direction !== null && direction !== 0)) && (
-          <div
-            className="tier-feedback-picker"
-            role="group"
-            aria-label="예상 티어 선택"
-          >
-            {tiers.map((tier, i) => {
-              const levels = ranks
-                .map((_, j) => i * 5 + j + 1)
-                .filter(
-                  (level) =>
-                    !baseline || Math.sign(level - baseline) === direction,
-                );
-              return (
-                levels.length > 0 && (
-                  <div key={tier}>
-                    <span>{tier}</span>
-                    {levels.map((level) => (
-                      <button
-                        key={level}
-                        type="button"
-                        style={{ gridColumn: 2 + ((level - 1) % 5) }}
-                        aria-label={label(level)}
-                        title={label(level)}
-                        aria-pressed={selected === level}
-                        onClick={() => setSelected(level)}
-                      >
-                        {ranks[(level - 1) % 5]}
-                      </button>
-                    ))}
-                  </div>
-                )
-              );
-            })}
-          </div>
-        )}
-        <div className="tier-feedback-actions">
-          <span aria-live="polite">
-            {selected ? (
-              <>
-                <ProblemTier problem={{ difficulty: label(selected) }} />
-                {label(selected)}
-              </>
-            ) : (
-              '평가 후에도 수정할 수 있습니다.'
+          <div className="tier-feedback-actions">
+            <span aria-live="polite">
+              {selected ? (
+                <>
+                  <ProblemTier problem={{ difficulty: label(selected) }} />
+                  {label(selected)}
+                </>
+              ) : (
+                '나중에 수정할 수 있어요.'
+              )}
+            </span>
+            {target && (
+              <button
+                type="button"
+                onClick={() => save.mutate({ action: 'withdraw' })}
+              >
+                평가 철회
+              </button>
             )}
-          </span>
-          {target && (
+            <button type="button" onClick={dismiss}>
+              {congratulations ? '다음에 평가' : '닫기'}
+            </button>
             <button
               type="button"
-              onClick={() => save.mutate({ action: 'withdraw' })}
+              className="tier-feedback-save"
+              disabled={!selected || selected === target}
+              onClick={() => {
+                if (selected) save.mutate({ action: 'rate', target: selected });
+              }}
             >
-              평가 철회
+              {save.isPending ? '저장 중' : target ? '수정 저장' : '평가 저장'}
             </button>
+          </div>
+          {save.error && (
+            <p role="alert">
+              {save.error.message || '저장하지 못했습니다. 다시 시도해 주세요.'}
+            </p>
           )}
-          {vote.state === 'new' && prompt ? (
-            <button
-              type="button"
-              onClick={() => save.mutate({ action: 'skip' })}
-            >
-              다음에 평가
-            </button>
-          ) : (
-            <button type="button" onClick={() => setOpen(false)}>
-              닫기
-            </button>
-          )}
-          <button
-            type="button"
-            className="tier-feedback-save"
-            disabled={!selected || selected === target}
-            onClick={() => {
-              if (selected) save.mutate({ action: 'rate', target: selected });
-            }}
-          >
-            {save.isPending ? '저장 중' : target ? '수정 저장' : '평가 저장'}
-          </button>
-        </div>
-        {save.error && (
-          <p role="alert">
-            {save.error.message || '저장하지 못했습니다. 다시 시도해 주세요.'}
-          </p>
-        )}
-      </fieldset>
-    </section>
+        </fieldset>
+      </section>
+    </Modal>
   );
 }

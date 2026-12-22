@@ -2311,6 +2311,18 @@ test('a first solve prompts, restricts direction, and updates one private rating
       search: '?view=mine',
       state: { difficultySubmissionId: 'first' },
     });
+    const modal = document.querySelector(
+      'dialog[open][aria-label="난이도 평가"]',
+    );
+    assert.match(modal.textContent, /정답입니다/);
+    assert.match(modal.textContent, /문제 00101/);
+    assert.match(modal.textContent, /워크스페이스 확인/);
+    assert.match(modal.textContent, /골드 IV/);
+    const backdrop = modal.querySelector('.zoj-modal-backdrop');
+    backdrop.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    await click(backdrop);
+    assert.equal(modal.open, true);
+    assert.equal(sent.length, 0);
     await click(button('더 어려웠어요'));
     assert.equal(
       document.querySelector('[aria-label="골드 4"][type="button"]'),
@@ -2368,4 +2380,44 @@ test('subsequent solves do not prompt and unrated problems accept direct tiers',
   assert.equal(button('평가 저장').disabled, true);
   await click(document.querySelector('button[aria-label="브론즈 5"]'));
   assert.equal(button('평가 저장').disabled, false);
+});
+
+test('an explicit dismissal skips without a rating and keeps manual access', async () => {
+  problem = {
+    ...problem,
+    has_solved: true,
+    my_status: 'accepted',
+    difficulty: '실버 II',
+    difficulty_vote: {
+      state: 'new',
+      version: 0,
+      target: null,
+      baseline: 9,
+      first_submission_id: 'answer',
+    },
+  };
+  const request = apiMocks.requestProblems;
+  const sent = [];
+  apiMocks.requestProblems = async (path, options) => {
+    if (!path.endsWith('/difficulty-vote')) return request(path, options);
+    sent.push(options.body);
+    return { state: 'skipped', target: null, baseline: 9, version: 1 };
+  };
+  try {
+    await mount(signedIn, {
+      pathname: '/problems/101',
+      search: '?view=mine',
+      state: { difficultySubmissionId: 'answer' },
+    });
+    await click(button('다음에 평가'));
+    assert.equal(document.querySelector('.tier-feedback'), null);
+    assert.deepEqual(sent, [
+      { action: 'skip', baseline: 9, revision: 1, version: 0 },
+    ]);
+    await click(button('난이도 평가'));
+    assert.ok(button('닫기'));
+    assert.ok(!button('다음에 평가'));
+  } finally {
+    apiMocks.requestProblems = request;
+  }
 });
