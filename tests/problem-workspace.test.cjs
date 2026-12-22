@@ -1784,6 +1784,9 @@ test('problem numbers and tiers share the title column without changing links', 
     tiers,
   );
   assert.equal(icons[3].getAttribute('aria-label'), '난이도 골드 IV');
+  assert.equal(icons[3].dataset.rank, '4');
+  assert.equal(icons[0].dataset.rank, undefined);
+  assert.equal(icons[1].dataset.rank, undefined);
   for (const [i, row] of rows.entries()) {
     assert.equal(
       row.querySelector('a').getAttribute('href'),
@@ -1795,6 +1798,50 @@ test('problem numbers and tiers share the title column without changing links', 
         .length,
     );
     assert.ok(icons[i].querySelector('svg'));
+  }
+});
+
+test('tier shields show the same five digits for Roman and numeric ranks', async () => {
+  const grades = ['I', 'ii', 'III', 'IV', 'V'];
+  const values = [
+    ...grades.map((grade) => 'gold ' + grade),
+    ...grades.map((_, i) => '골드 ' + (i + 1)),
+    '골드',
+    '실버 VI',
+    '미정 2',
+    'unknown 5',
+    '실버 0',
+    '골드 1 2',
+  ];
+  catalogItems = values.map((difficulty, i) => ({
+    ...baseProblem,
+    id: String(i + 1),
+    difficulty,
+  }));
+  catalogTotal = values.length;
+  await mountCatalog(signedIn);
+  const icons = [
+    ...document.querySelectorAll('.practice-catalog-heading > .zoj-tier'),
+  ];
+  assert.equal(icons.length, values.length);
+  const digits = new Set();
+  for (const [i, grade] of grades.entries()) {
+    const roman = icons[i],
+      numeric = icons[i + 5];
+    assert.equal(roman.title, '골드 ' + grade.toUpperCase());
+    assert.equal(numeric.title, '골드 ' + (i + 1));
+    assert.equal(roman.dataset.rank, String(i + 1));
+    assert.equal(numeric.dataset.rank, roman.dataset.rank);
+    assert.equal(
+      roman.querySelector('svg').innerHTML,
+      numeric.querySelector('svg').innerHTML,
+    );
+    digits.add(roman.querySelector('svg > path:last-child').getAttribute('d'));
+  }
+  assert.equal(digits.size, 5);
+  for (const icon of icons.slice(10)) {
+    assert.equal(icon.dataset.rank, undefined);
+    assert.ok(icon.querySelector('svg g'));
   }
 });
 
@@ -1810,6 +1857,7 @@ test('problem detail displays the tier at the start of the heading', async () =>
     title.firstElementChild.getAttribute('aria-label'),
     '난이도 다이아 II',
   );
+  assert.equal(title.firstElementChild.dataset.rank, '2');
   assert.equal(title.textContent, problem.title);
   assert.equal(
     document.querySelector('.practice-detail-status-line .zoj-tier'),

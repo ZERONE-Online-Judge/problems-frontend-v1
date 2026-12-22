@@ -35,3 +35,28 @@
 .zoj-tier[data-tier='마스터'] {
   color: #7347e5;
 }
+
+/* Keep digits readable at the 16px profile size as well as in headings. */
+.zoj-tier[data-rank][data-tier='브론즈'] {
+  --tier-fill: #99451c;
+}
+.zoj-tier[data-rank][data-tier='실버'] {
+  --tier-fill: #4b6080;
+}
+.zoj-tier[data-rank][data-tier='골드'] {
+  --tier-fill: #ffbe27;
+  --tier-digit: #502b00;
+}
+.zoj-tier[data-rank][data-tier='플래티넘'] {
+  --tier-fill: #2ed5b3;
+  --tier-digit: #003d36;
+}
+.zoj-tier[data-rank][data-tier='다이아'] {
+  --tier-fill: #0861af;
+}
+.zoj-tier[data-rank][data-tier='루비'] {
+  --tier-fill: #bb1740;
+}
+.zoj-tier[data-rank][data-tier='마스터'] {
+  --tier-fill: #6130ce;
+}

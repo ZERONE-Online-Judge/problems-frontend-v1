@@ -46,16 +46,32 @@ const names = new Map<string, Tier>([
   ['master', '마스터'],
 ]);
 
+// Draw ranks at the same scale as the emblems, without adding text to the title.
+const rankPaths = [
+  'M8.5 8 11.7 5.8v11',
+  'M7.6 9a3.4 3.4 0 0 1 6.8 0c0 1.5-.9 2.5-2.3 3.7l-4.5 4.1h7',
+  'M7.8 6h6.3l-4 4.3h.9c2.2 0 3.5 1.2 3.5 3.2s-1.5 3.4-3.6 3.4c-1.5 0-2.7-.6-3.5-1.8',
+  'M13 16.9V5.8h-.8l-5.5 7.6h8.7',
+  'M14.1 6H8.5L8 10.9a4.2 4.2 0 0 1 2.8-1c2.3 0 3.8 1.4 3.8 3.5s-1.6 3.6-3.8 3.6c-1.5 0-2.6-.6-3.4-1.7',
+];
+const romanRanks = ['I', 'II', 'III', 'IV', 'V'];
+
 export function ProblemTier({ value }: { value?: string | null }) {
   const [name = '', ...rank] = value?.trim().split(/\s+/) ?? [];
   const tier = Object.hasOwn(emblems, name)
     ? (name as Tier)
     : (names.get(name.toLowerCase()) ?? '미정');
-  const label = tier === '미정' ? tier : [tier, ...rank].join(' ');
+  const suffix = rank.join(' ').toUpperCase();
+  const level = /^[1-5]$/.test(suffix)
+    ? Number(suffix)
+    : romanRanks.indexOf(suffix) + 1;
+  const digit = tier === '미정' ? undefined : rankPaths[level - 1];
+  const label = digit ? `${tier} ${suffix}` : tier;
   return (
     <span
       className="zoj-tier"
       data-tier={tier}
+      data-rank={digit ? level : undefined}
       role="img"
       aria-label={`난이도 ${label}`}
       title={label}
@@ -72,7 +88,18 @@ export function ProblemTier({ value }: { value?: string | null }) {
           fill="#142043"
           opacity=".08"
         />
-        <g fill="white">{emblems[tier]}</g>
+        {digit ? (
+          <path
+            d={digit}
+            fill="none"
+            stroke="var(--tier-digit, white)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <g fill="white">{emblems[tier]}</g>
+        )}
       </svg>
     </span>
   );
