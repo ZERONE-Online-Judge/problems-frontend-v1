@@ -1783,7 +1783,7 @@ test('problem numbers and tiers share the title column without changing links', 
     icons.map((i) => i.dataset.tier),
     tiers,
   );
-  assert.equal(icons[3].getAttribute('aria-label'), '난이도 골드 IV');
+  assert.equal(icons[3].getAttribute('aria-label'), '난이도 골드 4');
   assert.equal(icons[3].dataset.rank, '4');
   assert.equal(icons[0].dataset.rank, undefined);
   assert.equal(icons[1].dataset.rank, undefined);
@@ -1825,10 +1825,10 @@ test('tier shields show Roman numerals for both Roman and numeric ranks', async 
   ];
   assert.equal(icons.length, values.length);
   const numerals = new Set();
-  for (const [i, grade] of grades.entries()) {
+  for (const i of grades.keys()) {
     const roman = icons[i],
       numeric = icons[i + 5];
-    assert.equal(roman.title, '골드 ' + grade.toUpperCase());
+    assert.equal(roman.title, '골드 ' + (i + 1));
     assert.equal(numeric.title, roman.title);
     assert.equal(numeric.getAttribute('aria-label'), '난이도 ' + roman.title);
     assert.equal(roman.dataset.rank, String(i + 1));
@@ -1887,7 +1887,8 @@ test('upper tiers keep Roman numerals clear and use only local shield gradients'
       );
     }
   }
-  assert.equal(icons[5].title, '마스터 III');
+  assert.equal(icons[1].title, '플래티넘 3');
+  assert.equal(icons[5].title, '마스터 3');
   assert.equal(icons[6].dataset.rank, undefined);
 });
 
@@ -1895,7 +1896,7 @@ test('only provisional tiers have clocks and an explicit temporary label', async
   const grades = [
     { difficulty: null },
     { difficulty: null, difficulty_provisional: true },
-    { difficulty: '골드 III', difficulty_provisional: true },
+    { difficulty: 'platinum iii', difficulty_provisional: true },
     { difficulty: '골드 3', difficulty_provisional: false },
     { difficulty: 'master', difficulty_provisional: true },
     { difficulty: '실버', difficulty_provisional: 'false' },
@@ -1915,8 +1916,8 @@ test('only provisional tiers have clocks and an explicit temporary label', async
     [
       '미정',
       '임시 난이도',
-      '골드 III (임시)',
-      '골드 III',
+      '플래티넘 3 (임시)',
+      '골드 3',
       '마스터 (임시)',
       '실버',
     ],
@@ -1925,7 +1926,7 @@ test('only provisional tiers have clocks and an explicit temporary label', async
     icons.map((icon) => Boolean(icon.querySelector('.zoj-tier-clock'))),
     [false, true, true, false, true, false],
   );
-  assert.equal(icons[2].getAttribute('aria-label'), '난이도 골드 III (임시)');
+  assert.equal(icons[2].getAttribute('aria-label'), '난이도 플래티넘 3 (임시)');
   assert.equal(icons[2].dataset.rank, '3');
   assert.equal(icons[1].dataset.rank, undefined);
   assert.equal(icons[4].dataset.rank, undefined);
@@ -1936,11 +1937,11 @@ test('problem details flag provisional ranks in the title and support informatio
   problem.difficulty_provisional = true;
   await mount();
   const icon = document.querySelector('h1.practice-detail-title .zoj-tier');
-  assert.equal(icon.title, '다이아 IV (임시)');
+  assert.equal(icon.title, '다이아 4 (임시)');
   assert.ok(icon.querySelector('.zoj-tier-clock'));
   assert.ok(
     [...document.querySelectorAll('.practice-detail-facts dd')].some(
-      (el) => el.textContent === icon.title,
+      (el) => el.textContent === '다이아 IV (임시)',
     ),
   );
 });
@@ -1955,7 +1956,7 @@ test('problem detail displays the tier at the start of the heading', async () =>
   const title = document.querySelector('h1.practice-detail-title');
   assert.equal(
     title.firstElementChild.getAttribute('aria-label'),
-    '난이도 다이아 II',
+    '난이도 다이아 2',
   );
   assert.equal(title.firstElementChild.dataset.rank, '2');
   assert.ok(

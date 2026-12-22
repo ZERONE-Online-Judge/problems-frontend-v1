@@ -75,13 +75,17 @@ function parseTier({
   const numeral = tier === '미정' ? undefined : romanRanks[level - 1];
   const provisional =
     difficulty_provisional === true && (tier !== '미정' || value == null);
-  const grade = numeral ? `${tier} ${numeral}` : tier;
-  const label = !provisional
-    ? grade
-    : tier === '미정'
-      ? '임시'
-      : `${grade} (임시)`;
-  return { tier, level, numeral, provisional, label };
+  return { tier, level, numeral, provisional };
+}
+
+function tierText(
+  tier: Tier,
+  rank: string | number | undefined,
+  provisional: boolean,
+) {
+  if (tier === '미정') return provisional ? '임시' : '미정';
+  const name = rank ? `${tier} ${rank}` : tier;
+  return provisional ? `${name} (임시)` : name;
 }
 
 function ProvisionalClock({ badge }: { badge: boolean }) {
@@ -102,11 +106,13 @@ function ProvisionalClock({ badge }: { badge: boolean }) {
 }
 
 export function ProblemTierLabel({ problem }: TierProps) {
-  return parseTier(problem).label;
+  const { tier, numeral, provisional } = parseTier(problem);
+  return tierText(tier, numeral, provisional);
 }
 
 export function ProblemTier({ problem }: TierProps) {
-  const { tier, level, numeral, provisional, label } = parseTier(problem);
+  const { tier, level, numeral, provisional } = parseTier(problem);
+  const label = tierText(tier, numeral ? level : undefined, provisional);
   return (
     <span
       className="zoj-tier"
