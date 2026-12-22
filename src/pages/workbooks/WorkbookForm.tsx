@@ -311,7 +311,8 @@ function ProblemPicker({
 }) {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState(() => new URLSearchParams());
-  const { keyword, sort, algorithms, anyAlgorithm } = catalogFilters(search);
+  const { keyword, sort, algorithms, anyAlgorithm, range } =
+    catalogFilters(search);
   const state = search.get('state') || '';
   const query = useQuery({
     queryKey: [
@@ -322,6 +323,7 @@ function ProblemPicker({
       keyword,
       algorithms,
       anyAlgorithm,
+      range,
       page,
       pickerPageSize,
       sort,
@@ -338,6 +340,7 @@ function ProblemPicker({
         state,
         algorithms,
         anyAlgorithm,
+        range,
       ),
   });
   return (

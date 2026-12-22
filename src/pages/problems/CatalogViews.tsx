@@ -15,6 +15,8 @@ import {
   type ProblemSort,
 } from '@/domains/practice/api';
 
+import { rangeLabel, type TierRange } from '@/domains/practice/difficulty';
+import TierRangeFilter from './TierRangeFilter';
 import './CatalogViews.css';
 
 export function Mark({
@@ -50,7 +52,7 @@ export function Controls({
   signedIn: boolean;
   picker?: boolean;
 }) {
-  const { sort, algorithms, anyAlgorithm } = catalogFilters(search);
+  const { sort, algorithms, anyAlgorithm, range } = catalogFilters(search);
   const options = useQuery({
     queryKey: ['practice', 'problem-algorithms'],
     queryFn: ({ signal }) =>
@@ -62,6 +64,16 @@ export function Controls({
   const groups: Record<string, Algorithm[]> = Object.create(null);
   for (const option of options.data ?? []) {
     (groups[option.group ?? '알고리즘'] ??= []).push(option);
+  }
+  function setRange(value?: TierRange) {
+    const next = new URLSearchParams(search);
+    next.delete('page');
+    for (const bound of ['min', 'max'] as const) {
+      const key = bound + '_level';
+      if (value?.[bound] === undefined) next.delete(key);
+      else next.set(key, String(value[bound]));
+    }
+    if (next.toString() !== search.toString()) setSearch(next);
   }
   function selectAlgorithms(ids: string[]) {
     const next = new URLSearchParams(search);
@@ -132,38 +144,41 @@ export function Controls({
             signedIn ? 'catalog-queries with-state' : 'catalog-queries'
           }
         >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              change('q', entry.trim());
-            }}
-            role="search"
-          >
-            <button type="submit" className="catalog-icon" aria-label="검색">
-              <Search size={20} />
-            </button>
-            <input
-              maxLength={120}
-              placeholder="문제 번호 또는 제목"
-              aria-label="문제 검색"
-              autoComplete="off"
-              value={entry}
-              onChange={(e) => setEntry(e.target.value)}
-            />
-            {entry && (
-              <button
-                type="button"
-                className="catalog-icon"
-                aria-label="검색 지우기"
-                onClick={() => {
-                  setEntry('');
-                  change('q', '');
-                }}
-              >
-                <X size={17} />
+          <div className="catalog-search-box">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                change('q', entry.trim());
+              }}
+              role="search"
+            >
+              <button type="submit" className="catalog-icon" aria-label="검색">
+                <Search size={20} />
               </button>
-            )}
-          </form>
+              <input
+                maxLength={120}
+                placeholder="문제 번호 또는 제목"
+                aria-label="문제 검색"
+                autoComplete="off"
+                value={entry}
+                onChange={(e) => setEntry(e.target.value)}
+              />
+              {entry && (
+                <button
+                  type="button"
+                  className="catalog-icon"
+                  aria-label="검색 지우기"
+                  onClick={() => {
+                    setEntry('');
+                    change('q', '');
+                  }}
+                >
+                  <X size={17} />
+                </button>
+              )}
+            </form>
+            <TierRangeFilter range={range} onChange={setRange} />
+          </div>
           <Select
             aria-label="알고리즘 분류"
             className="catalog-algorithm-select"
@@ -242,12 +257,22 @@ export function Controls({
           알고리즘 분류 다시 불러오기
         </button>
       )}
-      {algorithms.length > 0 && (
+      {(range || algorithms.length > 0) && (
         <div
           className="catalog-algorithms"
           role="group"
-          aria-label="선택한 알고리즘 분류"
+          aria-label="선택한 검색 조건"
         >
+          {range && (
+            <button
+              type="button"
+              className="catalog-tag"
+              aria-label="난이도 범위 해제"
+              onClick={() => setRange()}
+            >
+              {rangeLabel(range)} <X aria-hidden="true" size={14} />
+            </button>
+          )}
           {algorithms.length > 1 && (
             <div className="catalog-match">
               <button

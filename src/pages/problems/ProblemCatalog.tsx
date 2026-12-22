@@ -107,9 +107,16 @@ function Catalog({
   const location = useLocation();
   const navigate = useNavigate();
   const catalogLocation = location.pathname + location.search;
-  const { algorithms, anyAlgorithm, keyword, sort } = catalogFilters(search);
+  const { algorithms, anyAlgorithm, keyword, sort, range } =
+    catalogFilters(search);
   const random = useMutation({
-    mutationFn: () => randomProblem(algorithms, anyAlgorithm),
+    mutationFn: () =>
+      randomProblem(algorithms, anyAlgorithm, {
+        keyword,
+        state,
+        token: access.token,
+        range,
+      }),
     onSuccess: ({ id }) =>
       navigate(problemPath(id), { state: { catalogLocation } }),
   });
@@ -130,6 +137,7 @@ function Catalog({
       keyword,
       algorithms,
       anyAlgorithm,
+      range,
       page,
       pageSize,
       sort,
@@ -147,6 +155,7 @@ function Catalog({
         state,
         algorithms,
         anyAlgorithm,
+        range,
       ),
   });
   const items = query.data?.items ?? [];
@@ -187,7 +196,7 @@ function Catalog({
             type="button"
             className="practice-button practice-button--compact"
             onClick={() => random.mutate()}
-            disabled={random.isPending}
+            disabled={random.isPending || needsAccount || total === 0}
           >
             <Shuffle size={17} />
             {random.isPending ? '고르는 중' : '랜덤 문제'}
@@ -236,9 +245,9 @@ function Catalog({
         ) : items.length === 0 ? (
           <div className="practice-state practice-card" role="status">
             <p>
-              {markedOnly && !keyword && !algorithms.length
+              {markedOnly && !keyword && !algorithms.length && !range
                 ? '북마크한 문제가 없습니다.'
-                : keyword || state || algorithms.length
+                : keyword || state || algorithms.length || range
                   ? '검색 조건에 맞는 문제가 없습니다.'
                   : '아직 공개된 문제가 없습니다.'}
             </p>

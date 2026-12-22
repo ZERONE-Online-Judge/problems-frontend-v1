@@ -1,3 +1,4 @@
+import type { TierRange } from './difficulty';
 import { protectFrontendWrite } from '@zoj/frontend-update-ui';
 import {
   handleProblemsAccountSuspension,
@@ -351,6 +352,8 @@ export const practiceSubmissionResubmitPath = (
   encodeURIComponent(submission.id);
 
 export type ProblemSort =
+  | 'difficulty_asc'
+  | 'difficulty_desc'
   | 'number'
   | 'latest'
   | 'popular'
@@ -364,17 +367,47 @@ export type ProblemSort =
   | 'acceptance_rate_desc'
   | 'solve_rate_desc';
 
-function algorithmQuery(ids: string[], any: boolean) {
+function catalogQuery(
+  ids: string[],
+  any: boolean,
+  keyword: string,
+  state?: string,
+  range?: TierRange,
+) {
   const params = new URLSearchParams();
+  // The server compares the search term with the unpadded publication ID.
+  const term = keyword.trim();
+  if (term)
+    params.set('q', /^0\d{4}$/.test(term) ? String(Number(term)) : term);
+  if (range?.min !== undefined) params.set('min_level', String(range.min));
+  if (range?.max !== undefined) params.set('max_level', String(range.max));
+  if (state) params.set('state', state);
   if (ids.length) params.set('algorithm', ids.join(','));
   if (ids.length > 1 && any) params.set('algorithm_match', 'any');
   return params;
 }
 
-export function randomProblem(algorithms: string[], anyAlgorithm: boolean) {
-  const params = algorithmQuery(algorithms, anyAlgorithm).toString();
+export function randomProblem(
+  algorithms: string[],
+  anyAlgorithm: boolean,
+  options: {
+    keyword?: string;
+    state?: string;
+    token?: string;
+    range?: TierRange;
+  } = {},
+) {
+  const { keyword = '', state, token, range } = options;
+  const params = catalogQuery(
+    algorithms,
+    anyAlgorithm,
+    keyword,
+    state,
+    range,
+  ).toString();
   return request<{ id: string }>(
     '/problems/random' + (params ? '?' + params : ''),
+    { token: state ? token : undefined },
   );
 }
 
@@ -388,17 +421,16 @@ export function listProblems(
   state?: string,
   algorithms: string[] = [],
   anyAlgorithm = false,
+  range?: TierRange,
 ) {
   const query = new URLSearchParams({
-    ...Object.fromEntries(algorithmQuery(algorithms, anyAlgorithm)),
+    ...Object.fromEntries(
+      catalogQuery(algorithms, anyAlgorithm, keyword, state, range),
+    ),
     offset: String(offset),
     limit: String(limit),
   });
-  // The server compares the search term with the unpadded publication ID.
-  const term = keyword.trim();
-  if (term) query.set('q', /^0\d{4}$/.test(term) ? String(Number(term)) : term);
   if (sort) query.set('sort', sort);
-  if (state) query.set('state', state);
   const read = state ? request : requestPublicProblems;
   return read<Collection<ProblemSummary>>('/problems?' + query, {
     signal,

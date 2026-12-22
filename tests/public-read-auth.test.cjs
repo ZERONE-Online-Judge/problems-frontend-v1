@@ -247,12 +247,17 @@ test('multi-tag catalog and random links use the same search parameters', async 
     '',
     ['strings', 'dp'],
     true,
+    { min: 6, max: 15 },
   );
-  await api.randomProblem(['strings', 'dp'], true);
+  await api.randomProblem(['strings', 'dp'], true, {
+    range: { min: 6, max: 15 },
+  });
   for (const req of requests.slice(-2)) {
     const params = new global.URL(req.url, 'https://problems.zoj.kr')
       .searchParams;
     assert.equal(params.get('algorithm'), 'strings,dp');
     assert.equal(params.get('algorithm_match'), 'any');
+    assert.equal(params.get('min_level'), '6');
+    assert.equal(params.get('max_level'), '15');
   }
 });

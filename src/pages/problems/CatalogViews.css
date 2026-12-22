@@ -34,12 +34,12 @@
 }
 .catalog-queries {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto auto;
+  grid-template-columns: minmax(258px, 1fr) auto auto;
   flex: 1;
-  max-width: 810px;
+  max-width: 850px;
   gap: 12px;
 }
-.catalog-queries form,
+.catalog-queries .catalog-search-box,
 .catalog-queries .zoj-select {
   height: 46px;
   min-width: 0;
@@ -49,13 +49,13 @@
   color: #202641;
   font-size: 15px;
 }
-.catalog-queries form:focus-within,
+.catalog-queries .catalog-search-box:focus-within,
 .catalog-queries .zoj-select:focus-visible {
   border-color: #796cd9;
   box-shadow: 0 0 0 3px #edeaff;
   outline: 0;
 }
-.catalog-queries form {
+.catalog-queries .catalog-search-box {
   display: flex;
   align-items: center;
   padding: 0 5px;
@@ -114,7 +114,7 @@
   background: #eeecfc;
 }
 .catalog-queries.with-state {
-  grid-template-columns: minmax(180px, 1fr) auto auto auto;
+  grid-template-columns: minmax(258px, 1fr) auto auto auto;
 }
 @media (max-width: 1310px) {
   .catalog-controls {
@@ -158,7 +158,7 @@
     border-radius: 13px;
     background-color: white;
   }
-  .catalog-queries form {
+  .catalog-queries .catalog-search-box {
     grid-column: 1/-1;
     height: 46px;
     border: 0;
@@ -201,7 +201,7 @@
     background-position: right 4px center;
     background-size: 13px;
   }
-  .catalog-queries form:focus-within,
+  .catalog-queries .catalog-search-box:focus-within,
   .catalog-queries .zoj-select[data-open='true'],
   .catalog-queries .zoj-select:focus-visible {
     box-shadow: inset 0 0 0 1.5px #9185eb;

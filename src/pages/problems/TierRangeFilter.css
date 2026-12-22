@@ -1,0 +1,112 @@
+.catalog-search-box form {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+}
+.catalog-tier-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  min-height: 36px;
+  padding: 0 10px;
+  color: #535f7a;
+  font-size: 14px;
+  font-weight: 610;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+}
+.catalog-tier-trigger::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  height: 18px;
+  border-left: 1px solid #dfe3ef;
+}
+.catalog-tier-trigger:hover,
+.catalog-tier-trigger[data-active='true'] {
+  background: #eeecff;
+  color: #5141c1;
+}
+.catalog-tier-dialog.zoj-modal-shell {
+  width: min(480px, 100%);
+}
+.catalog-tier-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.catalog-tier-presets button {
+  padding: 12px 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #36425e;
+  background: white;
+  border: 1px solid #dfe3ef;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.catalog-tier-presets button:hover {
+  background: #f8f8fc;
+  border-color: #aaa6eb;
+}
+.catalog-tier-presets button[aria-pressed='true'] {
+  color: #4f46e5;
+  background: #f4f3ff;
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 0.5px;
+}
+.catalog-tier-bounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #56617b;
+}
+.catalog-tier-bounds .zoj-select {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 14px;
+  height: 42px;
+}
+.catalog-tier-dialog .zoj-modal-body p {
+  margin: 14px 0 0;
+  text-align: center;
+  color: #5345bc;
+  font-size: 14px;
+  font-weight: 580;
+}
+@media (max-width: 380px) {
+  .catalog-tier-trigger {
+    padding-inline: 8px;
+  }
+  .catalog-tier-trigger svg {
+    display: none;
+  }
+  .catalog-tier-presets {
+    gap: 5px;
+  }
+  .catalog-tier-presets button {
+    font-size: 12px;
+  }
+  .catalog-tier-bounds {
+    gap: 6px;
+  }
+  .catalog-tier-bounds .zoj-select {
+    padding-left: 8px;
+    font-size: 13px;
+  }
+}

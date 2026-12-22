@@ -1,3 +1,4 @@
+import { tierRange } from './difficulty';
 import type { ProblemSort } from './api';
 
 export const quickOrders: {
@@ -16,6 +17,8 @@ export const quickOrders: {
 ];
 export const sortOptions: { value: ProblemSort; label: string }[] = [
   { value: 'number', label: '번호 오름차순' },
+  { value: 'difficulty_asc', label: '난이도 낮은 순' },
+  { value: 'difficulty_desc', label: '난이도 높은 순' },
   { value: 'submissions_desc', label: '제출 많은 순' },
   { value: 'acceptance_rate_asc', label: '정답 비율 낮은 순' },
   { value: 'acceptance_rate_desc', label: '정답 비율 높은 순' },
@@ -37,5 +40,5 @@ export function catalogFilters(search: URLSearchParams) {
   const keyword = (search.get('q') ?? '').trim().slice(0, 120);
   const sort =
     orders.find(({ value }) => value === search.get('sort'))?.value ?? 'number';
-  return { algorithms, anyAlgorithm, keyword, sort };
+  return { algorithms, anyAlgorithm, keyword, sort, range: tierRange(search) };
 }

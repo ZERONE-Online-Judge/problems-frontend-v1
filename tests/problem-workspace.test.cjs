@@ -557,7 +557,9 @@ test('catalog keeps event names below titles and judge badges beside them', asyn
 });
 
 test('catalog pairs both limits with labels in the mobile card', async () => {
-  catalogItems = [{ ...baseProblem, time_limit_ms: 1500, memory_limit_mb: 1024 }];
+  catalogItems = [
+    { ...baseProblem, time_limit_ms: 1500, memory_limit_mb: 1024 },
+  ];
   catalogTotal = catalogItems.length;
   await mountCatalog(guest);
   const row = document.querySelector('.practice-catalog-table tbody tr');
@@ -609,6 +611,7 @@ test('catalog page size follows the account and keeps the first visible problem 
     'solved',
     [],
     false,
+    undefined,
   ]);
   await click(button('다음'));
   assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [100, 50]);
@@ -673,6 +676,7 @@ test('bookmarks filter the same catalog and release the account scope on other t
     'marked',
     [],
     false,
+    undefined,
   ]);
   await click(button('최근 공개'));
   assert.equal(selected(), '최근 공개');
@@ -1238,7 +1242,9 @@ async function editCode(code) {
 
 test('the last choice fills empty drafts regardless of verdict and stays with the first edit', async () => {
   const language = () =>
-    document.querySelector('[data-submit-panel] select[aria-label="제출 언어"]');
+    document.querySelector(
+      '[data-submit-panel] select[aria-label="제출 언어"]',
+    );
   problem.languages = ['cpp17', 'python311'];
   await mount(signedIn);
   await act(async () => {
@@ -2130,6 +2136,60 @@ test('algorithm spoilers are collapsed until toggled and link to filtered lists'
   assert.equal(document.querySelector('.problem-algorithms a'), null);
 });
 
+test('difficulty bounds reset pagination and combine with sorting and existing filters', async () => {
+  catalogTotal = 162;
+  await mountCatalog(
+    signedIn,
+    '/problems?q=test&algorithm=dp&state=solved&page=2',
+  );
+  const trigger = () =>
+    click(document.querySelector('button[aria-label="난이도 범위"]'));
+  const choose = async (name, label) => {
+    await click(document.querySelector(`button[aria-label="${name}"]`));
+    await click(
+      [...document.querySelectorAll('.zoj-select-option')].find(
+        (x) => x.textContent === label,
+      ),
+    );
+  };
+  await trigger();
+  await click(button('실버'));
+  assert.equal(
+    document.querySelector('.catalog-tier-dialog p[aria-live]').textContent,
+    '실버 전체',
+  );
+  await click(button('적용'));
+  assert.equal(
+    location(),
+    '/problems?q=test&algorithm=dp&state=solved&min_level=6&max_level=10',
+  );
+  await choose('문제 정렬', '난이도 높은 순');
+  await trigger();
+  await choose('최대 난이도', '골드 II');
+  await click(button('적용'));
+  assert.deepEqual(catalogRequests().at(-1), [
+    'catalog',
+    0,
+    20,
+    'test',
+    'difficulty_desc',
+    'reader-token',
+    'solved',
+    ['dp'],
+    false,
+    { min: 6, max: 14 },
+  ]);
+  await trigger();
+  await click(button('미정'));
+  await click(button('적용'));
+  assert.deepEqual(catalogRequests().at(-1).at(-1), { min: 0, max: 0 });
+  await click(document.querySelector('button[aria-label="난이도 범위 해제"]'));
+  assert.equal(
+    location(),
+    '/problems?q=test&algorithm=dp&state=solved&sort=difficulty_desc',
+  );
+});
+
 test('multiple algorithms support all or any and reset only the page', async () => {
   catalogTotal = 162;
   await mountCatalog(guest, '/problems?q=test&algorithm=dp&page=2');
@@ -2140,12 +2200,12 @@ test('multiple algorithms support all or any and reset only the page', async () 
     ),
   );
   assert.equal(location(), '/problems?q=test&algorithm=dp%2Cstrings');
-  assert.deepEqual(catalogRequests().at(-1).slice(-2), [
+  assert.deepEqual(catalogRequests().at(-1).slice(-3, -1), [
     ['dp', 'strings'],
     false,
   ]);
   await click(button('하나 이상'));
-  assert.deepEqual(catalogRequests().at(-1).slice(-2), [
+  assert.deepEqual(catalogRequests().at(-1).slice(-3, -1), [
     ['dp', 'strings'],
     true,
   ]);
@@ -2207,6 +2267,7 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
     'unsubmitted',
     ['strings', 'dp'],
     false,
+    undefined,
   ]);
   await click(button('하나 이상'));
   await click(button('다음'));
@@ -2220,6 +2281,7 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
     'unsubmitted',
     ['strings', 'dp'],
     true,
+    undefined,
   ]);
   await choose('풀이 상태', '북마크');
   assert.deepEqual(catalogRequests().at(-1), [
@@ -2232,9 +2294,10 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
     'marked',
     ['strings', 'dp'],
     true,
+    undefined,
   ]);
   await click(button('분류 초기화'));
-  assert.deepEqual(catalogRequests().at(-1).slice(-2), [[], false]);
+  assert.deepEqual(catalogRequests().at(-1).slice(-3, -1), [[], false]);
   assert.equal(location(), path);
   assert.equal(button('추가됨').disabled, true);
   assert.deepEqual(

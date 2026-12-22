@@ -23,18 +23,9 @@ import {
 import { ApiClientError } from '@/shared/api/errors';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import Modal from '@/shared/ui/Modal';
+import { tiers, ranks } from '@/domains/practice/difficulty';
 import './DifficultyFeedback.css';
 
-const tiers = [
-  '브론즈',
-  '실버',
-  '골드',
-  '플래티넘',
-  '다이아',
-  '루비',
-  '마스터',
-];
-const ranks = ['V', 'IV', 'III', 'II', 'I'];
 const choices = [
   { direction: -1, text: '더 쉬웠어요', icon: ArrowDown },
   { direction: 0, text: '적절해요', icon: Check },
