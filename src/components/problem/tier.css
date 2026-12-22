@@ -8,6 +8,9 @@
 .zoj-tier svg {
   display: block;
   width: 100%;
+  overflow: visible;
+  pointer-events: none;
+  forced-color-adjust: none;
 }
 .zoj-tier[data-tier='미정'] {
   --tier-fill: #e9edf5;
@@ -23,20 +26,8 @@
 .zoj-tier[data-tier='골드'] {
   color: #dd9000;
 }
-.zoj-tier[data-tier='플래티넘'] {
-  color: #00a48d;
-}
-.zoj-tier[data-tier='다이아'] {
-  color: #197bcf;
-}
-.zoj-tier[data-tier='루비'] {
-  color: #df3455;
-}
-.zoj-tier[data-tier='마스터'] {
-  color: #7347e5;
-}
 
-/* Keep digits readable at the 16px profile size as well as in headings. */
+/* Keep numerals readable at the 16px profile size as well as in headings. */
 .zoj-tier[data-rank][data-tier='브론즈'] {
   --tier-fill: #99451c;
 }
@@ -45,18 +36,5 @@
 }
 .zoj-tier[data-rank][data-tier='골드'] {
   --tier-fill: #ffbe27;
-  --tier-digit: #502b00;
-}
-.zoj-tier[data-rank][data-tier='플래티넘'] {
-  --tier-fill: #2ed5b3;
-  --tier-digit: #003d36;
-}
-.zoj-tier[data-rank][data-tier='다이아'] {
-  --tier-fill: #0861af;
-}
-.zoj-tier[data-rank][data-tier='루비'] {
-  --tier-fill: #bb1740;
-}
-.zoj-tier[data-rank][data-tier='마스터'] {
-  --tier-fill: #6130ce;
+  --tier-numeral: #502b00;
 }

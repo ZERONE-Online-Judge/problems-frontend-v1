@@ -1801,7 +1801,7 @@ test('problem numbers and tiers share the title column without changing links', 
   }
 });
 
-test('tier shields show the same five digits for Roman and numeric ranks', async () => {
+test('tier shields show Roman numerals for both Roman and numeric ranks', async () => {
   const grades = ['I', 'ii', 'III', 'IV', 'V'];
   const values = [
     ...grades.map((grade) => 'gold ' + grade),
@@ -1824,29 +1824,75 @@ test('tier shields show the same five digits for Roman and numeric ranks', async
     ...document.querySelectorAll('.practice-catalog-heading > .zoj-tier'),
   ];
   assert.equal(icons.length, values.length);
-  const digits = new Set();
+  const numerals = new Set();
   for (const [i, grade] of grades.entries()) {
     const roman = icons[i],
       numeric = icons[i + 5];
     assert.equal(roman.title, '골드 ' + grade.toUpperCase());
-    assert.equal(numeric.title, '골드 ' + (i + 1));
+    assert.equal(numeric.title, roman.title);
+    assert.equal(numeric.getAttribute('aria-label'), '난이도 ' + roman.title);
     assert.equal(roman.dataset.rank, String(i + 1));
     assert.equal(numeric.dataset.rank, roman.dataset.rank);
     assert.equal(
       roman.querySelector('svg').innerHTML,
       numeric.querySelector('svg').innerHTML,
     );
-    digits.add(roman.querySelector('svg > path:last-child').getAttribute('d'));
+    numerals.add(
+      roman.querySelector('svg > path:last-child').getAttribute('d'),
+    );
   }
-  assert.equal(digits.size, 5);
+  assert.equal(numerals.size, 5);
   for (const icon of icons.slice(10)) {
     assert.equal(icon.dataset.rank, undefined);
     assert.ok(icon.querySelector('svg g'));
   }
 });
 
+test('upper tiers keep Roman numerals clear and use only local shield gradients', async () => {
+  const grades = [
+    '골드 III',
+    '플래티넘 III',
+    '다이아 III',
+    '루비 III',
+    '마스터 III',
+    '마스터 3',
+    '마스터',
+  ];
+  catalogItems = grades.map((difficulty, i) => ({
+    ...baseProblem,
+    id: String(i + 1),
+    difficulty,
+  }));
+  catalogTotal = grades.length;
+  await mountCatalog(signedIn);
+  const icons = [
+    ...document.querySelectorAll('.practice-catalog-heading > .zoj-tier'),
+  ];
+  assert.equal(icons.length, grades.length);
+  assert.equal(icons[0].querySelector('defs'), null);
+  const numeral = icons[0]
+    .querySelector('svg > path:last-child')
+    .getAttribute('d');
+  for (const icon of icons.slice(1)) {
+    assert.equal(icon.querySelector('radialGradient'), null);
+    assert.equal(icon.querySelectorAll('linearGradient').length, 2);
+    for (const part of icon.querySelectorAll('[fill^="url("]')) {
+      const id = part.getAttribute('fill').slice(5, -1);
+      assert.ok(icon.contains(document.getElementById(id)));
+    }
+    if (icon.dataset.rank) {
+      assert.equal(
+        icon.querySelector('svg > path:last-child').getAttribute('d'),
+        numeral,
+      );
+    }
+  }
+  assert.equal(icons[5].title, '마스터 III');
+  assert.equal(icons[6].dataset.rank, undefined);
+});
+
 test('problem detail displays the tier at the start of the heading', async () => {
-  problem.difficulty = 'Diamond II';
+  problem.difficulty = 'Diamond 2';
   await mount();
   assert.equal(
     document.querySelector('.practice-detail-number').textContent,
@@ -1858,6 +1904,11 @@ test('problem detail displays the tier at the start of the heading', async () =>
     '난이도 다이아 II',
   );
   assert.equal(title.firstElementChild.dataset.rank, '2');
+  assert.ok(
+    [...document.querySelectorAll('.practice-detail-facts dd')].some(
+      (el) => el.textContent === '다이아 II',
+    ),
+  );
   assert.equal(title.textContent, problem.title);
   assert.equal(
     document.querySelector('.practice-detail-status-line .zoj-tier'),

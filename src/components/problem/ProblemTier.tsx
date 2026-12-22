@@ -1,3 +1,4 @@
+import { TierCrest } from './TierCrest';
 import './tier.css';
 
 const emblems = {
@@ -46,17 +47,17 @@ const names = new Map<string, Tier>([
   ['master', '마스터'],
 ]);
 
-// Draw ranks at the same scale as the emblems, without adding text to the title.
-const rankPaths = [
-  'M8.5 8 11.7 5.8v11',
-  'M7.6 9a3.4 3.4 0 0 1 6.8 0c0 1.5-.9 2.5-2.3 3.7l-4.5 4.1h7',
-  'M7.8 6h6.3l-4 4.3h.9c2.2 0 3.5 1.2 3.5 3.2s-1.5 3.4-3.6 3.4c-1.5 0-2.7-.6-3.5-1.8',
-  'M13 16.9V5.8h-.8l-5.5 7.6h8.7',
-  'M14.1 6H8.5L8 10.9a4.2 4.2 0 0 1 2.8-1c2.3 0 3.8 1.4 3.8 3.5s-1.6 3.6-3.8 3.6c-1.5 0-2.6-.6-3.4-1.7',
-];
-const romanRanks = ['I', 'II', 'III', 'IV', 'V'];
+// Custom Roman numerals keep the strokes distinct even at 16px.
+const rankPaths = {
+  I: 'M7.8 6h6.4v1.7h-1.8v7.1h1.8v1.7H7.8v-1.7h1.8V7.7H7.8Z',
+  II: 'M6.5 6h3.9v1.4h-.7v7.7h.7v1.4H6.5v-1.4h.7V7.4h-.7ZM11.6 6h3.9v1.4h-.7v7.7h.7v1.4h-3.9v-1.4h.7V7.4h-.7Z',
+  III: 'M5.7 6h2.4v10.5H5.7ZM9.8 6h2.4v10.5H9.8ZM13.9 6h2.4v10.5h-2.4Z',
+  IV: 'M4.9 6h2.5v10.5H4.9ZM8.5 6h2.7l1.9 7.1L15 6h2.5l-3.3 10.5h-2.4Z',
+  V: 'M5.5 6h3l2.6 7.5L13.7 6h2.8l-4.1 10.5H9.6Z',
+};
+const romanRanks = ['I', 'II', 'III', 'IV', 'V'] as const;
 
-export function ProblemTier({ value }: { value?: string | null }) {
+function parseTier(value?: string | null) {
   const [name = '', ...rank] = value?.trim().split(/\s+/) ?? [];
   const tier = Object.hasOwn(emblems, name)
     ? (name as Tier)
@@ -64,39 +65,49 @@ export function ProblemTier({ value }: { value?: string | null }) {
   const suffix = rank.join(' ').toUpperCase();
   const level = /^[1-5]$/.test(suffix)
     ? Number(suffix)
-    : romanRanks.indexOf(suffix) + 1;
-  const digit = tier === '미정' ? undefined : rankPaths[level - 1];
-  const label = digit ? `${tier} ${suffix}` : tier;
+    : romanRanks.findIndex((rank) => rank === suffix) + 1;
+  const numeral = tier === '미정' ? undefined : romanRanks[level - 1];
+  return { tier, level, numeral, label: numeral ? `${tier} ${numeral}` : tier };
+}
+
+export function ProblemTierLabel({ value }: { value: string }) {
+  return parseTier(value).label;
+}
+
+export function ProblemTier({ value }: { value?: string | null }) {
+  const { tier, level, numeral, label } = parseTier(value);
   return (
     <span
       className="zoj-tier"
       data-tier={tier}
-      data-rank={digit ? level : undefined}
+      data-rank={numeral ? level : undefined}
       role="img"
       aria-label={`난이도 ${label}`}
       title={label}
     >
       <svg viewBox="0 0 22 24" aria-hidden="true">
-        <path
-          d="M11 1 21 4v8c0 5-4.8 8.4-10 11C5.8 20.4 1 17 1 12V4z"
-          fill="var(--tier-fill, currentColor)"
-          stroke="var(--tier-edge, none)"
-        />
-        <path d="M11 1 21 4v3L1 15V4z" fill="white" opacity=".16" />
-        <path
-          d="M11 23c5.2-2.6 10-6 10-11V4L11 1z"
-          fill="#142043"
-          opacity=".08"
-        />
-        {digit ? (
-          <path
-            d={digit}
-            fill="none"
-            stroke="var(--tier-digit, white)"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+        {tier === '플래티넘' ||
+        tier === '다이아' ||
+        tier === '루비' ||
+        tier === '마스터' ? (
+          <TierCrest tier={tier} />
+        ) : (
+          <>
+            <path
+              d="M11 1 21 4v8c0 5-4.8 8.4-10 11C5.8 20.4 1 17 1 12V4z"
+              fill="var(--tier-fill, currentColor)"
+              stroke="var(--tier-edge, none)"
+            />
+            <path d="M11 1 21 4v3L1 15V4z" fill="white" opacity=".16" />
+            <path
+              d="M11 23c5.2-2.6 10-6 10-11V4L11 1z"
+              fill="#142043"
+              opacity=".08"
+            />
+          </>
+        )}
+        {numeral ? (
+          <path d={rankPaths[numeral]} fill="var(--tier-numeral, white)" />
         ) : (
           <g fill="white">{emblems[tier]}</g>
         )}

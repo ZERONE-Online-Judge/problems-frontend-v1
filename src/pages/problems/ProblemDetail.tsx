@@ -6,7 +6,7 @@ import {
   previousDraft,
   type PracticeDraft,
 } from '@/domains/practice/previousWorkspace';
-import { ProblemTier } from '@/components/problem/ProblemTier';
+import { ProblemTier, ProblemTierLabel } from '@/components/problem/ProblemTier';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import WorkspaceViewGuide from './WorkspaceViewGuide';
 import { ProblemBackLink } from './ProblemNavigation';
@@ -629,7 +629,9 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
             {problem.difficulty && (
               <div>
                 <dt>난이도</dt>
-                <dd>{problem.difficulty}</dd>
+                <dd>
+                  <ProblemTierLabel value={problem.difficulty} />
+                </dd>
               </div>
             )}
             {problem.published_at && (
