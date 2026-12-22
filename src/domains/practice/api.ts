@@ -74,7 +74,18 @@ export type Algorithm = {
   aliases?: string[];
 };
 
+export type DifficultyVote = {
+  version: number;
+  state: 'new' | 'rated' | 'skipped' | 'withdrawn';
+  baseline: number | null;
+  target: number | null;
+  submitted_at: string | null;
+  first_submission_id?: string | null;
+};
+
 export type PracticeProblem = ProblemSummary & {
+  revision?: number;
+  difficulty_vote?: DifficultyVote;
   algorithms?: Algorithm[];
   input: string;
   output: string;

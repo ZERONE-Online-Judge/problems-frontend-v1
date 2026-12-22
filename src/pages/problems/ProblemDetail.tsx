@@ -9,6 +9,7 @@ import {
 import { ProblemTier, ProblemTierLabel } from '@/components/problem/ProblemTier';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import WorkspaceViewGuide from './WorkspaceViewGuide';
+import DifficultyFeedback from './DifficultyFeedback';
 import { ProblemBackLink } from './ProblemNavigation';
 import { Mark } from './CatalogViews';
 import { useBookmarks } from './useBookmarks';
@@ -266,6 +267,19 @@ function ProblemWorkspace({
         </h1>
         <ProblemMetadata problem={problem} />
       </header>
+      {privateReady && access.token && problem.difficulty_vote && (
+        <DifficultyFeedback
+          key={problem.difficulty_vote.version}
+          token={access.token}
+          problem={problem}
+          vote={problem.difficulty_vote}
+          prompt={Boolean(
+            view === 'mine' &&
+              state?.difficultySubmissionId &&
+              state.difficultySubmissionId === problem.difficulty_vote.first_submission_id,
+          )}
+        />
+      )}
       <div className="practice-detail-toolbar">
         <nav className="practice-detail-tabs" aria-label="문제 메뉴">
           {problemWorkspaceTabs.map(
@@ -969,7 +983,7 @@ function PracticeSubmit({
       onSuccess: (submission) => {
         navigate(problemPath(submission.problem_id) + '?view=mine', {
           replace: true,
-          state: navigationState,
+          state: { ...navigationState, difficultySubmissionId: submission.id },
         });
         window.scrollTo(0, 0);
       },

@@ -2273,3 +2273,99 @@ test('분류 검색은 영문 별칭을 찾고 Enter 키로 표준 ID만 선택�
   assert.equal(location(), '/problems?algorithm=dp');
   assert.equal(document.querySelector('.zoj-select-search'), null);
 });
+
+test('a first solve prompts, restricts direction, and updates one private rating', async () => {
+  const request = apiMocks.requestProblems;
+  problem = {
+    ...problem,
+    revision: 3,
+    has_solved: true,
+    my_status: 'accepted',
+    difficulty: '골드 IV',
+    difficulty_provisional: true,
+    difficulty_vote: {
+      state: 'new',
+      version: 0,
+      baseline: 12,
+      target: null,
+      first_submission_id: 'first',
+    },
+  };
+  const sent = [];
+  apiMocks.requestProblems = async (path, options) => {
+    if (path !== '/problems/101/difficulty-vote') return request(path, options);
+    assert.equal(options.method, 'PUT');
+    assert.equal(options.token, signedIn.token);
+    const body = options.body;
+    sent.push(body);
+    return {
+      version: body.version + 1,
+      state: body.action === 'rate' ? 'rated' : 'withdrawn',
+      target: body.target ?? null,
+      baseline: 12,
+    };
+  };
+  try {
+    await mount(signedIn, {
+      pathname: '/problems/101',
+      search: '?view=mine',
+      state: { difficultySubmissionId: 'first' },
+    });
+    await click(button('더 어려웠어요'));
+    assert.equal(
+      document.querySelector('[aria-label="골드 4"][type="button"]'),
+      null,
+    );
+    await click(document.querySelector('button[aria-label="골드 3"]'));
+    await click(button('평가 저장'));
+    assert.deepEqual(sent[0], {
+      action: 'rate',
+      version: 0,
+      revision: 3,
+      target: 13,
+      baseline: 12,
+    });
+    await click(document.querySelector('.tier-feedback-closed button'));
+    await click(button('더 쉬웠어요'));
+    assert.equal(document.querySelector('button[aria-label="골드 3"]'), null);
+    await click(button('적절해요'));
+    await click(button('수정 저장'));
+    assert.equal(sent[1].target, 12);
+    assert.equal(sent[1].version, 1);
+    await click(document.querySelector('.tier-feedback-closed button'));
+    await click(button('평가 철회'));
+    assert.equal(sent[2].action, 'withdraw');
+    assert.ok(button('난이도 평가'));
+  } finally {
+    apiMocks.requestProblems = request;
+  }
+});
+
+test('subsequent solves do not prompt and unrated problems accept direct tiers', async () => {
+  problem = {
+    ...problem,
+    has_solved: true,
+    my_status: 'accepted',
+    difficulty_vote: {
+      state: 'new',
+      version: 0,
+      baseline: null,
+      target: null,
+      first_submission_id: 'first',
+    },
+  };
+  await mount(signedIn, {
+    pathname: '/problems/101',
+    search: '?view=mine',
+    state: { difficultySubmissionId: 'second' },
+  });
+  assert.equal(document.querySelector('.tier-feedback'), null);
+  await click(button('난이도 평가'));
+  assert.equal(
+    document.querySelectorAll('.tier-feedback-picker button').length,
+    35,
+  );
+  assert.equal(button('평가 저장').disabled, true);
+  await click(document.querySelector('button[aria-label="브론즈 5"]'));
+  assert.equal(button('평가 저장').disabled, false);
+});
