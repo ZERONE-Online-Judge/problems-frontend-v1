@@ -2752,3 +2752,119 @@ test('topic stays active while sorting and clearing it resets the page but keeps
   assert.equal(location(), '/problems?sort=latest&algorithm=graph');
   assert.equal(catalogRequests().at(-1).at(-1), undefined);
 });
+
+test('workbooks keep their order and show the same stats, limits and personal results as the catalog', async (t) => {
+  const { WorkbookDetail } = source('pages/workbooks/Workbooks.tsx');
+  const id = 'a'.repeat(32);
+  catalogItems = [
+    {
+      ...baseProblem,
+      id: '202',
+      time_limit_ms: 1500,
+      memory_limit_mb: 512,
+      source_label: '2026 HEPC',
+      score_mode: 'ioi',
+      interactive: true,
+      acceptance_rate: 50,
+      my_status: 'wrong_answer',
+      my_score: 8,
+      my_score_max: 15,
+    },
+    { ...baseProblem, my_status: 'accepted', acceptance_rate: null },
+  ];
+  catalogTotal = catalogItems.length;
+  const cells = () =>
+    [...document.querySelectorAll('.practice-catalog-table tbody tr')].map(
+      (row) =>
+        [...row.querySelectorAll('td:not(.col-order)')].map(
+          (cell) => cell.textContent,
+        ),
+    );
+  await mountCatalog(signedIn);
+  const expected = cells();
+  assert.equal(expected.length, 2);
+  t.mock.method(apiMocks, 'requestPublicProblems', async (path, { token }) => {
+    assert.equal(path, '/workbooks/' + id);
+    return {
+      id,
+      title: '연습',
+      author_handle: 'writer',
+      updated_at: baseProblem.created_at,
+      visibility: token ? 'private' : 'public',
+      group_id: token ? 'team' : null,
+      favorite_count: 0,
+      problem_count: 2,
+      my_progress: token
+        ? {
+            solved_count: 1,
+            problem_ids_attempted: ['101', '202'],
+            problem_ids_solved: ['101'],
+          }
+        : undefined,
+      problems: catalogItems.map((row, i) => ({
+        ...row,
+        my_status: token && i === 0 ? row.my_status : null,
+      })),
+    };
+  });
+  async function show(access) {
+    await act(async () =>
+      root.render(
+        h(
+          QueryClientProvider,
+          { client },
+          h(
+            MemoryRouter,
+            {
+              key: access.token || 'public',
+              initialEntries: ['/problems/workbooks/' + id],
+            },
+            h(
+              Routes,
+              null,
+              h(Route, {
+                path: '/problems/workbooks/:workbookId',
+                element: h(WorkbookDetail, { access }),
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+    await flush();
+  }
+  await show(signedIn);
+  assert.deepEqual(cells(), expected);
+  const first = document.querySelector('.workbook-contents tbody tr');
+  assert.equal(first.querySelector('.col-order').textContent, '1');
+  assert.equal(first.querySelector('.col-number').textContent, '00202');
+  assert.equal(
+    first.querySelector('.col-state').textContent,
+    '부분 정답 · 8 / 15점',
+  );
+  assert.ok(first.querySelector('.col-save button'));
+  assert.equal(document.querySelector('.workbook-contents progress').value, 1);
+  await show(guest);
+  assert.equal(
+    document.querySelector(
+      '.workbook-contents :is(.col-save,.col-state,progress)',
+    ),
+    null,
+  );
+  assert.deepEqual(
+    [...document.querySelectorAll('tbody tr:first-child .catalog-badge')].map(
+      (el) => el.textContent,
+    ),
+    ['부분점수', '인터랙티브'],
+  );
+  assert.deepEqual(cells()[0].slice(-6), [
+    '2',
+    '1',
+    '1',
+    '50.00%',
+    '1.5초',
+    '512 MB',
+  ]);
+  assert.equal(cells()[1].at(-3), '—');
+  assert.equal(calls.filter(([kind]) => kind === 'problem').length, 0);
+});

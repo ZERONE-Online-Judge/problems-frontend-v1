@@ -7,19 +7,13 @@ import {
 import { parseProblemsPage } from '@/domains/practice/submissionPagination';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
-import ProblemSolveState from '@/components/problem/ProblemSolveState';
+import ProblemListTable from './ProblemListTable';
 import ProblemManagementLink from '@/components/problem/ProblemManagementLink';
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   listProblems,
   problemPath,
   randomProblem,
-  type ProblemSummary,
 } from '@/domains/practice/api';
 import {
   ProblemsError,
@@ -31,40 +25,9 @@ import {
 import { Shuffle } from 'lucide-react';
 import { useBookmarks } from './useBookmarks';
 import { catalogFilters } from '@/domains/practice/catalogFilters';
-import { Controls, Mark } from './CatalogViews';
-import { ProblemTier } from '@/components/problem/ProblemTier';
-import { formatProblemNumber } from '@/domains/practice/problemNumber';
-import './ProblemCatalog.css';
+import { Controls } from './CatalogViews';
 
 const formatNumber = new Intl.NumberFormat('ko-KR');
-function Count({ value }: { value?: number | null }) {
-  return value == null ? (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">집계 정보 없음</span>
-    </>
-  ) : (
-    formatNumber.format(value)
-  );
-}
-
-function ProblemBadges({ problem }: { problem: ProblemSummary }) {
-  return (
-    <>
-      {problem.score_mode === 'ioi' && (
-        <span className="catalog-badge catalog-badge-score">부분점수</span>
-      )}
-      {problem.interactive && (
-        <span className="catalog-badge catalog-badge-interactive">
-          인터랙티브
-        </span>
-      )}
-      {problem.judging_enabled === false && (
-        <span className="catalog-badge">채점 준비 중</span>
-      )}
-    </>
-  );
-}
 
 export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   const token = access.profile?.handle ? access.token : undefined;
@@ -260,126 +223,12 @@ function Catalog({
             </p>
           </div>
         ) : (
-          <div
-            className="practice-catalog-surface"
-            role="region"
-            aria-labelledby="problem-catalog-title"
-            tabIndex={0}
-          >
-            <table
-              className="practice-catalog-table"
-              aria-label={markedOnly ? '북마크' : '문제 목록'}
-            >
-              <thead>
-                <tr>
-                  <th scope="col" className="col-number">
-                    번호
-                  </th>
-                  <th scope="col">제목</th>
-                  {access.token && (
-                    <th scope="col" className="col-state">
-                      내 풀이
-                    </th>
-                  )}
-                  <th scope="col" className="col-stat col-count">
-                    제출 수
-                  </th>
-                  <th scope="col" className="col-stat col-count">
-                    정답 수
-                  </th>
-                  <th scope="col" className="col-stat">
-                    맞힌 사람
-                  </th>
-                  <th
-                    scope="col"
-                    className="col-stat"
-                    title="정답 제출 수 ÷ 유효 제출 수"
-                  >
-                    정답 비율
-                  </th>
-                  <th scope="col" className="col-stat col-limit">
-                    시간 제한
-                  </th>
-                  <th scope="col" className="col-stat col-limit">
-                    메모리 제한
-                  </th>
-                  {access.token && (
-                    <th scope="col" className="col-save">
-                      <span className="sr-only">북마크</span>
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((problem) => (
-                  <tr key={problem.id}>
-                    <td className="col-number">
-                      {formatProblemNumber(problem.id)}
-                    </td>
-                    <td className="practice-catalog-title">
-                      <div className="practice-catalog-heading">
-                        <ProblemTier problem={problem} />
-                        <div>
-                          <Link
-                            to={problemPath(problem.id)}
-                            state={{ catalogLocation }}
-                          >
-                            {problem.title}
-                          </Link>
-                          <ProblemBadges problem={problem} />
-                        </div>
-                      </div>
-                      {problem.source_label && (
-                        <span
-                          className="practice-catalog-source"
-                          title={problem.source_label}
-                        >
-                          {problem.source_label}
-                        </span>
-                      )}
-                    </td>
-                    {access.token && (
-                      <td className="col-state">
-                        <ProblemSolveState problem={problem} />
-                      </td>
-                    )}
-                    <td className="col-stat col-count" data-label="제출 수">
-                      <Count value={problem.submission_count} />
-                    </td>
-                    <td className="col-stat col-count" data-label="정답 수">
-                      <Count value={problem.accepted_count} />
-                    </td>
-                    <td className="col-stat" data-label="맞힌 사람">
-                      <Count value={problem.solved_count} />
-                    </td>
-                    <td
-                      className={
-                        problem.acceptance_rate == null
-                          ? 'col-stat'
-                          : 'col-stat col-rate'
-                      }
-                      data-label="정답 비율"
-                    >
-                      {problem.acceptance_rate == null
-                        ? '—'
-                        : problem.acceptance_rate.toFixed(2) + '%'}
-                    </td>
-                    <td className="col-stat col-limit" data-label="시간 제한">
-                      {formatNumber.format(problem.time_limit_ms / 1000)}초
-                    </td>
-                    <td className="col-stat col-limit" data-label="메모리 제한">
-                      {formatNumber.format(problem.memory_limit_mb)} MB
-                    </td>
-                    {access.token && (
-                      <td className="col-save">
-                        <Mark bookmarks={bookmarks} problem={problem} />
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ProblemListTable
+            items={items}
+            headingId="problem-catalog-title"
+            label={markedOnly ? '북마크' : '문제 목록'}
+            bookmarks={access.token ? bookmarks : undefined}
+          />
         )}
 
         {settingsError && (

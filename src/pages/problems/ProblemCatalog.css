@@ -197,11 +197,11 @@
 @media (600px <= width <= 900px) {
   /* Reserve room for the title and scroll only the table on narrow screens. */
   .practice-catalog-table {
-    min-width: 680px;
+    min-width: calc(680px + var(--order-width, 0px));
     font-size: 13px;
   }
   .practice-catalog-table:has(.col-save) {
-    min-width: 784px;
+    min-width: calc(784px + var(--order-width, 0px));
   }
   .practice-catalog-table :is(th, td) {
     padding: 10px 5px;

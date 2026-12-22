@@ -242,6 +242,7 @@ function SubmissionHistory({
         queryKey: ['practice', 'problem', problemId],
       });
     void client.invalidateQueries({ queryKey: ['practice', 'catalog'] });
+    void client.invalidateQueries({ queryKey: ['practice', 'workbooks'] });
   }, [client, problemId, settledSnapshot, query.isPlaceholderData]);
   return (
     <>

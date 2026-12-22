@@ -182,7 +182,9 @@ function ProblemWorkspace({
   const returnPath = state?.catalogLocation;
   const catalogPath =
     typeof returnPath === 'string' &&
-    /^\/problems(?:\/bookmarks)?(?:\?|$)/.test(returnPath)
+    /^\/problems(?:\/bookmarks|\/workbooks\/[0-9a-f]{32})?\/?(?:\?|$)/.test(
+      returnPath,
+    )
       ? returnPath
       : '/problems';
   const canJudge =
@@ -975,6 +977,7 @@ function PracticeSubmit({
         queryKey: ['practice', 'problem', problem.id],
       });
       void client.invalidateQueries({ queryKey: ['practice', 'catalog'] });
+      void client.invalidateQueries({ queryKey: ['practice', 'workbooks'] });
     },
   });
   function submit() {

@@ -3,9 +3,8 @@ import AccountHandle from '@/components/common/AccountHandle';
 import { CollectionCard } from '@/components/problem/CollectionCard';
 import { Star, BookOpen } from 'lucide-react';
 import Select from '@/shared/ui/Select';
-import { ProblemTier } from '@/components/problem/ProblemTier';
-import { formatProblemNumber } from '@/domains/practice/problemNumber';
-import ProblemSolveState from '@/components/problem/ProblemSolveState';
+import ProblemListTable from '@/pages/problems/ProblemListTable';
+import { useBookmarks } from '@/pages/problems/useBookmarks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -17,7 +16,10 @@ import {
 } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
-import { getPracticeProblem, problemPath } from '@/domains/practice/api';
+import {
+  getPracticeProblem,
+  type ProblemSummary,
+} from '@/domains/practice/api';
 import { canManageGroup, getGroup, groupPath } from '@/domains/practice/groups';
 import {
   deleteWorkbook,
@@ -455,7 +457,7 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
           <p className="practice-user-text">{workbook.description}</p>
         </section>
       )}
-      <WorkbookProblemList workbook={workbook} />
+      <WorkbookProblemList workbook={workbook} access={access} />
       {workbook.step && (
         <nav className="workbook-step-links" aria-label="단계 이동">
           {workbook.previous_step && (
@@ -482,18 +484,44 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
   );
 }
 
-function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
+function problemsWithProgress({
+  problems,
+  my_progress: progress,
+}: WorkbookData): ProblemSummary[] {
+  if (!progress) return problems;
+  // Older workbook responses only identify attempted and solved problems.
+  const attempted = new Set(progress.problem_ids_attempted);
+  const solved = new Set(progress.problem_ids_solved);
+  return problems.map((problem) =>
+    problem.my_status != null
+      ? problem
+      : {
+          ...problem,
+          my_status: solved.has(problem.id)
+            ? 'accepted'
+            : attempted.has(problem.id)
+              ? 'wrong_answer'
+              : 'unsubmitted',
+        },
+  );
+}
+
+function WorkbookProblemList({
+  workbook,
+  access,
+}: {
+  workbook: WorkbookData;
+  access: ProblemsAccess;
+}) {
   const progress = workbook.my_progress;
-  const attempted = new Set(progress?.problem_ids_attempted);
-  const solved = new Set(progress?.problem_ids_solved);
-  const showPersonalStatus =
-    Boolean(progress) ||
-    workbook.problems.some((problem) => problem.my_status != null);
+  const bookmarks = useBookmarks(
+    access.profile?.handle ? access.token : undefined,
+  );
   return (
-    <section className="practice-card">
+    <section className="practice-card workbook-contents">
       <header className="practice-section-heading">
         <div className="practice-heading-group">
-          <h2>수록 문제</h2>
+          <h2 id="workbook-problems-title">수록 문제</h2>
           <span className="practice-count">{workbook.problem_count}개</span>
         </div>
         {progress && (
@@ -512,61 +540,18 @@ function WorkbookProblemList({ workbook }: { workbook: WorkbookData }) {
           </div>
         )}
       </header>
-      <div className="practice-table-scroll">
-        <table className="practice-table workbook-problem-table">
-          <thead>
-            <tr>
-              <th scope="col">순서</th>
-              <th scope="col">번호</th>
-              <th className="workbook-problem-title" scope="col">
-                제목
-              </th>
-              {showPersonalStatus && (
-                <th className="workbook-problem-status" scope="col">
-                  내 풀이
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {workbook.problems.map((problem, index) => (
-              <tr key={problem.id}>
-                <td>{index + 1}</td>
-                <td className="workbook-problem-id">
-                  <span className="practice-problem-number">
-                    {formatProblemNumber(problem.id)}
-                  </span>
-                </td>
-                <td className="workbook-problem-title">
-                  <Link
-                    className="workbook-problem-link"
-                    to={problemPath(problem.id)}
-                  >
-                    <ProblemTier problem={problem} />
-                    <span>{problem.title}</span>
-                  </Link>
-                </td>
-                {showPersonalStatus && (
-                  <td className="workbook-problem-status">
-                    <ProblemSolveState
-                      problem={{
-                        ...problem,
-                        my_status:
-                          problem.my_status ??
-                          (solved.has(problem.id)
-                            ? 'accepted'
-                            : attempted.has(problem.id)
-                              ? 'wrong_answer'
-                              : 'unsubmitted'),
-                      }}
-                    />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {bookmarks.error && (
+        <p role="alert">
+          북마크를 처리하지 못했습니다. 잠시 후 다시 시도하세요.
+        </p>
+      )}
+      <ProblemListTable
+        ordered
+        items={problemsWithProgress(workbook)}
+        label="수록 문제"
+        headingId="workbook-problems-title"
+        bookmarks={access.token ? bookmarks : undefined}
+      />
     </section>
   );
 }

@@ -84,26 +84,59 @@
   padding: 18px 20px;
 }
 
-.workbook-problem-table :is(th, td):not(.workbook-problem-title) {
-  width: 1%;
+.workbook-contents .practice-catalog-surface {
+  --order-width: 52px;
+  border-radius: 0 0 var(--zoj-radius-card) var(--zoj-radius-card);
 }
 
-.workbook-problem-table .workbook-problem-id {
-  white-space: nowrap;
+.workbook-contents .col-order {
+  width: var(--order-width);
+  padding-inline: 6px;
+  color: var(--practice-muted);
+  text-align: center;
 }
 
-.workbook-problem-table .workbook-problem-title .workbook-problem-link,
+@media (900px < width <= 1000px) {
+  .workbook-contents .practice-catalog-table .col-stat {
+    width: 68px;
+    padding-inline: 5px;
+  }
+
+  .workbook-contents .practice-catalog-table .col-limit {
+    width: 84px;
+  }
+}
+
+@media (width < 600px) {
+  .practice-card.workbook-contents {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .workbook-contents .practice-section-heading {
+    border: 0;
+    min-height: 0;
+    padding: 0 0 14px;
+  }
+
+  .workbook-contents .col-order {
+    order: 1;
+    font-size: 12px;
+    margin-right: 10px;
+  }
+
+  .workbook-contents .col-order::after {
+    content: '번째';
+  }
+}
+
 .workbook-picker-problem .workbook-problem-link {
   display: inline-flex;
   min-width: 0;
   align-items: flex-start;
   gap: 7px;
   vertical-align: middle;
-}
-
-.workbook-problem-table .workbook-problem-title {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .workbook-list-controls,
@@ -336,10 +369,6 @@
 
   .workbook-list-controls .practice-search input {
     width: 100%;
-  }
-
-  .workbook-problem-table :is(th, td) {
-    padding-inline: 10px;
   }
 
   .workbook-form-row {
