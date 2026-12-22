@@ -91,9 +91,12 @@ export function Controls({
     sync(query);
     setEntry(query);
   }
-  const quick = quickOrders.find((o) => o.value === sort);
   const marked = search.get('state') === 'marked';
-  const active = marked ? 'marked' : (quick?.value ?? defaultCatalogSort);
+  const tabSort = sort === 'difficulty_desc' ? 'difficulty_asc' : sort;
+  const active = marked
+    ? 'marked'
+    : (quickOrders.find((order) => order.value === tabSort)?.value ??
+      defaultCatalogSort);
   const filters = [
     quickOrders[0],
     { value: 'marked' as const, label: '북마크', title: '북마크한 문제' },
@@ -216,17 +219,6 @@ export function Controls({
             value={sort}
             onChange={(e) => orderBy(e.target.value)}
           >
-            {!picker && !marked && quick && sort !== defaultCatalogSort && (
-              <option value={sort} hidden>
-                다른 정렬
-              </option>
-            )}
-            {(picker || marked) &&
-              quickOrders.slice(1).map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
             {sortOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}

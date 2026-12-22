@@ -355,6 +355,7 @@ export type ProblemSort =
   | 'difficulty_asc'
   | 'difficulty_desc'
   | 'number'
+  | 'number_desc'
   | 'latest'
   | 'popular'
   | 'most_missed'

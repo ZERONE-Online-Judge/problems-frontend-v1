@@ -667,25 +667,70 @@ const chooseCatalog = async (name, label) => {
   );
 };
 
-test('the catalog defaults to easy first and preserves explicit problem-number sorting', async () => {
+test('the catalog opens in number order and keeps both difficulty orders on one tab', async () => {
   catalogTotal = 162;
   await mountCatalog(guest);
-  const sortButton = () =>
-    document.querySelector('button[aria-label="문제 정렬"]');
-  assert.equal(sortButton().textContent.trim(), '난이도 낮은 순');
-  assert.equal(catalogRequests().at(-1)[4], 'difficulty_asc');
-  await chooseCatalog('문제 정렬', '번호 오름차순');
-  assert.equal(location(), '/problems?sort=number');
-  await click(button('다음'));
-  assert.equal(location(), '/problems?sort=number&page=2');
+  const active = () =>
+    document.querySelector('.catalog-orders [aria-pressed="true"]').textContent;
+  const sortLabel = () =>
+    document.querySelector('button[aria-label="문제 정렬"]').textContent.trim();
+  assert.deepEqual(
+    [...document.querySelectorAll('.catalog-orders button')].map(
+      (node) => node.textContent,
+    ),
+    ['전체', '북마크', '난이도순', '최근 공개', '인기 문제', '오답 많은 문제'],
+  );
+  assert.equal(active(), '전체');
+  assert.equal(sortLabel(), '번호 오름차순');
   assert.equal(catalogRequests().at(-1)[4], 'number');
-  await chooseCatalog('문제 정렬', '난이도 낮은 순');
-  assert.equal(location(), '/problems');
+  await click(button('다음'));
+  await click(button('난이도순'));
+  assert.equal(location(), '/problems?sort=difficulty_asc');
+  assert.equal(active(), '난이도순');
+  assert.equal(sortLabel(), '난이도 낮은 순');
   assert.equal(catalogRequests().at(-1)[4], 'difficulty_asc');
-  await click(button('인기 문제'));
+  await click(button('다음'));
+  assert.equal(location(), '/problems?sort=difficulty_asc&page=2');
+  await chooseCatalog('문제 정렬', '난이도 높은 순');
+  assert.equal(active(), '난이도순');
+  assert.equal(location(), '/problems?sort=difficulty_desc');
   await click(button('전체'));
-  assert.equal(sortButton().textContent.trim(), '난이도 낮은 순');
-  assert.equal(catalogRequests().at(-1)[4], 'difficulty_asc');
+  assert.equal(location(), '/problems');
+  assert.equal(active(), '전체');
+  assert.equal(sortLabel(), '번호 오름차순');
+  assert.equal(catalogRequests().at(-1)[4], 'number');
+});
+
+test('recent, popular and most missed tabs mirror the sort menu without conflating descending numbers', async () => {
+  catalogTotal = 162;
+  await mountCatalog(guest, '/problems?min_level=6&max_level=15');
+  for (const [tab, label, sort] of [
+    ['최근 공개', '최근 공개순', 'latest'],
+    ['인기 문제', '인기순', 'popular'],
+    ['오답 많은 문제', '오답 많은 순', 'most_missed'],
+  ]) {
+    await click(button(tab));
+    assert.equal(
+      document
+        .querySelector('button[aria-label="문제 정렬"]')
+        .textContent.trim(),
+      label,
+    );
+    assert.equal(catalogRequests().at(-1)[4], sort);
+    await chooseCatalog('문제 정렬', '번호 내림차순');
+    assert.equal(
+      location(),
+      '/problems?min_level=6&max_level=15&sort=number_desc',
+    );
+    assert.equal(catalogRequests().at(-1)[4], 'number_desc');
+    await chooseCatalog('문제 정렬', label);
+    assert.equal(
+      document.querySelector('.catalog-orders [aria-pressed="true"]')
+        .textContent,
+      tab,
+    );
+    assert.equal(location(), '/problems?min_level=6&max_level=15&sort=' + sort);
+  }
 });
 
 test('bookmarks filter the same catalog and release the account scope on other tabs', async () => {
@@ -701,7 +746,7 @@ test('bookmarks filter the same catalog and release the account scope on other t
     0,
     20,
     'sort',
-    'difficulty_asc',
+    'number',
     'reader-token',
     'marked',
     [],
@@ -2268,7 +2313,7 @@ test('문제셋에 추가할 문제만 정렬하고 풀이 상태와 복수 분�
   await click(button('추가'));
   await click(button('다음'));
   assert.equal(catalogRequests().at(-1)[1], 12);
-  await chooseCatalog('문제 정렬', '최근 공개');
+  await chooseCatalog('문제 정렬', '최근 공개순');
   assert.equal(catalogRequests().at(-1)[1], 0);
   await chooseCatalog('풀이 상태', '미시도');
   await chooseCatalog('알고리즘 분류', '문자열');
