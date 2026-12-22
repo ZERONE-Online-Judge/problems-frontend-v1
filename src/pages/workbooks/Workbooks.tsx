@@ -1,3 +1,4 @@
+import { problemsPages } from '@/shared/lib/pageTitle';
 import AccountHandle from '@/components/common/AccountHandle';
 import { CollectionCard } from '@/components/problem/CollectionCard';
 import { Star, BookOpen } from 'lucide-react';
@@ -9,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   Link,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -94,6 +96,7 @@ export function WorkbookIndex({ access }: { access: ProblemsAccess }) {
       </header>
       <section className="practice-card collection-page">
         <nav className="practice-inner-nav" aria-label="문제셋 범위">
+          <Link to={problemsPages.steps.path}>{problemsPages.steps.title}</Link>
           {scopes.map(({ scope, label }) => (
             <button
               key={scope}
@@ -312,6 +315,12 @@ function WorkbookVisibility({
 
 export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
   const { workbookId = '' } = useParams();
+  const chapter = useLocation().state?.chapter;
+  const stepsUrl =
+    problemsPages.steps.path +
+    (typeof chapter === 'string' && chapter
+      ? '?chapter=' + encodeURIComponent(chapter)
+      : '');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { confirm, dialog } = useConfirmation();
@@ -381,13 +390,23 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
           <Link
             className="practice-back"
             to={
-              workbook.group_id ? groupPath(workbook.group_id) : workbooksPath
+              workbook.step
+                ? stepsUrl
+                : workbook.group_id
+                  ? groupPath(workbook.group_id)
+                  : workbooksPath
             }
           >
             <InterfaceIcon name="arrowLeft" size={15} />{' '}
-            {workbook.group_id ? '그룹 문제셋' : '문제셋'}
+            {workbook.step
+              ? problemsPages.steps.title
+              : workbook.group_id
+                ? '그룹 문제셋'
+                : '문제셋'}
           </Link>
-          <h1>{workbook.title}</h1>
+          <h1 className={workbook.step ? 'workbook-step-title' : undefined}>
+            {workbook.title}
+          </h1>
           <div className="practice-post-meta workbook-heading-meta">
             <WorkbookVisibility
               value={workbook.visibility}
@@ -437,6 +456,28 @@ export function WorkbookDetail({ access }: { access: ProblemsAccess }) {
         </section>
       )}
       <WorkbookProblemList workbook={workbook} />
+      {workbook.step && (
+        <nav className="workbook-step-links" aria-label="단계 이동">
+          {workbook.previous_step && (
+            <Link
+              className="practice-button"
+              to={workbookPath(workbook.previous_step)}
+              state={{ chapter }}
+            >
+              <InterfaceIcon name="arrowLeft" size={15} /> 이전 단계
+            </Link>
+          )}
+          {workbook.next_step && (
+            <Link
+              className="practice-button practice-button--primary"
+              to={workbookPath(workbook.next_step)}
+              state={{ chapter }}
+            >
+              다음 단계 <InterfaceIcon name="arrowRight" size={15} />
+            </Link>
+          )}
+        </nav>
+      )}
     </>
   );
 }

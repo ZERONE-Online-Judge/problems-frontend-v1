@@ -43,7 +43,25 @@ export type Workbook = {
   my_progress?: { solved_count: number } | null;
 };
 
+export type WorkbookStep = Pick<
+  Workbook,
+  'id' | 'title' | 'description' | 'problem_count' | 'my_progress'
+> & {
+  step: number;
+  chapter: string;
+};
+
+export function listWorkbookSteps(signal: AbortSignal, token?: string) {
+  return requestPublicProblems<{ items: WorkbookStep[] }>('/workbook-steps', {
+    signal,
+    token,
+  });
+}
+
 export type WorkbookDetail = Workbook & {
+  step?: number;
+  previous_step?: string | null;
+  next_step?: string | null;
   problems: ProblemSummary[];
   has_reported?: boolean;
   my_progress?: {

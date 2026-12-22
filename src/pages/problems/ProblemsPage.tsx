@@ -44,6 +44,8 @@ import ProblemDetail from './ProblemDetail';
 import ProblemProposal from './ProblemProposal';
 import { ProblemsHome } from './ProblemsHome';
 import PublicSubmissions from './PublicSubmissions';
+import TierGuide from './TierGuide';
+import WorkbookSteps from '../workbooks/WorkbookSteps';
 import ProblemsJudgeGuide from './ProblemsJudgeGuide';
 import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
@@ -90,7 +92,7 @@ export default function ProblemsPage() {
   }, [registeredToken]);
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
+    !/^\/problems\/(steps|tiers|workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
@@ -322,6 +324,11 @@ export default function ProblemsPage() {
               path={problemsPages.catalog.path}
               element={<ProblemCatalog access={access} />}
             />
+            <Route path={problemsPages.tiers.path} element={<TierGuide />} />
+            <Route
+              path={problemsPages.steps.path}
+              element={<WorkbookSteps access={access} />}
+            />
             <Route path="/problems/bookmarks" element={<LegacyBookmarks />} />
             <Route
               path={problemsPages.publish.path}
@@ -449,10 +456,24 @@ function ProblemsNavigation({
       </Link>
       <NavLink
         className={className}
+        to={problemsPages.steps.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.steps.title}
+      </NavLink>
+      <NavLink
+        className={className}
         to={problemsPages.workbooks.path}
         onClick={onNavigate}
       >
         {problemsPages.workbooks.title}
+      </NavLink>
+      <NavLink
+        className={className}
+        to={problemsPages.tiers.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.tiers.title}
       </NavLink>
       <Link
         className={className}

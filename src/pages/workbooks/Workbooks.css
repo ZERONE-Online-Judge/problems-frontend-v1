@@ -359,3 +359,17 @@
     padding-inline: 12px;
   }
 }
+
+.workbook-step-links {
+  display: flex;
+  gap: 12px;
+}
+
+.workbook-step-links .practice-button--primary {
+  margin-left: auto;
+}
+
+.workbook-heading .workbook-step-title {
+  word-break: keep-all;
+  text-wrap: balance;
+}

@@ -1,0 +1,186 @@
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  BookOpen,
+  SquareTerminal,
+  Blocks,
+  Network,
+  Trophy,
+  Layers,
+} from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
+import {
+  listWorkbookSteps,
+  workbookPath,
+  workbookQueryKey,
+  type WorkbookStep,
+} from '@/domains/practice/workbooks';
+import {
+  ProblemsError,
+  ProblemsLoading,
+  type ProblemsAccess,
+} from '@/pages/problems/parts';
+import './WorkbookSteps.css';
+
+function totals(items: WorkbookStep[]) {
+  const count = items.reduce((sum, item) => sum + item.problem_count, 0);
+  const solved = items.reduce(
+    (sum, item) => sum + (item.my_progress?.solved_count ?? 0),
+    0,
+  );
+  return { count, solved };
+}
+
+const chapterIcons = [SquareTerminal, Blocks, Layers, Network, Trophy];
+
+function StepRow({ item, chapter }: { item: WorkbookStep; chapter: string }) {
+  const solved = item.my_progress?.solved_count;
+  const complete = solved === item.problem_count;
+  return (
+    <li>
+      <Link
+        className="learning-step"
+        to={workbookPath(item.id)}
+        state={{ chapter }}
+      >
+        <span className="step-number">
+          {String(item.step).padStart(2, '0')}
+          <span className="sr-only">단계</span>
+        </span>
+        <div className="step-copy">
+          <strong>{item.title.replace(/^\d+단계 · /, '')}</strong>
+          <p>{item.description}</p>
+        </div>
+        <div className="step-result" data-complete={complete}>
+          {complete && <CheckCircle2 size={16} aria-label="완료" />}
+          {solved !== undefined && (
+            <>
+              <b>{solved}</b> /{' '}
+            </>
+          )}
+          {item.problem_count}문제
+          {solved !== undefined && (
+            <progress
+              max={item.problem_count}
+              value={solved}
+              aria-label={item.step + '단계 해결한 문제'}
+            />
+          )}
+        </div>
+        <ChevronRight size={17} aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+export default function WorkbookSteps({ access }: { access: ProblemsAccess }) {
+  const [search, setSearch] = useSearchParams();
+  const query = useQuery({
+    queryKey: [...workbookQueryKey, 'steps', tokenQueryIdentity(access.token)],
+    queryFn: ({ signal }) => listWorkbookSteps(signal, access.token),
+    refetchOnMount: 'always',
+  });
+  if (query.isPending)
+    return <ProblemsLoading>단계별 문제를 불러오고 있습니다.</ProblemsLoading>;
+  if (query.isError)
+    return (
+      <ProblemsError
+        error={query.error}
+        message="단계별 문제를 불러오지 못했습니다"
+        onRetry={() => void query.refetch()}
+      />
+    );
+  const items = query.data.items;
+  const chapters = [...new Set(items.map((item) => item.chapter))];
+  const chapter = search.get('chapter');
+  const active = chapter && chapters.includes(chapter) ? chapter : '';
+  const visible = active
+    ? items.filter((item) => item.chapter === active)
+    : items;
+  const { count, solved } = totals(visible);
+  const personal = visible.some((item) => item.my_progress);
+  const next = visible.find(
+    (item) => (item.my_progress?.solved_count ?? 0) < item.problem_count,
+  );
+  return (
+    <div className="learning-path">
+      <header className="practice-page-heading practice-page-heading--actions">
+        <div>
+          <h1>단계별로 풀기</h1>
+          <p>입출력부터 최대 유량까지 차례로 연습하세요.</p>
+        </div>
+        {next && (
+          <Link
+            className="practice-button practice-button--primary"
+            to={workbookPath(next.id)}
+            state={{ chapter: active }}
+          >
+            {next.step}단계 {solved ? '이어 풀기' : '시작하기'}{' '}
+            <ArrowRight size={16} aria-hidden />
+          </Link>
+        )}
+      </header>
+      {!items.length ? (
+        <div className="practice-state">현재 공개된 단계가 없습니다.</div>
+      ) : (
+        <>
+          <nav className="learning-filters" aria-label="학습 과정">
+            {['', ...chapters].map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={active === name}
+                onClick={() => {
+                  if (name !== active) setSearch(name ? { chapter: name } : {});
+                }}
+              >
+                {name || '전체 과정'}
+              </button>
+            ))}
+          </nav>
+          <div className="learning-summary">
+            <span>
+              {visible.length}단계 · {count}문제
+            </span>
+            {personal ? (
+              <span className="learning-progress">
+                <progress
+                  value={solved}
+                  max={count}
+                  aria-label="선택한 과정 진도"
+                />
+                <b>
+                  {solved} / {count} 해결
+                </b>
+              </span>
+            ) : (
+              <span>로그인하면 내 진도를 볼 수 있습니다.</span>
+            )}
+          </div>
+          {chapters.map((name, i) => {
+            if (active && active !== name) return null;
+            const rows = items.filter((item) => item.chapter === name);
+            const Icon = chapterIcons[i] ?? BookOpen;
+            return (
+              <section className="practice-card learning-chapter" key={name}>
+                <header>
+                  <Icon size={20} aria-hidden />
+                  <h2>{name}</h2>
+                  <span>{personal ? '내가 푼 문제 / 전체' : '문제 수'}</span>
+                </header>
+                <ol>
+                  {rows.map((item) => (
+                    <StepRow key={item.id} item={item} chapter={active} />
+                  ))}
+                </ol>
+              </section>
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}

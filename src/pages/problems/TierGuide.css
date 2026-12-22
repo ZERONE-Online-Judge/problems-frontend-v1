@@ -1,0 +1,147 @@
+.tier-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr);
+  gap: 22px;
+  align-items: start;
+  word-break: keep-all;
+}
+.tier-guide .practice-card {
+  padding: 24px;
+}
+.tier-guide h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  font-weight: 720;
+}
+.tier-guide h3 {
+  font-size: 16px;
+  font-weight: 670;
+}
+.tier-guide p,
+.tier-guide small {
+  display: block;
+  color: var(--practice-muted);
+  font-size: 15px;
+  line-height: 1.65;
+  margin-top: 7px;
+}
+.tier-guide small,
+.tier-ladder p:last-child {
+  font-size: 14px;
+  margin-top: 16px;
+}
+.tier-ladder table {
+  width: 100%;
+  margin-top: 22px;
+  text-align: center;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.tier-ladder th:first-child {
+  width: 22%;
+  text-align: left;
+  padding-left: 12px;
+}
+.tier-ladder thead th {
+  height: 42px;
+  font-size: 14px;
+  color: var(--practice-muted);
+  background: #f6f7fb;
+  font-weight: 650;
+}
+.tier-ladder tbody tr {
+  border-bottom: 1px solid var(--practice-border);
+}
+.tier-ladder a {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+}
+.tier-ladder th a {
+  justify-content: flex-start;
+  gap: 5px;
+  font-size: 16px;
+  font-weight: 680;
+}
+.tier-ladder th svg {
+  color: var(--practice-muted);
+}
+.tier-ladder a:is(:hover, :focus-visible) {
+  color: var(--practice-accent);
+  background: var(--practice-tint);
+}
+.tier-guide .zoj-tier {
+  width: 38px;
+}
+.tier-notes {
+  display: grid;
+  gap: 20px;
+}
+.tier-example {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+.tier-example p {
+  margin-top: 3px;
+}
+.tier-notes section > h3 {
+  margin-top: 17px;
+}
+@media (max-width: 1060px) {
+  .tier-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tier-notes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .tier-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tier-guide .practice-card {
+    padding: 18px;
+  }
+  .tier-ladder a {
+    min-height: 60px;
+  }
+  .tier-guide .zoj-tier {
+    width: 32px;
+  }
+}
+@media (max-width: 540px) {
+  .tier-guide,
+  .tier-notes {
+    gap: 14px;
+  }
+  .tier-guide .tier-ladder {
+    padding-inline: 10px;
+  }
+  .tier-ladder :is(h2, p) {
+    margin-inline: 6px;
+  }
+  .tier-ladder th:first-child {
+    width: 25%;
+    padding-left: 4px;
+  }
+  .tier-ladder th a {
+    font-size: 13px;
+    gap: 1px;
+  }
+  .tier-ladder a {
+    min-height: 52px;
+  }
+  .tier-ladder .zoj-tier {
+    width: clamp(23px, 6.6vw, 31px);
+  }
+  .tier-guide p {
+    font-size: 14px;
+  }
+}

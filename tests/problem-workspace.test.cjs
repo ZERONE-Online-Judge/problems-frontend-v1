@@ -2572,3 +2572,83 @@ test('an explicit dismissal skips without a rating and keeps manual access', asy
     apiMocks.requestProblems = request;
   }
 });
+
+test('tier guide links the seven tiers and all 35 ranks to the matching ranges', async () => {
+  const Guide = source('pages/problems/TierGuide.tsx').default;
+  await act(async () => root.render(h(MemoryRouter, {}, h(Guide))));
+  const ranges = (selector) =>
+    [...document.querySelectorAll('.tier-ladder tbody ' + selector + ' a')].map(
+      (a) => {
+        const { pathname, searchParams } = new window.URL(a.href);
+        assert.equal(pathname, '/problems');
+        assert.equal(searchParams.get('sort'), 'difficulty_asc');
+        return [
+          Number(searchParams.get('min_level')),
+          Number(searchParams.get('max_level')),
+        ];
+      },
+    );
+  assert.deepEqual(
+    ranges('td'),
+    Array.from({ length: 35 }, (_, i) => [i + 1, i + 1]),
+  );
+  assert.deepEqual(
+    ranges('th'),
+    Array.from({ length: 7 }, (_, i) => [i * 5 + 1, i * 5 + 5]),
+  );
+  assert.equal(
+    document.querySelectorAll('.tier-example .zoj-tier-clock').length,
+    1,
+  );
+});
+
+test('learning path isolates personal progress and resumes the first unfinished step in the selected chapter', async (t) => {
+  const Steps = source('pages/workbooks/WorkbookSteps.tsx').default;
+  t.mock.method(apiMocks, 'requestPublicProblems', async (path, { token }) => {
+    assert.equal(path, '/workbook-steps');
+    return {
+      items: [6, 1, 0].map((solved, index) => ({
+        id: 'book' + index,
+        step: index + 1,
+        chapter: index < 2 ? '첫 프로그램' : '자료 구조',
+        problem_count: 6,
+        title: '연습',
+        description: '설명',
+        my_progress: token ? { solved_count: solved } : undefined,
+      })),
+    };
+  });
+  const render = async (access) => {
+    await act(async () =>
+      root.render(
+        h(
+          QueryClientProvider,
+          { client },
+          h(
+            MemoryRouter,
+            { key: access.token || 'guest' },
+            h(Steps, { access }),
+            h(Location),
+          ),
+        ),
+      ),
+    );
+    await flush();
+  };
+  const start = () =>
+    document.querySelector('.learning-path header a').getAttribute('href');
+  await render(signedIn);
+  assert.equal(start(), '/problems/workbooks/book1');
+  assert.equal(document.querySelector('.learning-progress progress').value, 7);
+  assert.equal(
+    document.querySelectorAll('.step-result[data-complete=true]').length,
+    1,
+  );
+  await click(button('자료 구조'));
+  assert.equal(start(), '/problems/workbooks/book2');
+  assert.equal(document.querySelectorAll('.learning-step').length, 1);
+  assert.equal(document.querySelector('.learning-progress progress').max, 6);
+  await render(guest);
+  assert.equal(start(), '/problems/workbooks/book0');
+  assert.equal(document.querySelectorAll('.learning-path progress').length, 0);
+});

@@ -35,6 +35,8 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
   );
   for (const [route, label] of [
     ['/', '문제집 홈'],
+    ['/problems/steps?chapter=2', '단계별로 풀기'],
+    ['/problems/tiers/', '티어 안내'],
     ['/problems/workbooks', '문제셋'],
     ['/problems/workbooks/new', '문제셋'],
     ['/problems/workbooks/abc/edit/?from=home', '문제셋'],
