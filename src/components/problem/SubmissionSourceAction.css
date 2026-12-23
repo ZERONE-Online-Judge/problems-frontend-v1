@@ -1,0 +1,31 @@
+.practice-language-link {
+  color: var(--practice-accent, var(--zoj-accent));
+  text-underline-offset: 3px;
+}
+
+.practice-language-link:hover,
+.practice-language-link:focus-visible {
+  text-decoration: underline;
+}
+
+.practice-source-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.practice-source-action:disabled {
+  color: #7e899b;
+  cursor: not-allowed;
+}
+
+.practice-source-lock {
+  flex: 0 0 auto;
+  opacity: 0.7;
+}

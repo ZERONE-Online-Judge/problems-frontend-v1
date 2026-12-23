@@ -14,6 +14,7 @@ import Modal from '@/shared/ui/Modal';
 import CodeEditor from '@/shared/ui/CodeEditor';
 import { sourceLengthLabel } from '@/domains/practice/submissionDisplay';
 import { ProblemsError, ProblemsLoading } from '@/pages/problems/parts';
+import './SubmissionSourceAction.css';
 
 type SourceActionProps = {
   resumeFromMine?: boolean;

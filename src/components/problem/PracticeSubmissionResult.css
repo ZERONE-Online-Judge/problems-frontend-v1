@@ -17,16 +17,6 @@
   white-space: nowrap;
 }
 
-.practice-language-link {
-  color: var(--practice-accent, var(--zoj-accent));
-  text-underline-offset: 3px;
-}
-
-.practice-language-link:hover,
-.practice-language-link:focus-visible {
-  text-decoration: underline;
-}
-
 .practice-submission-result__score {
   color: var(--practice-muted, var(--zoj-muted));
   font-size: 13px;
