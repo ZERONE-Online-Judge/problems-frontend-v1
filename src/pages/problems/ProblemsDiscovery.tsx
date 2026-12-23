@@ -128,7 +128,7 @@ export default function ProblemsDiscovery({
             icon: <ProblemTier problem={item} />,
             summary,
             solveStatus: access.token ? (
-              <ProblemSolveState problem={item} />
+              <ProblemSolveState problem={item} compact />
             ) : null,
           };
         });

@@ -69,11 +69,9 @@
   text-align: center;
   min-width: 52px;
   margin: 0;
-  max-width: 80px;
-  white-space: normal;
-  word-break: keep-all;
+  white-space: nowrap;
   font-size: 12px;
-  padding: 4px 9px;
+  padding: 4px 5px;
   border-radius: 6px;
   line-height: 1.4;
 }
@@ -221,9 +219,6 @@
   .practice-catalog-table .col-limit {
     width: 82px;
   }
-  .practice-catalog-table .practice-solve-state {
-    padding-inline: 5px;
-  }
   .practice-catalog-table .col-save {
     width: 44px;
     padding-inline: 0;
@@ -341,7 +336,6 @@
   }
   .practice-catalog-table .practice-solve-state {
     align-self: flex-start;
-    min-width: 0;
     margin: 2px 7px 0 0;
     max-width: 68px;
     padding: 3px 6px;

@@ -535,6 +535,69 @@
   background: var(--zoj-surface-raised);
 }
 
+/* Use the workspace's actual split, including when a wide window is resized. */
+.practice-detail-workspace[data-mode='combined'][data-stacked='false']
+  > .zoj-workspace-code:has(.practice-submit-pin[aria-checked='true']) {
+  --pin-top: var(--zoj-sticky-header-height, 65px);
+  position: sticky;
+  top: var(--pin-top);
+  align-self: start;
+  min-height: 0;
+  max-height: calc(100dvh - var(--pin-top) - 8px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
+.practice-detail-workspace[data-mode='combined'][data-stacked='false']
+  .zoj-editor-heading
+  > div:has(.practice-submit-pin) {
+  column-gap: 8px;
+}
+
+.practice-submit-pin {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 2px;
+  border-radius: 7px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.practice-detail-workspace[data-mode='combined'][data-stacked='false']
+  .practice-submit-pin {
+  display: inline-flex;
+}
+
+.practice-submit-pin > span {
+  display: flex;
+  align-items: center;
+  width: 34px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 20px;
+  background: #78879e;
+}
+
+.practice-submit-pin[aria-checked='true'] > span {
+  justify-content: flex-end;
+  background: #5347e8;
+}
+
+.practice-submit-pin > span::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #22345540;
+}
+
 .practice-detail-workspace[data-mode='combined'] .practice-detail-submit {
   border: 0;
   border-radius: 0;

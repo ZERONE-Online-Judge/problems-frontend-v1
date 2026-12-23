@@ -556,6 +556,44 @@ test('catalog keeps event names below titles and judge badges beside them', asyn
   );
 });
 
+test('lists show scored attempts on one badge and preserve other statuses', async () => {
+  const scored = { ...baseProblem, score_mode: 'ioi', max_score: 100 };
+  catalogItems = [
+    { ...scored, id: '101', my_status: 'accepted', my_score: 100 },
+    { ...scored, id: '102', my_status: 'wrong_answer', my_score: 75 },
+    { ...scored, id: '103', my_status: 'wrong_answer', my_score: 0 },
+    { ...scored, id: '104', my_status: 'pending', my_score: null },
+    { ...scored, id: '105' },
+    { ...baseProblem, id: '106', my_status: 'accepted', my_score: 100 },
+    {
+      ...scored,
+      id: '107',
+      my_status: 'accepted',
+      my_score: 15,
+      my_score_max: 15,
+    },
+  ];
+  catalogTotal = catalogItems.length;
+  await mountCatalog(signedIn);
+  const badges = [
+    ...document.querySelectorAll('.catalog-title-row > .practice-solve-state'),
+  ];
+  assert.deepEqual(
+    badges.map((el) => [el.textContent, el.dataset.scoreTone]),
+    [
+      ['100점', 'success'],
+      ['75점', 'partial'],
+      ['0점', 'danger'],
+      ['채점 중', undefined],
+      ['미제출', undefined],
+      ['정답', undefined],
+      ['15점', 'success'],
+    ],
+  );
+  assert.equal(badges[1].title, '부분 정답 · 75 / 100점');
+  assert.equal(badges[6].title, '정답 · 15 / 15점');
+});
+
 test('catalog pairs both limits with labels in the mobile card', async () => {
   catalogItems = [
     { ...baseProblem, time_limit_ms: 1500, memory_limit_mb: 1024 },
@@ -2845,8 +2883,9 @@ test('workbooks keep their order and show the same stats, limits and personal re
   assert.equal(first.querySelector('.col-order').textContent, '1');
   assert.equal(first.querySelector('.col-number').textContent, '00202');
   assert.equal(
-    first.querySelector('.catalog-title-row > .practice-solve-state').textContent,
-    '부분 정답 · 8 / 15점',
+    first.querySelector('.catalog-title-row > .practice-solve-state')
+      .textContent,
+    '8점',
   );
   assert.ok(first.querySelector('.col-save button'));
   assert.equal(document.querySelector('.workbook-contents progress').value, 1);

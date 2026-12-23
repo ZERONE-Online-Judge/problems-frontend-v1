@@ -140,3 +140,14 @@ test('relative times use completed months in Korea including leap days', async (
     assert.equal(submissionAge(start,start+age*1000),expected);
   }
 });
+
+test('judge filters use the same verdicts as scored submissions', () => {
+  assert.equal(
+    publicSubmissionStatuses.find((s) => s.value === 'accepted').label,
+    '정답',
+  );
+  assert.equal(
+    publicSubmissionStatuses.find((s) => s.value === 'wrong_answer').label,
+    '오답',
+  );
+});

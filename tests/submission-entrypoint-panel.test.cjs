@@ -148,6 +148,24 @@ after(() => {
   dom.window.close();
 });
 
+test('side panel pin defaults on and persists independently of autocomplete', async () => {
+  const checked = (text) => button(text).getAttribute('aria-checked');
+  await render({ languageService: {} });
+  assert.equal(button('상단 고정').getAttribute('role'), 'switch');
+  assert.equal(checked('상단 고정'), 'true');
+  const autocomplete = checked('자동완성');
+  await click('상단 고정');
+  assert.equal(checked('상단 고정'), 'false');
+  assert.equal(checked('자동완성'), autocomplete);
+  await render({ layout: 'standalone' });
+  assert.equal(button('상단 고정'), undefined);
+  await render({ layout: 'side' });
+  assert.equal(checked('상단 고정'), 'false');
+  await click('상단 고정');
+  assert.equal(checked('상단 고정'), 'true');
+  assert.deepEqual(submissions, []);
+});
+
 test('valid Java keeps naming guidance and submits exact bytes without a modal', async () => {
   const code = validJava.replaceAll(' ', ' \r\n');
   await render({ sourceCode: code });

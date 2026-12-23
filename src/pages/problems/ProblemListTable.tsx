@@ -107,7 +107,7 @@ export default function ProblemListTable({
               <td className="col-number">{formatProblemNumber(problem.id)}</td>
               <td className="practice-catalog-title">
                 <div className="catalog-title-row">
-                  {bookmarks && <ProblemSolveState problem={problem} />}
+                  {bookmarks && <ProblemSolveState problem={problem} compact />}
                   <div className="catalog-title-body">
                     <div className="practice-catalog-heading">
                       <ProblemTier problem={problem} />

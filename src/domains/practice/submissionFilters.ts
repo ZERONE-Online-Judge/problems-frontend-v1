@@ -1,3 +1,4 @@
+import { submissionStatusLabel } from '../submissionScoreboard/status.ts';
 import { ACTIVE_LANGUAGES } from '../../shared/judgeCatalog.ts';
 
 export type SubmissionFilters = {
@@ -20,17 +21,17 @@ export const submissionLanguageFamilies = [
 ] as const;
 
 export const publicSubmissionStatuses = [
-  { value: 'waiting', label: '채점 대기 중' },
-  { value: 'preparing', label: '채점 준비 중' },
-  { value: 'judging', label: '채점 중' },
-  { value: 'accepted', label: '맞았습니다' },
-  { value: 'wrong_answer', label: '틀렸습니다' },
-  { value: 'compile_error', label: '컴파일 에러' },
-  { value: 'runtime_error', label: '런타임 에러' },
-  { value: 'time_limit_exceeded', label: '시간 초과' },
-  { value: 'memory_limit_exceeded', label: '메모리 초과' },
-  { value: 'output_limit_exceeded', label: '출력 초과' },
-] as const;
+  'waiting',
+  'preparing',
+  'judging',
+  'accepted',
+  'wrong_answer',
+  'compile_error',
+  'runtime_error',
+  'time_limit_exceeded',
+  'memory_limit_exceeded',
+  'output_limit_exceeded',
+].map((value) => ({ value, label: submissionStatusLabel(value) }));
 
 export const submissionFilterKeys = [
   'handle',

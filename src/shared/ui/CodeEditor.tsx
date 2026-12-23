@@ -22,6 +22,7 @@ type CodeEditorProps = {
   language: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  scrollAtEdges?: boolean;
   height?: number | string;
   languageService?: LanguageServiceBinding;
 };
@@ -31,6 +32,7 @@ export default function CodeEditor({
   language,
   onChange,
   disabled = false,
+  scrollAtEdges = false,
   height = 320,
   languageService,
 }: CodeEditorProps) {
@@ -157,6 +159,8 @@ export default function CodeEditor({
                 readOnly: disabled,
                 renderLineHighlight: 'all',
                 renderWhitespace: 'selection',
+                // At either end of the code, let the surrounding pane scroll.
+                scrollbar: { alwaysConsumeMouseWheel: !scrollAtEdges },
                 scrollBeyondLastLine: false,
                 smoothScrolling: true,
                 tabSize: 4,

@@ -40,5 +40,6 @@
 }
 
 .practice-submission-result .practice-verdict[data-tone='partial'] {
-  color: #5543bc;
+  color: #1d55b5;
+  background: #e8f1ff;
 }
