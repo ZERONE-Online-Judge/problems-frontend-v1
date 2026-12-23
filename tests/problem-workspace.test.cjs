@@ -235,11 +235,7 @@ function source(relative) {
         default: (props) =>
           h(
             'aside',
-            {
-              'data-submit-panel': true,
-              'data-number': props.problemCode,
-              'data-title': props.problemTitle,
-            },
+            { 'data-submit-panel': true },
             h(
               'select',
               {
@@ -858,37 +854,6 @@ test('only the ZOJ menu handles labels, keys and taps while preserving form data
   assert.equal(trigger.textContent, '16px');
 });
 
-test('problem and submission panes share the active title and keep the draft on layout changes', async () => {
-  problem.time_limit_ms = 1500;
-  problem.score_mode = 'ioi';
-  problem.interactive = true;
-  const code = 'int main() {}';
-  files.set('reader-token' + draftPath, {
-    revision: 1,
-    language: 'cpp17',
-    code,
-  });
-  await mount(signedIn);
-  const reading = document.querySelector('.practice-detail-reading');
-  assert.equal(reading.querySelector('h1').textContent, problem.title);
-  const pills = reading.querySelector('.practice-detail-pills');
-  assert.deepEqual(
-    [...pills.querySelectorAll('dd')].map((el) => el.textContent),
-    ['1500ms', '1024MB', '부분 점수', '인터랙티브'],
-  );
-  const panel = document.querySelector('[data-submit-panel]');
-  assert.equal(panel.dataset.number, '00101');
-  assert.equal(panel.dataset.title, problem.title);
-  for (const mode of ['코드만', '문제만', '전체']) {
-    await click(button(mode));
-    const titles = document.querySelectorAll('h1.practice-detail-title');
-    assert.equal(titles.length, 1);
-    assert.equal(titles[0].closest('[hidden]'), null);
-    assert.equal(panel, document.querySelector('[data-submit-panel]'));
-    assert.equal(panel.querySelector('textarea').value, code);
-  }
-});
-
 test('the statement toolbar restores language and font preferences independently', async () => {
   problem.default_language = 'ko';
   problem.statement_translations = {
@@ -916,19 +881,11 @@ test('the statement toolbar restores language and font preferences independently
   );
   assert.equal(article.querySelector('select'), null);
   assert.equal(article.lang, 'en');
-  assert.equal(
-    document.querySelector('[data-submit-panel]').dataset.title,
-    'Problem',
-  );
   await act(async () => {
     language.value = 'ko';
     language.dispatchEvent(new window.Event('change', { bubbles: true }));
   });
   assert.equal(article.lang, 'ko');
-  assert.equal(
-    document.querySelector('[data-submit-panel]').dataset.title,
-    problem.title,
-  );
   assert.equal(size.value, '21');
   assert.equal(language.selectedOptions[0].label, '한국어');
   assert.doesNotMatch(language.textContent, /기본/);

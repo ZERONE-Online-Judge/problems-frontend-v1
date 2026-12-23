@@ -103,12 +103,11 @@ function formatRate(value?: number | null) {
 }
 
 function formatTime(value?: number | null) {
-  if (value == null) return '—';
-  return value % 1000 === 0 ? `${value / 1000}s` : `${value}ms`;
+  return value == null ? '—' : numberFormatter.format(value / 1000) + '초';
 }
 
 function formatMemory(value?: number | null) {
-  return value == null ? '—' : `${value}MB`;
+  return value == null ? '—' : numberFormatter.format(value) + ' MB';
 }
 
 function formatAdjustment(disabled?: boolean | null) {
@@ -228,22 +227,32 @@ function ProblemWorkspace({
     setSearch(next, { replace: true, state });
   }
 
-  const title = document.title || problem.title;
-  const showStatement = view === 'statement' && workspaceMode !== 'submit';
-  const heading = (
-    <header className="practice-detail-heading">
-      <h1 className="practice-detail-title" lang={language}>
-        <ProblemTier problem={problem} />
-        <span>{title}</span>
-      </h1>
-      <ProblemMetadata problem={problem} />
-    </header>
-  );
-
   return (
     <div className="practice-detail">
-      <div className="practice-detail-heading-actions">
-        <ProblemBackLink fallback={catalogPath} />
+      <header className="practice-detail-heading">
+        <div className="practice-detail-heading-actions">
+          <ProblemBackLink fallback={catalogPath} />
+          <div className="practice-detail-secondary-actions">
+            <ProblemManagementLink access={access} problemId={problem.id} />
+            {privateReady ? (
+              <Link
+                className="practice-detail-secondary"
+                to={'/problems/workbooks/new' + problemQuery}
+              >
+                <InterfaceIcon name="list" size={16} /> 문제셋 만들기
+              </Link>
+            ) : (
+              <button
+                className="practice-detail-secondary"
+                type="button"
+                disabled
+                title="로그인한 뒤 문제셋을 만들 수 있습니다."
+              >
+                <InterfaceIcon name="list" size={16} /> 문제셋 만들기
+              </button>
+            )}
+          </div>
+        </div>
         <div className="practice-detail-status-line">
           <span className="practice-detail-number">
             문제 {formatProblemNumber(problem.id)}
@@ -254,30 +263,12 @@ function ProblemWorkspace({
           )}
           {authenticated && <ProblemSolveState problem={problem} />}
         </div>
-        <div className="practice-detail-secondary-actions">
-          <ProblemManagementLink access={access} problemId={problem.id} />
-          {privateReady ? (
-            <Link
-              className="practice-detail-secondary"
-              to={'/problems/workbooks/new' + problemQuery}
-            >
-              <InterfaceIcon name="list" size={16} />
-              <span className="max-[374px]:sr-only">문제셋 만들기</span>
-            </Link>
-          ) : (
-            <button
-              className="practice-detail-secondary"
-              type="button"
-              disabled
-              title="로그인한 뒤 문제셋을 만들 수 있습니다."
-            >
-              <InterfaceIcon name="list" size={16} />
-              <span className="max-[374px]:sr-only">문제셋 만들기</span>
-            </button>
-          )}
-        </div>
-      </div>
-      {!showStatement && heading}
+        <h1 className="practice-detail-title" lang={language}>
+          <ProblemTier problem={problem} />
+          <span>{document.title || problem.title}</span>
+        </h1>
+        <ProblemMetadata problem={problem} />
+      </header>
       {privateReady && access.token && problem.difficulty_vote && (
         <DifficultyFeedback
           key={problem.difficulty_vote.version}
@@ -286,9 +277,8 @@ function ProblemWorkspace({
           vote={problem.difficulty_vote}
           prompt={Boolean(
             view === 'mine' &&
-            state?.difficultySubmissionId &&
-            state.difficultySubmissionId ===
-              problem.difficulty_vote.first_submission_id,
+              state?.difficultySubmissionId &&
+              state.difficultySubmissionId === problem.difficulty_vote.first_submission_id,
           )}
         />
       )}
@@ -399,8 +389,7 @@ function ProblemWorkspace({
           className="practice-detail-workspace"
           mode={workspaceMode}
           statement={
-            <div className="practice-detail-reading">
-              {showStatement && heading}
+            <>
               {canJudge && !authenticated && !access.pending && (
                 <aside
                   className="practice-signin"
@@ -430,7 +419,7 @@ function ProblemWorkspace({
                   <StatementStatistics problem={problem} />
                 </ProblemStatement>
               </StatementFontScope>
-            </div>
+            </>
           }
           editor={
             authenticated ? (
@@ -448,7 +437,6 @@ function ProblemWorkspace({
                         search.get('submission_id') || undefined
                       }
                       problem={problem}
-                      problemTitle={title}
                       statementLanguage={language}
                       token={token}
                       standalone={layout === 'code'}
@@ -497,6 +485,29 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
     const details = supportInfo.current;
     if (!details) return;
     details.open = false;
+    const panel = details.querySelector<HTMLElement>(
+      '.practice-detail-settings-content',
+    );
+    let placementFrame: number | undefined;
+    const place = () => {
+      if (!details.open || !panel) return;
+      const anchor = details.getBoundingClientRect();
+      const width = panel.getBoundingClientRect().width;
+      const viewport = document.documentElement.clientWidth;
+      const left = Math.max(16, Math.min(anchor.left, viewport - width - 16));
+      panel.style.setProperty(
+        '--support-info-offset',
+        `${left - anchor.left}px`,
+      );
+    };
+    const reposition = () => {
+      place();
+      if (placementFrame !== undefined) cancelAnimationFrame(placementFrame);
+      placementFrame = requestAnimationFrame(() => {
+        placementFrame = undefined;
+        place();
+      });
+    };
     const outside = (event: PointerEvent) => {
       if (
         details.open &&
@@ -511,9 +522,22 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
       details.open = false;
       details.querySelector('summary')?.focus();
     };
+    // WebKit can dispatch resize before the new media-query layout settles.
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(reposition);
+    if (panel) observer?.observe(panel);
+    if (details.parentElement) observer?.observe(details.parentElement);
+    details.addEventListener('toggle', reposition);
+    window.addEventListener('resize', reposition);
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', escape);
     return () => {
+      observer?.disconnect();
+      if (placementFrame !== undefined) cancelAnimationFrame(placementFrame);
+      details.removeEventListener('toggle', reposition);
+      window.removeEventListener('resize', reposition);
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('keydown', escape);
     };
@@ -571,37 +595,19 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
           <dt>메모리</dt>
           <dd>{formatMemory(problem.memory_limit_mb)}</dd>
         </div>
-        {problem.score_mode === 'ioi' && (
-          <div data-accent="true">
-            <dt className="sr-only">채점 정보</dt>
-            <dd>부분 점수</dd>
-          </div>
-        )}
-        {problem.interactive && (
-          <div data-accent="true">
-            <dt className="sr-only">채점 정보</dt>
-            <dd>인터랙티브</dd>
-          </div>
-        )}
-        {problem.judging_enabled === false && (
-          <div data-disabled="true">
-            <dt className="sr-only">채점 정보</dt>
-            <dd>채점 불가</dd>
-          </div>
-        )}
+        <div data-accent={problem.score_mode === 'ioi' ? 'true' : undefined}>
+          <dt>채점 방식</dt>
+          <dd>{scoring}</dd>
+        </div>
+        <div data-enabled={problem.judging_enabled}>
+          <dt>채점</dt>
+          <dd>{judging}</dd>
+        </div>
       </dl>
       <details ref={supportInfo} className="practice-detail-settings">
         <summary>지원 정보</summary>
         <div className="practice-detail-settings-content">
           <dl className="practice-detail-facts">
-            <div>
-              <dt>채점 방식</dt>
-              <dd>{scoring}</dd>
-            </div>
-            <div>
-              <dt>채점</dt>
-              <dd>{judging}</dd>
-            </div>
             <div>
               <dt>제출 언어</dt>
               <dd>
@@ -817,7 +823,6 @@ function ProblemStatistics({ problem }: { problem: PracticeProblem }) {
 }
 
 function PracticeSubmit({
-  problemTitle,
   statementLanguage,
   problem,
   token,
@@ -827,7 +832,6 @@ function PracticeSubmit({
 }: {
   problem: PracticeProblem;
   token: string;
-  problemTitle: string;
   standalone: boolean;
   statementLanguage: string;
   sourceSubmissionId?: string;
@@ -1114,8 +1118,6 @@ function PracticeSubmit({
         </div>
       ) : null}
       <ProblemSubmitPanel
-        problemCode={standalone ? undefined : formatProblemNumber(problem.id)}
-        problemTitle={standalone ? undefined : problemTitle}
         sampleRunner={{
           start: (signal) =>
             requestProblems(problemPath(problem.id) + '/sample-runs', {
