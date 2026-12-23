@@ -3,6 +3,7 @@ import Select from '@/shared/ui/Select';
 import AccountHandle from '@/components/common/AccountHandle';
 import {
   keepPreviousData,
+  skipToken,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -82,25 +83,30 @@ export function ProblemSubmissionHistory({
   problemTab?: RefObject<HTMLAnchorElement | null>;
 }) {
   const section = useRef<HTMLElement>(null);
+  const history = (token?: string) => (
+    <SubmissionHistory
+      key={tokenQueryIdentity(token) + ':' + (problemId ?? '') + ':' + scope}
+      token={token}
+      scope={scope}
+      problemId={problemId}
+      pageParameter={pageParameter}
+      problemTab={problemTab}
+      containerRef={section}
+    />
+  );
   return (
     <section
       ref={section}
       className="practice-card practice-submission-history"
       aria-label={scope === 'mine' ? '내 제출 내역' : '이 문제의 채점현황'}
     >
-      <ProblemsGate access={access} action="제출 내역 확인">
-        {(token) => (
-          <SubmissionHistory
-            key={tokenQueryIdentity(token) + ':' + (problemId ?? '')}
-            token={token}
-            scope={scope}
-            problemId={problemId}
-            pageParameter={pageParameter}
-            problemTab={problemTab}
-            containerRef={section}
-          />
-        )}
-      </ProblemsGate>
+      {scope === 'all' && problemId ? (
+        history(access.pending || access.error ? undefined : access.token)
+      ) : (
+        <ProblemsGate access={access} action="제출 내역 확인">
+          {history}
+        </ProblemsGate>
+      )}
     </section>
   );
 }
@@ -113,7 +119,7 @@ function SubmissionHistory({
   problemTab,
   scope,
 }: {
-  token: string;
+  token?: string;
   scope: 'mine' | 'all';
   problemId?: string;
   pageParameter: SubmissionPaginationScope['parameter'];
@@ -147,9 +153,9 @@ function SubmissionHistory({
       filters,
       page,
     ],
-    queryFn: ({ signal }) =>
-      problemId
-        ? listProblemSubmissions(
+    queryFn: problemId
+      ? ({ signal }) =>
+          listProblemSubmissions(
             token,
             problemId,
             scope,
@@ -159,14 +165,17 @@ function SubmissionHistory({
             filters,
             shortest ? 'shortest' : 'latest',
           )
-        : listPracticeSubmissions(
-            token,
-            signal,
-            page * pageSize,
-            pageSize,
-            problemId,
-            filters,
-          ),
+      : token
+        ? ({ signal }) =>
+            listPracticeSubmissions(
+              token,
+              signal,
+              page * pageSize,
+              pageSize,
+              problemId,
+              filters,
+            )
+        : skipToken,
     refetchInterval: (request) =>
       request.state.data?.items.some((item) =>
         isPracticeSubmissionPending(item.status),
@@ -379,7 +388,7 @@ function SubmissionHistory({
                         linkRef={index === 0 ? firstLink : undefined}
                         submission={item}
                         owner={scope === 'mine' || item.is_own === true}
-                        authenticated
+                        authenticated={Boolean(token)}
                         onView={setViewedSource}
                       />
                     </td>
@@ -430,7 +439,7 @@ function SubmissionHistory({
           onRetry={() => void query.refetch()}
         />
       )}
-      {viewedSource && (
+      {viewedSource && token && (
         <SubmissionSourceModal
           key={viewedSource.id}
           submission={viewedSource}

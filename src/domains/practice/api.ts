@@ -466,7 +466,7 @@ export function listPracticeSubmissions(
 }
 
 export function listProblemSubmissions(
-  token: string,
+  token: string | undefined,
   problemId: string,
   scope: 'mine' | 'all',
   signal: AbortSignal,

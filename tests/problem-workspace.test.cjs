@@ -959,7 +959,10 @@ test('anonymous readers keep a full-width statement and only private tabs or cod
     ['문제', '내 제출', '채점현황', '질문', '풀이통계'],
   );
   assert.equal(nav('내 제출').disabled, true);
-  assert.equal(nav('채점현황').disabled, true);
+  assert.equal(
+    nav('채점현황').getAttribute('href'),
+    '/problems/101?view=status',
+  );
   assert.equal(button('전체').disabled, true);
   assert.equal(button('코드만').disabled, true);
   assert.equal(
@@ -1005,6 +1008,45 @@ test('public submission marks follow the author, not the viewer', async () => {
     marks[0].closest('.practice-table-handle').textContent,
     '@admin',
   );
+});
+
+test('guests see the problem feed without a session or links to source', async () => {
+  submissions = [
+    {
+      id: 'public-result',
+      submission_number: 2,
+      problem_id: '101',
+      language: 'cpp17',
+      status: 'accepted',
+      author_handle: 'author',
+      created_at: '2026-12-06T00:00:00Z',
+      code_public: true,
+      can_view_source: false,
+      source_access_reason: 'sign_in_required',
+    },
+  ];
+  await mount(guest);
+  await click(nav('채점현황'));
+  assert.equal(location(), '/problems/101?view=status');
+  assert.equal(nav('내 제출').disabled, true);
+  const call = calls.find(([kind]) => kind === 'submissions');
+  assert.deepEqual(call.slice(1, 4), [undefined, '101', 'all']);
+  assert.equal(
+    document.querySelector('.practice-submission-number').textContent,
+    '2',
+  );
+  const action = document.querySelector('.practice-source-action');
+  assert.equal(action.disabled, true);
+  assert.match(action.title, /로그인/);
+  assert.ok(!calls.some(([kind]) => ['source', 'history'].includes(kind)));
+});
+
+test('guest deep links preserve public status and shortest ordering', async () => {
+  await mount(guest, '/problems/101?view=status&sort=shortest');
+  const call = calls.find(([kind]) => kind === 'submissions');
+  assert.equal(call.at(-1), 'shortest');
+  assert.equal(call.at(-2).status, 'accepted');
+  assert.equal(nav('채점현황').getAttribute('aria-current'), 'page');
 });
 
 test('personal and public submission tabs stay in the same problem and show per-problem numbers', async () => {

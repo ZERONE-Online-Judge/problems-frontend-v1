@@ -9,7 +9,7 @@ export type ProblemWorkspaceView = 'full' | 'statement' | 'code';
 export const problemWorkspaceTabs = [
   { key: 'statement', label: '문제', authenticated: false },
   { key: 'mine', label: '내 제출', authenticated: true },
-  { key: 'status', label: '채점현황', authenticated: true },
+  { key: 'status', label: '채점현황', authenticated: false },
   { key: 'questions', label: '질문', authenticated: false },
   { key: 'statistics', label: '풀이통계', authenticated: false },
 ] as const;
