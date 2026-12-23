@@ -1,5 +1,6 @@
 import { scoreResult } from '@zoj/problem-workspace-ui';
 import type { ProblemSummary } from '@/domains/practice/api';
+import './ProblemSolveState.css';
 
 const labels = {
   unsubmitted: '미제출',

@@ -71,11 +71,6 @@ export default function ProblemListTable({
               번호
             </th>
             <th scope="col">제목</th>
-            {bookmarks && (
-              <th scope="col" className="col-state">
-                내 풀이
-              </th>
-            )}
             <th scope="col" className="col-stat col-count">
               제출 수
             </th>
@@ -111,33 +106,35 @@ export default function ProblemListTable({
               {ordered && <td className="col-order">{index + 1}</td>}
               <td className="col-number">{formatProblemNumber(problem.id)}</td>
               <td className="practice-catalog-title">
-                <div className="practice-catalog-heading">
-                  <ProblemTier problem={problem} />
-                  <div>
-                    <Link
-                      className={ordered ? 'workbook-problem-link' : undefined}
-                      to={problemPath(problem.id)}
-                      state={{ catalogLocation }}
-                    >
-                      {problem.title}
-                    </Link>
-                    <ProblemBadges problem={problem} />
+                <div className="catalog-title-row">
+                  {bookmarks && <ProblemSolveState problem={problem} />}
+                  <div className="catalog-title-body">
+                    <div className="practice-catalog-heading">
+                      <ProblemTier problem={problem} />
+                      <div>
+                        <Link
+                          className={
+                            ordered ? 'workbook-problem-link' : undefined
+                          }
+                          to={problemPath(problem.id)}
+                          state={{ catalogLocation }}
+                        >
+                          {problem.title}
+                        </Link>
+                        <ProblemBadges problem={problem} />
+                      </div>
+                    </div>
+                    {problem.source_label && (
+                      <span
+                        className="practice-catalog-source"
+                        title={problem.source_label}
+                      >
+                        {problem.source_label}
+                      </span>
+                    )}
                   </div>
                 </div>
-                {problem.source_label && (
-                  <span
-                    className="practice-catalog-source"
-                    title={problem.source_label}
-                  >
-                    {problem.source_label}
-                  </span>
-                )}
               </td>
-              {bookmarks && (
-                <td className="col-state">
-                  <ProblemSolveState problem={problem} />
-                </td>
-              )}
               <td className="col-stat col-count" data-label="제출 수">
                 <Count value={problem.submission_count} />
               </td>

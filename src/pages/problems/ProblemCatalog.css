@@ -42,10 +42,6 @@
   padding-left: 16px;
   color: #65708a;
 }
-.practice-catalog-table .col-state {
-  width: clamp(82px, 6.5vw, 112px);
-  text-align: center;
-}
 .practice-catalog-table .col-stat {
   width: clamp(80px, 6.6vw, 120px);
   text-align: right;
@@ -59,9 +55,21 @@
   width: 54px;
   padding: 0 10px 0 5px;
 }
+.catalog-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.catalog-title-body {
+  min-width: 0;
+}
 .practice-catalog-table .practice-solve-state {
+  flex: 0 0 auto;
+  justify-content: center;
+  text-align: center;
+  min-width: 52px;
   margin: 0;
-  max-width: 100%;
+  max-width: 80px;
   white-space: normal;
   word-break: keep-all;
   font-size: 12px;
@@ -147,9 +155,6 @@
     width: 68px;
     padding-left: 12px;
   }
-  .practice-catalog-table .col-state {
-    width: 76px;
-  }
   .practice-catalog-table .col-save {
     width: 48px;
   }
@@ -216,9 +221,6 @@
   .practice-catalog-table .col-limit {
     width: 82px;
   }
-  .practice-catalog-table .col-state {
-    width: 76px;
-  }
   .practice-catalog-table .practice-solve-state {
     padding-inline: 5px;
   }
@@ -277,6 +279,8 @@
     text-align: left;
   }
   /* Keep one table and let the title and its metadata occupy separate lines. */
+  .catalog-title-row,
+  .catalog-title-body,
   .practice-catalog-table .practice-catalog-title {
     display: contents;
   }
@@ -335,13 +339,12 @@
     order: 1;
     margin-top: 6px;
   }
-  .practice-catalog-table .col-state {
-    order: 2;
-    margin-right: 10px;
-    max-width: 100%;
-  }
   .practice-catalog-table .practice-solve-state {
-    padding: 3px 8px;
+    align-self: flex-start;
+    min-width: 0;
+    margin: 2px 7px 0 0;
+    max-width: 68px;
+    padding: 3px 6px;
     font-size: 12px;
   }
   .practice-catalog-table .practice-solve-state[data-state='unsubmitted'] {
@@ -358,14 +361,6 @@
     min-width: 0;
     flex: 1 1 0;
     padding-left: 0;
-  }
-  .practice-catalog-table tr:has(.col-state) .practice-catalog-source {
-    padding-left: 11px;
-    background: radial-gradient(
-      circle at 2px 50%,
-      #b4bacb 1.5px,
-      transparent 2px
-    );
   }
   .practice-catalog-table tbody tr::after {
     order: 5;
@@ -473,5 +468,15 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 10px 24px;
+  }
+}
+
+@media (width < 460px) {
+  .practice-catalog-table tr:has(.practice-solve-state) .practice-catalog-heading {
+    flex-basis: 100%;
+    margin: 9px 0 0;
+  }
+  .practice-catalog-table .practice-solve-state {
+    max-width: calc(100% - 95px);
   }
 }

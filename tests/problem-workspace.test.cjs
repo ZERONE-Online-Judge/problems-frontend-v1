@@ -1873,6 +1873,7 @@ test('problem numbers and tiers share the title column without changing links', 
   catalogItems = tiers.map((tier, i) => ({
     ...baseProblem,
     id: ids[i],
+    my_status: 'accepted',
     difficulty: i === 0 ? null : i === 3 ? '골드 IV' : tier,
   }));
   catalogTotal = catalogItems.length;
@@ -1882,6 +1883,11 @@ test('problem numbers and tiers share the title column without changing links', 
     ...document.querySelectorAll('.practice-catalog-table tbody tr'),
   ];
   assert.equal(rows.length, tiers.length);
+  assert.equal(document.querySelector('.col-state'), null);
+  assert.equal(
+    rows[0].querySelector('.catalog-title-row > :first-child').dataset.state,
+    'accepted',
+  );
   assert.deepEqual(
     rows.map((r) => r.querySelector('.col-number').textContent),
     ['00001', '00012', '00123', '01234', '12345', '123456', '00231', '00832'],
@@ -2839,7 +2845,7 @@ test('workbooks keep their order and show the same stats, limits and personal re
   assert.equal(first.querySelector('.col-order').textContent, '1');
   assert.equal(first.querySelector('.col-number').textContent, '00202');
   assert.equal(
-    first.querySelector('.col-state').textContent,
+    first.querySelector('.catalog-title-row > .practice-solve-state').textContent,
     '부분 정답 · 8 / 15점',
   );
   assert.ok(first.querySelector('.col-save button'));
@@ -2847,7 +2853,7 @@ test('workbooks keep their order and show the same stats, limits and personal re
   await show(guest);
   assert.equal(
     document.querySelector(
-      '.workbook-contents :is(.col-save,.col-state,progress)',
+      '.workbook-contents :is(.col-save,.practice-solve-state,progress)',
     ),
     null,
   );
