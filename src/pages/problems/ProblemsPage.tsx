@@ -181,10 +181,10 @@ export default function ProblemsPage() {
             </nav>
           </details>
           <div className="zoj-header__brand">
-            <Link
+            <a
               className="zoj-header__home"
-              to="/"
-              aria-label="ZOJ 문제집 홈"
+              href="https://zoj.kr/"
+              aria-label="ZOJ 홈"
               onClick={closeMobileMenu}
             >
               <img
@@ -198,7 +198,7 @@ export default function ProblemsPage() {
                 <span className="zoj-header__name">ZOJ</span>
                 <span className="zoj-header__product">Problems</span>
               </span>
-            </Link>
+            </a>
             <span className="zoj-header__description">알고리즘 문제 풀이</span>
           </div>
           <nav className="zoj-header__nav" aria-label="ZOJ 문제집 메뉴">

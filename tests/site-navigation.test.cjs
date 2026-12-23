@@ -4,6 +4,25 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
+function installHeader(window) {
+  const source = (file) =>
+    fs
+      .readFileSync(
+        path.join(__dirname, '../public/assets/zoj-shared', file),
+        'utf8',
+      )
+      .replace(/^import .*$/gm, '')
+      .replace(/^export /gm, '');
+  window.eval(
+    [
+      source('v11/zoj-avatar.js'),
+      source('v15/zoj-header-session.js'),
+      '{' + source('v15/zoj-admin-shortcut.js') + '}',
+      '{' + source('v15/zoj-header-account.js') + '}',
+    ].join('\n'),
+  );
+}
+
 test('Problems navigation keeps the parent tab selected on nested routes', (t) => {
   const { window } = new JSDOM(
     '<zoj-site-nav product="problems"></zoj-site-nav>',
@@ -18,7 +37,7 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
     fs.readFileSync(
       path.resolve(
         __dirname,
-        '../public/assets/zoj-shared/v13/zoj-navigation.js',
+        '../public/assets/zoj-shared/v15/zoj-navigation.js',
       ),
       'utf8',
     ),
@@ -62,9 +81,8 @@ test('Problems shows the shared admin shortcut only for the matching authorized 
   const source = read('src/pages/problems/ProblemsPage.tsx');
   assert.match(source, /createElement\('zoj-admin-shortcut'/);
   assert.match(source, /'account-email': session.account.email/);
-  const asset = 'public/assets/zoj-shared/v7/zoj-admin-shortcut';
-  for (const ext of ['css', 'js'])
-    assert.ok(html.includes(asset.slice(6) + '.' + ext));
+  assert.ok(html.includes('/assets/zoj-shared/v7/zoj-admin-shortcut.css'));
+  assert.ok(html.includes('/assets/zoj-shared/v15/zoj-admin-shortcut.js'));
   const { window } = new JSDOM(
     '<zoj-admin-shortcut hidden account-email="owner@example.test" session-url="/api/header-session"></zoj-admin-shortcut>',
     {
@@ -80,7 +98,7 @@ test('Problems shows the shared admin shortcut only for the matching authorized 
     account: { email: 'owner@example.test' },
   };
   window.fetch = async () => ({ ok: true, json: async () => ({ data }) });
-  window.eval(read(asset + '.js'));
+  installHeader(window);
   const refresh = async () => {
     window.document.dispatchEvent(new window.Event('visibilitychange'));
     await require('node:timers/promises').setImmediate();
@@ -113,7 +131,7 @@ test('Problems badges follow account changes, route changes and mobile menus', (
     fs.readFileSync(
       path.resolve(
         __dirname,
-        '../public/assets/zoj-shared/v13/zoj-navigation.js',
+        '../public/assets/zoj-shared/v15/zoj-navigation.js',
       ),
       'utf8',
     ),
@@ -140,4 +158,141 @@ test('Problems badges follow account changes, route changes and mobile menus', (
   assert.equal(nav.querySelector('.is-invited'), null);
   delete nav.dataset.groupCount;
   assert.equal(nav.querySelector('.group-nav-count'), null);
+});
+
+test('menu groups the current service separately and keeps each link unique', (t) => {
+  for (const product of [
+    'home',
+    'problems',
+    'editor',
+    'contest',
+    'admin',
+    'sso',
+  ]) {
+    const { window } = new JSDOM(
+      '<zoj-site-nav product="' + product + '"></zoj-site-nav>',
+      {
+        url: 'https://problems.zoj.kr/problems/steps',
+        runScripts: 'outside-only',
+        pretendToBeVisual: true,
+      },
+    );
+    t.after(() => window.close());
+    window.HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    window.eval(
+      fs.readFileSync(
+        path.join(
+          __dirname,
+          '../public/assets/zoj-shared/v15/zoj-navigation.js',
+        ),
+        'utf8',
+      ),
+    );
+    const host = window.document.querySelector('zoj-site-nav');
+    host.querySelector('.zs-toggle').click();
+    const dialog = host.querySelector('dialog');
+    assert.equal(
+      dialog.querySelector('.zs-services a').href,
+      'https://zoj.kr/',
+    );
+    assert.equal(dialog.querySelectorAll('.zs-services a').length, 4);
+    assert.equal(dialog.querySelectorAll('nav:not([aria-label])').length, 0);
+    const links = Array.from(dialog.querySelectorAll('a'), (a) => a.href);
+    assert.equal(links.length, new Set(links).size);
+    if (product === 'problems') {
+      assert.equal(
+        dialog.querySelector('[aria-current=page]').textContent,
+        '단계별로 풀기',
+      );
+      assert.equal(
+        dialog.querySelector('[aria-current=location]').textContent,
+        '문제집',
+      );
+    }
+    for (const a of host.querySelectorAll('.zs-tabs a, .zs-support a'))
+      assert.ok(links.includes(a.href), a.href);
+  }
+});
+
+test('signed in header loads the photo before a click and shares the pending shortcut lookup', async (t) => {
+  const { window } = new JSDOM(
+    '<zoj-admin-shortcut hidden></zoj-admin-shortcut><zoj-header-account state="checking"></zoj-header-account>',
+    {
+      url: 'https://problems.zoj.kr',
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+    },
+  );
+  t.after(() => window.close());
+  const tick = () => require('node:timers/promises').setImmediate();
+  const requests = [];
+  window.fetch = (_, opts) =>
+    new Promise((resolve) =>
+      requests.push({
+        opts,
+        finish: (email, extra) =>
+          resolve({
+            ok: true,
+            json: async () => ({
+              data: {
+                signed_in: true,
+                can_access_admin: true,
+                account: { email, ...extra },
+              },
+            }),
+          }),
+      }),
+    );
+  installHeader(window);
+  const host = window.document.querySelector('zoj-header-account');
+  const shortcut = window.document.querySelector('zoj-admin-shortcut');
+  const photo = host.querySelector('.zs-photo');
+  await tick();
+  assert.equal(requests.length, 0);
+  const url = 'https://sso.zoj.kr/api/header-session';
+  shortcut.setAttribute('account-email', 'first@example.test');
+  shortcut.setAttribute('session-url', url);
+  host.setAttribute('state', 'signed-in');
+  host.setAttribute('profile-url', url);
+  host.setAttribute('email', 'first@example.test');
+  await tick();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].opts.credentials, 'include');
+  const avatar =
+    'https://sso.zoj.kr/api/public/avatars/user/' + 'a'.repeat(64) + '.webp';
+  requests[0].finish('FIRST@example.test', {
+    avatar_url: avatar,
+    avatar_emoji: '🐰',
+    handle: 'first',
+  });
+  await tick();
+  assert.equal(photo.querySelector('img').src, avatar);
+  assert.ok(host.querySelector('section').hidden);
+  assert.equal(shortcut.hidden, false);
+  photo.querySelector('img').dispatchEvent(new window.Event('error'));
+  assert.equal(photo.textContent, '🐰');
+  shortcut.remove();
+  host.setAttribute('email', 'second@example.test');
+  await tick();
+  host.setAttribute('email', 'other@example.test');
+  await tick();
+  assert.ok(requests[1].opts.signal.aborted);
+  requests[2].finish('other@example.test', { avatar_emoji: '🍀' });
+  requests[1].finish('second@example.test', { avatar_emoji: '🍋' });
+  await tick();
+  assert.equal(photo.textContent, '🍀');
+  host.setAttribute('email', 'guest@example.test');
+  await tick();
+  requests[3].finish('other@example.test', { avatar_url: avatar });
+  await tick();
+  assert.equal(photo.textContent, 'G');
+  host.setAttribute('email', 'future@example.test');
+  await tick();
+  host.setAttribute('state', 'signed-out');
+  requests[4].finish('future@example.test', { avatar_emoji: '🦊' });
+  await tick();
+  assert.ok(!photo.querySelector('img') && !photo.textContent.includes('🦊'));
+  assert.ok(host.querySelector('.zoj-header__account-trigger').hidden);
 });
