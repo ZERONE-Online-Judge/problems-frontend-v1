@@ -335,25 +335,6 @@
   display: block;
 }
 
-.practice-detail-document .zoj-problem-examples {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.practice-detail-document .zoj-problem-examples section {
-  min-width: 0;
-  grid-column: auto;
-}
-
-@container (min-width: 560px) {
-  .practice-detail-document .zoj-problem-examples {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .practice-detail-document .zoj-problem-examples section[class*='col-span'] {
-    grid-column: 1 / -1;
-  }
-}
-
 .practice-detail-statistics {
   min-width: 0;
   padding: clamp(16px, 2vw, 28px);
@@ -528,6 +509,7 @@
 
 /* The shared resize handle separates the panes within one frame. */
 .practice-detail-workspace[data-mode='combined'] {
+  margin-inline: clamp(-16px, -1.5vw, -8px);
   align-items: stretch;
   overflow: clip;
   border: 1px solid var(--zoj-border);
@@ -605,7 +587,7 @@
 
 .practice-detail-workspace[data-mode='combined']
   :is(.practice-detail-document, .zoj-problem-submit) {
-  padding: var(--zoj-card-padding);
+  padding: var(--zoj-card-padding) clamp(12px, 3%, 20px);
   background: var(--zoj-surface-raised);
 }
 
