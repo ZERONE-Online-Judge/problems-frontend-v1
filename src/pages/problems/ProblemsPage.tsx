@@ -1,8 +1,16 @@
+import PageBoundary from './PageBoundary';
 import { getGroupCounts, type GroupCounts } from '@/domains/practice/groups';
 import AccountHandle from '@/components/common/AccountHandle';
 import { importPreviousWorkspace } from '@/domains/practice/previousWorkspace';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createElement, useEffect, useRef, useState } from 'react';
+import {
+  createElement,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Link,
   NavLink,
@@ -30,26 +38,51 @@ import { isApiClientError } from '@/shared/api/errors';
 import { safeProblemsReturnPath } from '@/shared/lib/loginRedirect';
 import { problemsPages, problemsPageTitle } from '@/shared/lib/pageTitle';
 import PageNotice from '@/shared/ui/PageNotice';
-import {
-  WorkbookDetail,
-  WorkbookEditor,
-  WorkbookIndex,
-} from '@/pages/workbooks/Workbooks';
-import { CommunityCompose, CommunityIndex, CommunityThread } from './Community';
-import { GroupCreate, GroupDetail, GroupsIndex } from './Groups';
 import { ProblemNavigation } from './ProblemNavigation';
 import ProblemCatalog from './ProblemCatalog';
-import { MyPracticeSubmissions } from './ProblemLibrary';
-import ProblemDetail from './ProblemDetail';
-import ProblemProposal from './ProblemProposal';
 import { ProblemsHome } from './ProblemsHome';
-import PublicSubmissions from './PublicSubmissions';
-import AlgorithmTopics from './AlgorithmTopics';
-import TierGuide from './TierGuide';
-import WorkbookSteps from '../workbooks/WorkbookSteps';
-import ProblemsJudgeGuide from './ProblemsJudgeGuide';
 import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
+
+const WorkbookDetail = lazy(() =>
+  import('../workbooks/Workbooks').then((m) => ({ default: m.WorkbookDetail })),
+);
+const WorkbookEditor = lazy(() =>
+  import('../workbooks/Workbooks').then((m) => ({ default: m.WorkbookEditor })),
+);
+const WorkbookIndex = lazy(() =>
+  import('../workbooks/Workbooks').then((m) => ({ default: m.WorkbookIndex })),
+);
+const CommunityCompose = lazy(() =>
+  import('./Community').then((m) => ({ default: m.CommunityCompose })),
+);
+const CommunityIndex = lazy(() =>
+  import('./Community').then((m) => ({ default: m.CommunityIndex })),
+);
+const CommunityThread = lazy(() =>
+  import('./Community').then((m) => ({ default: m.CommunityThread })),
+);
+const GroupCreate = lazy(() =>
+  import('./Groups').then((m) => ({ default: m.GroupCreate })),
+);
+const GroupDetail = lazy(() =>
+  import('./Groups').then((m) => ({ default: m.GroupDetail })),
+);
+const GroupsIndex = lazy(() =>
+  import('./Groups').then((m) => ({ default: m.GroupsIndex })),
+);
+const MyPracticeSubmissions = lazy(() =>
+  import('./ProblemLibrary').then((m) => ({
+    default: m.MyPracticeSubmissions,
+  })),
+);
+const ProblemDetail = lazy(() => import('./ProblemDetail'));
+const ProblemProposal = lazy(() => import('./ProblemProposal'));
+const PublicSubmissions = lazy(() => import('./PublicSubmissions'));
+const AlgorithmTopics = lazy(() => import('./AlgorithmTopics'));
+const TierGuide = lazy(() => import('./TierGuide'));
+const WorkbookSteps = lazy(() => import('../workbooks/WorkbookSteps'));
+const ProblemsJudgeGuide = lazy(() => import('./ProblemsJudgeGuide'));
 
 export default function ProblemsPage() {
   const session = useProblemsSession();
@@ -247,175 +280,200 @@ export default function ProblemsPage() {
           </aside>
         )}
         <ProblemNavigation>
-          <Routes>
-            <Route
-              path={problemsPages.help.path}
-              element={
-                <ServiceHelp
-                  title="문제집 도움말"
-                  contact={
-                    <Link to="/support/contact?service=problems">
-                      문제집 문의
-                    </Link>
+          <PageBoundary key={pathname}>
+            <Suspense
+              fallback={
+                <ProblemsLoading>화면을 불러오고 있습니다.</ProblemsLoading>
+              }
+            >
+              <Routes>
+                <Route
+                  path={problemsPages.help.path}
+                  element={
+                    <ServiceHelp
+                      title="문제집 도움말"
+                      contact={
+                        <Link to="/support/contact?service=problems">
+                          문제집 문의
+                        </Link>
+                      }
+                      questions={[
+                        {
+                          title: '문제는 어떻게 푸나요?',
+                          items: [
+                            '문제 목록에서 문제를 선택하고 입출력 형식과 제한을 확인하세요. 풀이를 작성한 뒤 언어를 선택해 코드를 제출하면 돼요.',
+                          ],
+                          links: (
+                            <>
+                              <Link to="/problems">문제 목록</Link>
+                              <Link to="/judge-status">
+                                지원 언어와 판정 기준
+                              </Link>
+                            </>
+                          ),
+                        },
+                        {
+                          title: '채점이 오래 걸리면 어떻게 하나요?',
+                          items: [
+                            '제출 현황에서 대기 시간과 처리 상태를 확인하세요. 상태가 계속 바뀌지 않으면 문제 번호와 제출 번호를 함께 적어 문의해 주세요.',
+                          ],
+                          links: <Link to="/problems/status">제출 현황</Link>,
+                        },
+                        {
+                          title: '이전에 제출한 코드는 어디서 보나요?',
+                          items: [
+                            '로그인하고 내 제출에서 문제와 제출 기록을 찾으세요. 제출 상세 화면에서 내 코드와 채점 결과를 확인할 수 있어요.',
+                          ],
+                          links: (
+                            <Link to="/problems/submissions">내 제출</Link>
+                          ),
+                        },
+                        {
+                          title: '같이 풀 문제를 모을 수 있나요?',
+                          items: ['문제셋을 만든 뒤 스터디 그룹에 공유하세요.'],
+                          links: (
+                            <>
+                              <Link to="/problems/workbooks">문제셋</Link>
+                              <Link to="/problems/groups">그룹</Link>
+                            </>
+                          ),
+                        },
+                        {
+                          title: '풀이에 대해 질문하고 싶어요.',
+                          items: [
+                            '커뮤니티에 문제 번호와 막힌 부분을 적어 주세요.',
+                          ],
+                          links: <Link to="/problems/community">커뮤니티</Link>,
+                        },
+                      ]}
+                    >
+                      <Link to="/problems">문제 목록</Link>
+                      <Link to="/problems/status">제출 현황</Link>
+                      <Link to="/judge-status">지원 언어</Link>
+                    </ServiceHelp>
                   }
-                  questions={[
-                    {
-                      title: '문제는 어떻게 푸나요?',
-                      items: [
-                        '문제 목록에서 문제를 선택하고 입출력 형식과 제한을 확인하세요. 풀이를 작성한 뒤 언어를 선택해 코드를 제출하면 돼요.',
-                      ],
-                      links: (
-                        <>
-                          <Link to="/problems">문제 목록</Link>
-                          <Link to="/judge-status">지원 언어와 판정 기준</Link>
-                        </>
-                      ),
-                    },
-                    {
-                      title: '채점이 오래 걸리면 어떻게 하나요?',
-                      items: [
-                        '제출 현황에서 대기 시간과 처리 상태를 확인하세요. 상태가 계속 바뀌지 않으면 문제 번호와 제출 번호를 함께 적어 문의해 주세요.',
-                      ],
-                      links: <Link to="/problems/status">제출 현황</Link>,
-                    },
-                    {
-                      title: '이전에 제출한 코드는 어디서 보나요?',
-                      items: [
-                        '로그인하고 내 제출에서 문제와 제출 기록을 찾으세요. 제출 상세 화면에서 내 코드와 채점 결과를 확인할 수 있어요.',
-                      ],
-                      links: <Link to="/problems/submissions">내 제출</Link>,
-                    },
-                    {
-                      title: '같이 풀 문제를 모을 수 있나요?',
-                      items: ['문제셋을 만든 뒤 스터디 그룹에 공유하세요.'],
-                      links: (
-                        <>
-                          <Link to="/problems/workbooks">문제셋</Link>
-                          <Link to="/problems/groups">그룹</Link>
-                        </>
-                      ),
-                    },
-                    {
-                      title: '풀이에 대해 질문하고 싶어요.',
-                      items: [
-                        '커뮤니티에 문제 번호와 막힌 부분을 적어 주세요.',
-                      ],
-                      links: <Link to="/problems/community">커뮤니티</Link>,
-                    },
-                  ]}
-                >
-                  <Link to="/problems">문제 목록</Link>
-                  <Link to="/problems/status">제출 현황</Link>
-                  <Link to="/judge-status">지원 언어</Link>
-                </ServiceHelp>
-              }
-            />
-            <Route path={problemsPages.home.path} element={<ProblemsHome />} />
-            <Route
-              path={problemsPages.judge.path}
-              element={<ProblemsJudgeGuide />}
-            />
-            <Route
-              path={problemsPages.contact.path}
-              element={createElement('zoj-contact-form', {
-                service: 'problems',
-              })}
-            />
-            <Route
-              path={problemsPages.catalog.path}
-              element={<ProblemCatalog access={access} />}
-            />
-            <Route
-              path={problemsPages.algorithms.path}
-              element={<AlgorithmTopics access={access} />}
-            />
-            <Route path={problemsPages.tiers.path} element={<TierGuide />} />
-            <Route
-              path={problemsPages.steps.path}
-              element={<WorkbookSteps access={access} />}
-            />
-            <Route path="/problems/bookmarks" element={<LegacyBookmarks />} />
-            <Route
-              path={problemsPages.publish.path}
-              element={<ProblemProposal access={access} />}
-            />
-            <Route
-              path={problemsPages.status.path}
-              element={<PublicSubmissions key={identity} access={access} />}
-            />
-            <Route
-              path={problemsPages.groups.path}
-              element={<GroupsIndex counts={counts} access={access} />}
-            />
-            <Route
-              path={problemsPages.groupCreate.path}
-              element={<GroupCreate access={access} />}
-            />
-            <Route
-              path={problemsPages.group.path}
-              element={<GroupDetail access={access} />}
-            />
-            <Route
-              path={problemsPages.account.path}
-              element={<ProblemsAccount access={access} loginTo={loginTo} />}
-            />
-            <Route
-              path={problemsPages.submissions.path}
-              element={<MyPracticeSubmissions access={access} />}
-            />
-            <Route
-              path="/problems/submissions/:submissionId"
-              element={<Navigate to={problemsPages.submissions.path} replace />}
-            />
-            <Route
-              path={problemsPages.community.path}
-              element={<CommunityIndex access={access} />}
-            />
-            <Route
-              path={problemsPages.communityCompose.path}
-              element={<CommunityCompose access={access} />}
-            />
-            <Route
-              path={problemsPages.communityThread.path}
-              element={<CommunityThread access={access} />}
-            />
-            <Route
-              path={problemsPages.review.path}
-              element={<ReviewRedirect />}
-            />
-            <Route
-              path={problemsPages.reviewDetail.path}
-              element={<ReviewRedirect />}
-            />
-            <Route
-              path={problemsPages.workbooks.path}
-              element={<WorkbookIndex access={access} />}
-            />
-            <Route
-              path={problemsPages.workbookCreate.path}
-              element={<WorkbookEditor mode="create" access={access} />}
-            />
-            <Route
-              path={problemsPages.workbook.path}
-              element={<WorkbookDetail access={access} />}
-            />
-            <Route
-              path={problemsPages.workbookEdit.path}
-              element={<WorkbookEditor mode="edit" access={access} />}
-            />
-            <Route
-              path={problemsPages.problem.path}
-              element={<ProblemDetail access={access} />}
-            />
-            <Route
-              path="*"
-              element={
-                <div className="practice-state">
-                  페이지를 찾을 수 없습니다. <Link to="/">홈으로 이동</Link>
-                </div>
-              }
-            />
-          </Routes>
+                />
+                <Route
+                  path={problemsPages.home.path}
+                  element={<ProblemsHome />}
+                />
+                <Route
+                  path={problemsPages.judge.path}
+                  element={<ProblemsJudgeGuide />}
+                />
+                <Route
+                  path={problemsPages.contact.path}
+                  element={createElement('zoj-contact-form', {
+                    service: 'problems',
+                  })}
+                />
+                <Route
+                  path={problemsPages.catalog.path}
+                  element={<ProblemCatalog access={access} />}
+                />
+                <Route
+                  path={problemsPages.algorithms.path}
+                  element={<AlgorithmTopics access={access} />}
+                />
+                <Route
+                  path={problemsPages.tiers.path}
+                  element={<TierGuide />}
+                />
+                <Route
+                  path={problemsPages.steps.path}
+                  element={<WorkbookSteps access={access} />}
+                />
+                <Route
+                  path="/problems/bookmarks"
+                  element={<LegacyBookmarks />}
+                />
+                <Route
+                  path={problemsPages.publish.path}
+                  element={<ProblemProposal access={access} />}
+                />
+                <Route
+                  path={problemsPages.status.path}
+                  element={<PublicSubmissions key={identity} access={access} />}
+                />
+                <Route
+                  path={problemsPages.groups.path}
+                  element={<GroupsIndex counts={counts} access={access} />}
+                />
+                <Route
+                  path={problemsPages.groupCreate.path}
+                  element={<GroupCreate access={access} />}
+                />
+                <Route
+                  path={problemsPages.group.path}
+                  element={<GroupDetail access={access} />}
+                />
+                <Route
+                  path={problemsPages.account.path}
+                  element={
+                    <ProblemsAccount access={access} loginTo={loginTo} />
+                  }
+                />
+                <Route
+                  path={problemsPages.submissions.path}
+                  element={<MyPracticeSubmissions access={access} />}
+                />
+                <Route
+                  path="/problems/submissions/:submissionId"
+                  element={
+                    <Navigate to={problemsPages.submissions.path} replace />
+                  }
+                />
+                <Route
+                  path={problemsPages.community.path}
+                  element={<CommunityIndex access={access} />}
+                />
+                <Route
+                  path={problemsPages.communityCompose.path}
+                  element={<CommunityCompose access={access} />}
+                />
+                <Route
+                  path={problemsPages.communityThread.path}
+                  element={<CommunityThread access={access} />}
+                />
+                <Route
+                  path={problemsPages.review.path}
+                  element={<ReviewRedirect />}
+                />
+                <Route
+                  path={problemsPages.reviewDetail.path}
+                  element={<ReviewRedirect />}
+                />
+                <Route
+                  path={problemsPages.workbooks.path}
+                  element={<WorkbookIndex access={access} />}
+                />
+                <Route
+                  path={problemsPages.workbookCreate.path}
+                  element={<WorkbookEditor mode="create" access={access} />}
+                />
+                <Route
+                  path={problemsPages.workbook.path}
+                  element={<WorkbookDetail access={access} />}
+                />
+                <Route
+                  path={problemsPages.workbookEdit.path}
+                  element={<WorkbookEditor mode="edit" access={access} />}
+                />
+                <Route
+                  path={problemsPages.problem.path}
+                  element={<ProblemDetail access={access} />}
+                />
+                <Route
+                  path="*"
+                  element={
+                    <div className="practice-state">
+                      페이지를 찾을 수 없습니다. <Link to="/">홈으로 이동</Link>
+                    </div>
+                  }
+                />
+              </Routes>
+            </Suspense>
+          </PageBoundary>
         </ProblemNavigation>
       </main>
       {createElement('zoj-site-footer', { product: 'problems' })}

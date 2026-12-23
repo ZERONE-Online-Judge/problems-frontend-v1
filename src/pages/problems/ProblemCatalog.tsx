@@ -1,11 +1,16 @@
-import { useEffect, useTransition } from 'react';
+import { useEffect, useEffectEvent, useTransition } from 'react';
 import Select from '@/shared/ui/Select';
 import {
   catalogPageSizes,
   useCatalogPageSize,
 } from '@/domains/practice/useCatalogPageSize';
 import { parseProblemsPage } from '@/domains/practice/submissionPagination';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import ProblemListTable from './ProblemListTable';
 import ProblemManagementLink from '@/components/problem/ProblemManagementLink';
@@ -30,7 +35,10 @@ import { Controls } from './CatalogViews';
 const formatNumber = new Intl.NumberFormat('ko-KR');
 
 export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
-  const token = access.profile?.handle ? access.token : undefined;
+  // Start the account-scoped settings read alongside the profile lookup.
+  // An unregistered account falls back to a separate guest settings instance.
+  const token =
+    access.pending || access.profile?.handle ? access.token : undefined;
   return (
     <Catalog key={tokenQueryIdentity(token)} access={access} token={token} />
   );
@@ -52,7 +60,7 @@ function Catalog({
   const loadingSize = access.pending || status === 'loading' || changingPage;
   const settingsError =
     status === 'loadError' || status === 'conflict' || status === 'error';
-  const bookmarks = useBookmarks(token);
+  const bookmarks = useBookmarks(access.profile?.handle ? token : undefined);
   const topic = search.get('topic') || undefined;
   const filter = search.get('state') || '';
   const markedOnly = filter === 'marked';
@@ -93,40 +101,84 @@ function Catalog({
     else next.delete('page');
     setSearch(next, { replace });
   }
-  const query = useQuery({
-    queryKey: [
-      'practice',
-      'catalog',
-      tokenQueryIdentity(access.token),
-      state,
-      keyword,
-      algorithms,
-      anyAlgorithm,
-      range,
-      topic,
-      page,
-      pageSize,
-      sort,
-    ],
-    enabled: !needsAccount && !loadingSize,
-    staleTime: markedOnly ? 0 : undefined,
-    queryFn: ({ signal }) =>
-      listProblems(
-        signal,
-        page * pageSize,
-        pageSize,
-        keyword,
-        sort,
-        access.token,
+  const client = useQueryClient();
+  const pageOptions = (index: number) =>
+    queryOptions({
+      queryKey: [
+        'practice',
+        'catalog',
+        tokenQueryIdentity(access.token),
         state,
+        keyword,
         algorithms,
         anyAlgorithm,
         range,
         topic,
-      ),
+        index,
+        pageSize,
+        sort,
+      ],
+      ...(markedOnly ? { staleTime: 0 } : {}),
+      queryFn: ({ signal }) =>
+        listProblems(
+          signal,
+          index * pageSize,
+          pageSize,
+          keyword,
+          sort,
+          access.token,
+          state,
+          algorithms,
+          anyAlgorithm,
+          range,
+          topic,
+        ),
+    });
+  const query = useQuery({
+    ...pageOptions(page),
+    enabled: !needsAccount && !loadingSize,
   });
   const items = query.data?.items ?? [];
   const total = needsAccount ? undefined : query.data?.total;
+  const preloadNext = useEffectEvent(() => {
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (
+      document.hidden ||
+      connection?.saveData ||
+      connection?.effectiveType?.includes('2g')
+    )
+      return;
+    void client.prefetchQuery({ ...pageOptions(page + 1), retry: false });
+  });
+  useEffect(() => {
+    // Only a displayed page schedules a read. A prefetched result cannot chain
+    // more requests. Allow a quick filter or page-size change to cancel it.
+    if (
+      loadingSize ||
+      markedOnly ||
+      query.isFetching ||
+      !query.isSuccess ||
+      total == null ||
+      !items.length ||
+      (page + 1) * pageSize >= total
+    )
+      return;
+    const timer = window.setTimeout(preloadNext, 450);
+    return () => window.clearTimeout(timer);
+  }, [
+    loadingSize,
+    markedOnly,
+    query.isFetching,
+    query.isSuccess,
+    total,
+    items.length,
+    page,
+    pageSize,
+  ]);
   useEffect(() => {
     if (
       loadingSize ||

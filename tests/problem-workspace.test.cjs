@@ -2868,3 +2868,65 @@ test('workbooks keep their order and show the same stats, limits and personal re
   assert.equal(cells()[1].at(-3), '—');
   assert.equal(calls.filter(([kind]) => kind === 'problem').length, 0);
 });
+test('only the next catalog page is prefetched, with the current account, filters and page size', async () => {
+  client.setQueryDefaults(['practice', 'catalog'], { staleTime: 10000 });
+  catalogTotal = 61;
+  catalogItems = [baseProblem];
+  files.set(signedIn.token + catalogSettingsPath, {
+    revision: 1,
+    page_size: 30,
+  });
+  await mountCatalog(
+    signedIn,
+    '/problems?state=solved&sort=difficulty_desc&q=test',
+  );
+  const pages = () => catalogRequests().map((call) => call.slice(1, 7));
+  assert.deepEqual(pages(), [
+    [0, 30, 'test', 'difficulty_desc', signedIn.token, 'solved'],
+  ]);
+  await act(async () => new Promise((r) => global.setTimeout(r, 1000)));
+  assert.deepEqual(
+    pages(),
+    [0, 30].map((offset) => [
+      offset,
+      30,
+      'test',
+      'difficulty_desc',
+      signedIn.token,
+      'solved',
+    ]),
+  );
+  await click(button('다음'));
+  assert.equal(catalogPageSummary(), '현재 2 / 총 3페이지');
+  assert.equal(pages().length, 2);
+  await mountCatalog(guest, '/problems?q=test', 'signed-out');
+  assert.deepEqual(pages().at(-1).slice(0, 5), [
+    0,
+    20,
+    'test',
+    'number',
+    undefined,
+  ]);
+});
+
+test('catalog overlaps profile and settings lookup but waits for both before loading rows', async (t) => {
+  const request = apiMocks.requestProblems;
+  let settings = 0;
+  t.mock.method(apiMocks, 'requestProblems', async (path, options) => {
+    if (path === catalogSettingsPath) settings++;
+    return request(path, options);
+  });
+  files.set(signedIn.token + catalogSettingsPath, {
+    revision: 3,
+    page_size: 50,
+  });
+  await mountCatalog({ ...signedIn, pending: true, profile: undefined });
+  assert.equal(settings, 1);
+  assert.equal(catalogRequests().length, 0);
+  await mountCatalog(signedIn);
+  assert.equal(settings, 1);
+  assert.deepEqual(
+    catalogRequests().map((row) => row.slice(1, 3)),
+    [[0, 50]],
+  );
+});
