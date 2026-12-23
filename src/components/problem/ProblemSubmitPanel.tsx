@@ -381,7 +381,7 @@ export default function ProblemSubmitPanel({
 
       {beforeSubmit}
       <button
-        className="mt-4 flex h-11 w-full items-center justify-center rounded bg-[#6d5dfc] px-5 text-sm font-black text-white transition hover:bg-[#5b4be6] disabled:bg-slate-300"
+        className="mt-4 flex h-11 w-full items-center justify-center rounded-[var(--zoj-radius-control)] bg-[var(--zoj-accent)] px-5 text-sm font-semibold text-white transition enabled:hover:bg-[var(--zoj-accent-hover)] disabled:bg-slate-300"
         disabled={submitDisabled}
         onClick={requestSubmission}
         type="button"
