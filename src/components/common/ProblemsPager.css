@@ -33,6 +33,12 @@
   gap: 8px;
 }
 
+.practice-pager__controls > .practice-button {
+  flex: none;
+  min-width: 64px;
+  min-height: 44px;
+}
+
 .practice-pager__numbers {
   gap: 4px;
 }
@@ -55,26 +61,31 @@
   padding-inline: 2px;
 }
 
-@container practice-pager (width < 400px) {
-  .practice-pager__controls:has(.practice-pager__gap),
-  .practice-pager__controls:has(.practice-pager__number:nth-of-type(4)) {
+@container practice-pager (width < 430px) {
+  .practice-pager__controls {
     gap: 4px;
-    .practice-button {
-      min-width: 32px;
-      padding-inline: 5px;
-    }
-    .practice-pager__numbers {
-      gap: 2px;
-    }
-    .practice-pager__gap {
-      padding: 0;
-    }
+  }
+  .practice-pager__numbers {
+    gap: 2px;
+  }
+  .practice-pager .practice-pager__number {
+    min-width: 32px;
+    padding-inline: 5px;
+  }
+  .practice-pager__gap {
+    padding: 0;
   }
 }
 
-@container practice-pager (width < 310px) {
+@container practice-pager (width < 370px) {
   .practice-pager__gap,
   .practice-pager [data-distant] {
+    display: none;
+  }
+}
+
+@container practice-pager (width < 260px) {
+  .practice-pager__number:not([aria-current]) {
     display: none;
   }
 }
