@@ -1020,8 +1020,16 @@ test('public submission marks follow the author, not the viewer', async () => {
     created_at: '2026-12-06T00:00:00Z',
     author_handle: handle,
     service_admin: i === 0,
+    user_tier: i === 0 ? '골드 IV' : '새싹',
   }));
   await mount(signedIn, '/problems/101?view=status');
+  const names = document.querySelectorAll(
+    '.practice-table-handle .solver-name',
+  );
+  assert.equal(names[0].firstElementChild.title, '사용자 티어 골드 IV');
+  assert.equal(names[0].querySelector('.zoj-tier').dataset.rank, '4');
+  assert.equal(names[1].firstElementChild.title, '사용자 티어 새싹');
+  assert.ok(names[1].querySelector('.solver-tier-icon > svg'));
   const marks = document.querySelectorAll(
     '.practice-table-handle zoj-service-master-badge',
   );
@@ -2263,6 +2271,7 @@ test('profile and submission timestamp open without changing location', async ()
     {
       id: 'a1',
       author_handle: 'author',
+      user_tier: '실버 III',
       language: 'java21',
       status: 'accepted',
       problem_id: '101',
@@ -2325,10 +2334,17 @@ test('profile and submission timestamp open without changing location', async ()
     assert.match(document.querySelector('[role=tooltip]').textContent, /KST/);
     await click(time);
     assert.equal(document.querySelector('[role=tooltip]'), null);
-    await click(document.querySelector('.practice-table-handle'));
+    const trigger = document.querySelector('.practice-table-handle');
+    assert.equal(trigger.querySelector('.zoj-tier').dataset.tier, '실버');
+    assert.equal(trigger.querySelector('.zoj-tier').dataset.rank, '3');
+    await click(trigger);
     await flush();
     const dialog = document.querySelector('dialog');
     assert.match(dialog.textContent, /🐧@author/);
+    assert.equal(
+      dialog.querySelector('.solver-card .solver-tier-icon').title,
+      '사용자 티어 실버 III',
+    );
     assert.match(dialog.textContent, /2위/);
     assert.equal(
       dialog.querySelector('.solver-list a').getAttribute('href'),
@@ -2384,6 +2400,7 @@ test('a new solver has no rank, calendar history or invented rating', async () =
     {
       id: 'a1',
       author_handle: 'author',
+      user_tier: '미배정',
       language: 'cpp17',
       status: 'judging',
       problem_id: '101',
@@ -2421,6 +2438,10 @@ test('a new solver has no rank, calendar history or invented rating', async () =
       : original(path, opts);
   try {
     await mount(signedIn, '/problems/101?view=status');
+    assert.equal(
+      document.querySelector('.practice-table-handle .solver-tier-icon').title,
+      '사용자 티어 미배정',
+    );
     await click(document.querySelector('.practice-table-handle'));
     const dialog = document.querySelector('dialog');
     assert.match(dialog.textContent, /미배정/);

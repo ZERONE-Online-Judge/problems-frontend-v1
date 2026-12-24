@@ -4,20 +4,31 @@ import ModalDialog from '@/shared/ui/ModalDialog';
 import { requestProblems } from '@/domains/practice/api';
 import { ProfileStatistics } from './ProfileStatistics';
 import { profilePath, type Profile } from '@/domains/practice/publicProfile';
+import { UserTier } from './UserTier';
 import './AccountHandle.css';
 
-function BadgeName({
+export function BadgeName({
   admin,
+  tier,
   children,
 }: {
   admin?: boolean;
+  tier?: string | null;
   children: ReactNode;
 }) {
-  if (!admin) return <>{children}</>;
   return (
-    <span className="practice-operator-handle">
-      <span>{children}</span>
-      {createElement('zoj-service-master-badge')}
+    <span className="solver-name">
+      <UserTier tier={tier} />
+      <span className={admin ? 'practice-operator-handle' : 'solver-nickname'}>
+        {admin ? (
+          <>
+            <span>{children}</span>
+            {createElement('zoj-service-master-badge')}
+          </>
+        ) : (
+          children
+        )}
+      </span>
     </span>
   );
 }
@@ -54,7 +65,7 @@ function ProfileDialog({
                 profile.avatar_emoji || profile.handle.slice(0, 1).toUpperCase()
               )}
             </span>
-            <BadgeName admin={profile.service_admin}>
+            <BadgeName admin={profile.service_admin} tier={profile.rating.tier}>
               @{profile.handle}
             </BadgeName>
           </span>
@@ -96,7 +107,7 @@ export default function AccountHandle({
   children,
   className,
 }: {
-  user: { service_admin?: boolean };
+  user: { service_admin?: boolean; user_tier?: string | null };
   handle: string;
   children: ReactNode;
   className?: string;
@@ -111,9 +122,14 @@ export default function AccountHandle({
         title={handle + ' 님의 프로필'}
         aria-haspopup="dialog"
         aria-label={handle + ' 님의 프로필'}
+        aria-description={
+          user.user_tier ? '사용자 티어 ' + user.user_tier : undefined
+        }
         onClick={() => setOpen(true)}
       >
-        <BadgeName admin={user.service_admin}>{children}</BadgeName>
+        <BadgeName admin={user.service_admin} tier={user.user_tier}>
+          {children}
+        </BadgeName>
       </button>
       {open && (
         <ProfileDialog

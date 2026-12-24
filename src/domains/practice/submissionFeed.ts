@@ -10,6 +10,7 @@ export type PublicPracticeSubmission = PracticeSubmission &
   ProblemDifficulty & {
     author_handle: string | null;
     service_admin?: boolean;
+    user_tier?: string | null;
     updated_at: string;
     estimated_start_seconds?: number | null;
   };

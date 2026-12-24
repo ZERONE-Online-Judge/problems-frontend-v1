@@ -20,6 +20,7 @@ const baseUrl = (
 export type ProblemsAccount = {
   handle: string | null;
   service_admin?: boolean;
+  user_tier?: string | null;
   is_service_master: boolean;
 };
 
@@ -48,6 +49,7 @@ export type ProblemSummary = ProblemDifficulty & {
   time_limit_ms: number;
   memory_limit_mb: number;
   author_name?: string;
+  user_tier?: string | null;
   source_kind?: 'editor' | 'contest' | null;
   source_label?: string | null;
   interactive?: boolean;
@@ -135,6 +137,7 @@ export type PracticeSubmission = {
   source_access_reason?: string;
   author_handle?: string | null;
   service_admin?: boolean;
+  user_tier?: string | null;
   problem_id: string;
   problem_title?: string;
   language: JudgeLanguage;
@@ -167,6 +170,7 @@ export type CommunityPost = {
   post_id: string;
   author_handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   title: string;
   body: string;
   category: CommunityCategory;
@@ -181,6 +185,7 @@ export type CommunityComment = {
   comment_id: string;
   author_handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   body: string;
   created_at: string;
   can_delete: boolean;

@@ -9,6 +9,7 @@ import { ProblemsError, ProblemsLoading, ProblemsPager } from './parts';
 type ProblemRecord = {
   author_handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   language: string;
   score: number | null;
   runtime_ms: number | null;

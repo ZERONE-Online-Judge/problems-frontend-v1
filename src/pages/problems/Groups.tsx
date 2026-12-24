@@ -1057,12 +1057,18 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
                 <li key={item.id} className="practice-group-action-row">
                   <div className="practice-group-row-body">
                     <strong>
-                      <AccountHandle user={{}} handle={item.target_handle}>
+                      <AccountHandle
+                        user={{ user_tier: item.target_tier }}
+                        handle={item.target_handle}
+                      >
                         @{item.target_handle}
                       </AccountHandle>
                     </strong>
                     <span className="practice-post-meta">
-                      <AccountHandle user={{}} handle={item.inviter_handle}>
+                      <AccountHandle
+                        user={{ user_tier: item.inviter_tier }}
+                        handle={item.inviter_handle}
+                      >
                         @{item.inviter_handle}
                       </AccountHandle>{' '}
                       님이 초대 · <ProblemsDate value={item.created_at} />

@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+import { UserTier } from '@/components/common/UserTier';
 import PageBoundary from './PageBoundary';
 import { getGroupCounts, type GroupCounts } from '@/domains/practice/groups';
 import AccountHandle from '@/components/common/AccountHandle';
@@ -88,6 +90,21 @@ export default function ProblemsPage() {
   const session = useProblemsSession();
   const token = session.accessToken;
   const mobileMenu = useRef<HTMLDetailsElement>(null);
+  const accountMenu = useRef<HTMLElement>(null);
+  const [menuName, setMenuName] = useState<Element | null>(null);
+  useEffect(() => {
+    // The shared header populates its light DOM when the custom element upgrades.
+    const menu = accountMenu.current;
+    if (!menu || !window.customElements) return;
+    let active = true;
+    void window.customElements.whenDefined('zoj-header-account').then(() => {
+      if (active)
+        setMenuName(menu.querySelector('.zoj-header__account-identity strong'));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const identity = session.accountId ?? tokenQueryIdentity(token);
   const { pathname, search, hash } = useLocation();
   useEffect(() => {
@@ -223,6 +240,7 @@ export default function ProblemsPage() {
                 'session-url': new URL('/api/header-session', accountUrl).href,
               })}
             {createElement('zoj-header-account', {
+              ref: accountMenu,
               state: token
                 ? 'signed-in'
                 : session.pending
@@ -249,6 +267,12 @@ export default function ProblemsPage() {
                 event.detail.waitUntil(session.logout());
               },
             })}
+            {menuName &&
+              access.profile?.handle &&
+              createPortal(
+                <UserTier tier={access.profile.user_tier} />,
+                menuName,
+              )}
           </div>
         </div>
         {createElement('zoj-contest-reminder', {

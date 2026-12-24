@@ -20,6 +20,7 @@ import {
   listPracticeSubmissions,
   listProblemSubmissions,
   type PracticeSubmission,
+  type ProblemsAccount,
   problemPath,
 } from '@/domains/practice/api';
 import { isPracticeSubmissionPending } from '@/domains/practice/submissionStatus';
@@ -246,13 +247,33 @@ function SubmissionHistory({
     )
       return;
     lastSettled.current = settledSnapshot;
+    const mine = scope === 'mine' && token ? data?.items[0] : undefined;
+    if (mine?.user_tier && mine.author_handle) {
+      client.setQueriesData<ProblemsAccount>(
+        { queryKey: ['practice', 'account'], type: 'active' },
+        (account) =>
+          account &&
+          account.handle === mine.author_handle &&
+          account.user_tier !== mine.user_tier
+            ? { ...account, user_tier: mine.user_tier }
+            : undefined,
+      );
+    }
     if (problemId)
       void client.invalidateQueries({
         queryKey: ['practice', 'problem', problemId],
       });
     void client.invalidateQueries({ queryKey: ['practice', 'catalog'] });
     void client.invalidateQueries({ queryKey: ['practice', 'workbooks'] });
-  }, [client, problemId, settledSnapshot, query.isPlaceholderData]);
+  }, [
+    client,
+    data,
+    scope,
+    token,
+    problemId,
+    settledSnapshot,
+    query.isPlaceholderData,
+  ]);
   return (
     <>
       <header className="practice-section-heading">

@@ -42,6 +42,44 @@ button.solver-handle:focus-visible {
   font-size: 20px;
   letter-spacing: -0.02em;
 }
+.solver-name {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.solver-name > .practice-operator-handle,
+.solver-nickname {
+  min-width: 0;
+}
+.solver-nickname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.solver-tier-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  width: 17px;
+  /* Allow room for the wings of upper-tier shields and keep names aligned. */
+  margin-inline: 4px;
+  line-height: 0;
+  vertical-align: middle;
+}
+.solver-tier-icon > .zoj-tier {
+  width: 100%;
+  pointer-events: none;
+}
+.solver-tier-icon > svg {
+  height: auto;
+}
+.solver-card .solver-tier-icon {
+  width: 22px;
+}
+.solver-card .solver-name,
 .solver-card .practice-operator-handle {
   min-width: 0;
   white-space: normal;

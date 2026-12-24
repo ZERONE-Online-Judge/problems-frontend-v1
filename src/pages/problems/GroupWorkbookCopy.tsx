@@ -1,3 +1,4 @@
+import { BadgeName } from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -189,7 +190,13 @@ export default function GroupWorkbookCopy({
                       <span>
                         <strong>{item.title}</strong>
                         <small>
-                          @{item.author_handle} · 문제 {item.problem_count}개{' '}
+                          <BadgeName
+                            tier={item.user_tier}
+                            admin={item.service_admin}
+                          >
+                            @{item.author_handle}
+                          </BadgeName>{' '}
+                          · 문제 {item.problem_count}개{' '}
                           {unavailable && ' · ' + unavailable}
                         </small>
                         {item.description && selected?.id === item.id && (

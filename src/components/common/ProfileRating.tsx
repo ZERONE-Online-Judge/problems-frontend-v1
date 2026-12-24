@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sprout } from 'lucide-react';
+import { UserTier } from './UserTier';
 import {
   ProblemTier,
   ProblemTierLabel,
@@ -23,13 +23,7 @@ export function RatingSummary({ rating: r }: { rating: Rating }) {
   return (
     <section className="solver-rating" aria-label="현재 레이팅">
       <div className="solver-tier">
-        <span aria-hidden>
-          {r.tier === '새싹' ? (
-            <Sprout size={42} color="#09835a" />
-          ) : (
-            <ProblemTier problem={{ difficulty: r.tier }} />
-          )}
-        </span>
+        <UserTier tier={r.tier} />
         <div>
           <strong>{r.tier}</strong>
           <span>

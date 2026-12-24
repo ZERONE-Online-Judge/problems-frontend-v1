@@ -25,7 +25,7 @@
   display: grid;
   place-items: center;
 }
-.solver-tier .zoj-tier {
+.solver-tier > .solver-tier-icon {
   width: 42px;
 }
 .solver-tier > div {
@@ -256,7 +256,7 @@
   .solver-tier b {
     font-size: 17px;
   }
-  .solver-tier .zoj-tier {
+  .solver-tier > .solver-tier-icon {
     width: 32px;
   }
   .solver-progress > div:first-child,

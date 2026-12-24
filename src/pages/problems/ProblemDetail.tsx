@@ -1,3 +1,5 @@
+import { BadgeName } from '@/components/common/AccountHandle';
+import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import { PracticeSettingsProvider } from '@/domains/practice/PracticeSettings';
 import { usePracticeSettings } from '@/domains/practice/usePracticeSettings';
@@ -633,7 +635,17 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
             {problem.author_name && (
               <div>
                 <dt>출제</dt>
-                <dd>@{problem.author_name}</dd>
+                <dd>
+                  <BadgeName
+                    tier={
+                      problemsHandlePattern.test(problem.author_name)
+                        ? problem.user_tier
+                        : null
+                    }
+                  >
+                    @{problem.author_name}
+                  </BadgeName>
+                </dd>
               </div>
             )}
             {origin && (

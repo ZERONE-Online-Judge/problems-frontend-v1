@@ -20,6 +20,7 @@ export type GroupSummary = GroupInput & {
   id: string;
   owner_handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   member_count: number;
   workbook_count: number;
   role: GroupRole | null;
@@ -30,6 +31,7 @@ export type GroupSummary = GroupInput & {
 export type GroupMember = {
   handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   role: GroupRole;
   joined_at: string;
 };
@@ -40,7 +42,9 @@ export type Group = GroupSummary & {
   sent_invitations?: {
     id: string;
     target_handle: string;
+    target_tier?: string | null;
     inviter_handle: string;
+    inviter_tier?: string | null;
     status: 'pending' | 'accepted' | 'declined';
     created_at: string;
   }[];
@@ -52,6 +56,7 @@ export type GroupInvitation = {
   group_name: string;
   inviter_handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   created_at: string;
   status: 'pending';
 };
@@ -62,6 +67,7 @@ export type GroupPost = {
   body: string;
   author_handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   created_at: string;
   can_delete: boolean;
   can_edit?: boolean;
@@ -72,6 +78,7 @@ export type GroupComment = {
   id: string;
   author_handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   body: string;
   created_at: string;
   can_delete: boolean;
@@ -80,6 +87,7 @@ export type GroupComment = {
 export type GroupMemberProgress = {
   handle: string;
   service_admin?: boolean;
+  user_tier?: string | null;
   attempted_count: number;
   solved_count: number;
   last_activity_at: string | null;
