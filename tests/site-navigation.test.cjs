@@ -207,7 +207,13 @@ test('menu groups the current service separately and keeps each link unique', (t
           'a[href$="/problems/workbooks"]',
         );
         assert.equal(workbooks.length, 1);
-        assert.equal(workbooks[0].nextElementSibling.textContent, '지원 언어');
+        assert.equal(
+          workbooks[0].previousElementSibling.textContent,
+          '알고리즘별로 풀기',
+        );
+        const tiers = menu.querySelectorAll('a[href$="/problems/tiers"]');
+        assert.equal(tiers.length, 1);
+        assert.equal(tiers[0].nextElementSibling.textContent, '지원 언어');
       }
       assert.equal(
         dialog.querySelector('[aria-current=page]').textContent,
