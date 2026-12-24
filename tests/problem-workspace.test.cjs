@@ -1662,6 +1662,33 @@ test('a positive partial score keeps the attempt unsolved and shows the submitte
   assert.equal(badge.title, '부분 정답 · 12 / 30점');
 });
 
+async function waitForResults() {
+  for (let i = 0; i < 30; i++) {
+    if (document.querySelector('.practice-submission-result')) return;
+    await flush();
+  }
+  assert.fail('submission history did not load');
+}
+
+test('runtime errors open an explanation on demand without disclosing the judge log', async () => {
+  submissions = [{
+    id: 'runtime', problem_id: '101', submission_number: 1, language: 'python311',
+    status: 'runtime_error', runtime_reason: 'IndexError', created_at: '2026-12-06T00:00:00Z',
+    author_handle: 'reader',
+  }];
+  await mount(guest, '/problems/101?view=status');
+  await waitForResults();
+  const trigger = button('런타임 에러');
+  assert.equal(trigger.getAttribute('aria-haspopup'), 'dialog');
+  assert.doesNotMatch(document.body.textContent, /IndexError/);
+  await click(trigger);
+  const dialog = document.querySelector('dialog[open]');
+  assert.match(dialog.textContent, /IndexError/);
+  assert.match(dialog.textContent, /인덱스 범위 초과/);
+  await click(dialog.querySelector('button[aria-label="닫기"]'));
+  assert.doesNotMatch(document.body.textContent, /IndexError/);
+});
+
 test('submission results use a single score badge and keep unscored verdicts', async () => {
   submissions = [
     ['accepted', 100],
@@ -1681,6 +1708,7 @@ test('submission results use a single score badge and keep unscored verdicts', a
     author_handle: 'reader',
   }));
   await mount(guest, '/problems/101?view=status');
+  await waitForResults();
   const results = [...document.querySelectorAll('.practice-submission-result')];
   assert.deepEqual(
     results.map((el) => [

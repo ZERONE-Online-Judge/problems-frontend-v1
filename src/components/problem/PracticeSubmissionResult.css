@@ -6,18 +6,25 @@
   gap: 5px 7px;
 }
 
-.practice-submission-result__verdict {
-  gap: 6px;
+.practice-submission-result
+  :is(.practice-submission-result__verdict, .zoj-problem-result) {
+  box-sizing: border-box;
+  width: 96px;
+  height: 26px;
+  padding: 0 6px;
+  justify-content: center;
   white-space: nowrap;
+}
+
+.practice-submission-result .zoj-runtime-trigger {
+  color: #9a2540;
+  background: #fae9ed;
 }
 
 .practice-submission-result__elapsed,
 .practice-submission-result__score {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.practice-submission-result__score {
   color: var(--practice-muted, var(--zoj-muted));
   font-size: 13px;
 }

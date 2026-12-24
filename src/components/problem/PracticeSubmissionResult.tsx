@@ -1,7 +1,12 @@
-import { ProblemResultBadge, scoreResult } from '@zoj/problem-workspace-ui';
+import {
+  ProblemResultBadge,
+  RuntimeErrorButton,
+  scoreResult,
+} from '@zoj/problem-workspace-ui';
 import '@zoj/problem-workspace-ui/result.css';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ModalDialog from '@/shared/ui/ModalDialog';
 import type { PracticeSubmission } from '@/domains/practice/api';
 import {
   isPracticeSubmissionPending,
@@ -19,6 +24,7 @@ type Props = {
   submission: Pick<
     PracticeSubmission,
     | 'status'
+    | 'runtime_reason'
     | 'created_at'
     | 'execution_started_at'
     | 'score'
@@ -53,6 +59,18 @@ export default function PracticeSubmissionResult({
     return () => window.clearInterval(interval);
   }, [pending]);
 
+  if (status === 'runtime_error' && !result) {
+    return (
+      <span className="practice-submission-result" role="status">
+        <RuntimeErrorButton
+          className="practice-verdict practice-submission-result__verdict"
+          reason={submission.runtime_reason}
+          Dialog={ModalDialog}
+        />
+      </span>
+    );
+  }
+
   const content =
     showScore && result ? (
       <span role="status">
@@ -71,16 +89,16 @@ export default function PracticeSubmissionResult({
         <span className="practice-submission-result__label" role="status">
           {result?.label ?? submissionStatusLabel(status)}
         </span>
-        {pending && (
-          <span className="practice-submission-result__elapsed">
-            {practiceSubmissionElapsedSeconds(submission)}초
-          </span>
-        )}
       </span>
     );
   return (
     <span className="practice-submission-result">
       {to ? <Link to={to}>{content}</Link> : content}
+      {pending && (
+        <span className="practice-submission-result__elapsed">
+          {practiceSubmissionElapsedSeconds(submission)}초
+        </span>
+      )}
       {showScore &&
         !result &&
         !pending &&

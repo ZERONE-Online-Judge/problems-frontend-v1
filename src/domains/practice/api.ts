@@ -118,6 +118,7 @@ export type PracticeProblem = ProblemSummary & {
 };
 
 export type PracticeSubmission = {
+  runtime_reason?: string | null;
   language_catalog?: string | null;
   language_catalog_digest?: string | null;
   runtime_profile_id?: string | null;
