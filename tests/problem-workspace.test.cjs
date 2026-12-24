@@ -2277,6 +2277,40 @@ test('profile and submission timestamp open without changing location', async ()
           avatar_emoji: '🐧',
           rank: 2,
           solved_count: 24,
+          unsolved_count: 1,
+          unsolved_problems: [{ id: '84', title: '시도한 문제' }],
+          submission_count: 28,
+          verdict_counts: { accepted: 26, partial: 1, compile_error: 1 },
+          languages: [
+            {
+              family: 'cpp',
+              submission_count: 28,
+              accepted_count: 26,
+              solved_count: 24,
+            },
+          ],
+          streak: { current: 2, longest: 5 },
+          today: '2026-01-01',
+          activity: [
+            { date: '2025-12-31', solved: 23, submissions: 26 },
+            { date: '2026-01-01', solved: 1, submissions: 2 },
+          ],
+          rating: {
+            tier: '실버 III',
+            score: 450,
+            floor: 400,
+            next_tier: '실버 II',
+            next_score: 500,
+            base: 435,
+            bonus: 15,
+            top_problems: [
+              { id: '45', title: '어려운 문제', difficulty: '다이아 II' },
+            ],
+            history: [
+              { date: '2025-12-31', score: 426 },
+              { date: '2026-01-01', score: 450 },
+            ],
+          },
           problems: path.endsWith('offset=20')
             ? [{ id: '27', title: '마지막 페이지' }]
             : [{ id: '7', title: '일곱 번째' }],
@@ -2296,7 +2330,10 @@ test('profile and submission timestamp open without changing location', async ()
     const dialog = document.querySelector('dialog');
     assert.match(dialog.textContent, /🐧@author/);
     assert.match(dialog.textContent, /2위/);
-    assert.equal(dialog.querySelector('a').getAttribute('href'), '/problems/7');
+    assert.equal(
+      dialog.querySelector('.solver-list a').getAttribute('href'),
+      '/problems/7',
+    );
     const pager = dialog.querySelector('nav[aria-label="푼 문제 페이지"]');
     assert.equal(
       pager.querySelector('.practice-pager__summary').textContent,
@@ -2305,11 +2342,101 @@ test('profile and submission timestamp open without changing location', async ()
     await click(pager.querySelector('[aria-label="3페이지"]'));
     await flush();
     assert.equal(
-      dialog.querySelector('a').getAttribute('href'),
+      dialog.querySelector('.solver-list a').getAttribute('href'),
       '/problems/27',
     );
     assert.equal(pager.querySelector('[aria-current="page"]').textContent, '3');
+    assert.match(dialog.textContent, /실버 II까지 50점/);
+    assert.match(dialog.textContent, /현재 스트릭 2일/);
+    assert.match(dialog.textContent, /최장 5일/);
+    assert.match(dialog.textContent, /1월 1일 · 제출 2건 · 새로 푼 문제 1개/);
+    await click(dialog.querySelector('[aria-label="이전 연도"]'));
+    assert.match(dialog.textContent, /12월 31일 · 제출 26건/);
+    assert.match(dialog.textContent, /부분 정답1/);
+    assert.equal(
+      dialog.querySelector('[data-solved=false] a').getAttribute('href'),
+      '/problems/84',
+    );
+    const tabs = dialog.querySelectorAll('.solver-tabs button');
+    await click(tabs[1]);
+    assert.match(dialog.textContent, /상위 문제 435점/);
+    assert.equal(
+      dialog.querySelector('.solver-badges a').getAttribute('href'),
+      '/problems/45',
+    );
+    await click(dialog.querySelector('.solver-periods button'));
+    assert.equal(dialog.querySelector('.solver-plot input').max, '89');
+    assert.match(dialog.textContent, /2026.01.01 450점/);
+    await click(tabs[2]);
+    assert.match(dialog.textContent, /92.9%/);
+    assert.equal(
+      dialog.querySelector('.solver-languages a').getAttribute('href'),
+      '/problems/status?handle=author&language_family=cpp',
+    );
     assert.equal(location(), url);
+  } finally {
+    apiMocks.requestProblems = original;
+  }
+});
+
+test('a new solver has no rank, calendar history or invented rating', async () => {
+  submissions = [
+    {
+      id: 'a1',
+      author_handle: 'author',
+      language: 'cpp17',
+      status: 'judging',
+      problem_id: '101',
+      created_at: new Date().toISOString(),
+    },
+  ];
+  const original = apiMocks.requestProblems;
+  apiMocks.requestProblems = async (path, opts) =>
+    path.startsWith('/public/profiles/author?')
+      ? {
+          handle: 'author',
+          rank: null,
+          solved_count: 0,
+          problems: [],
+          unsolved_count: 0,
+          unsolved_problems: [],
+          submission_count: 0,
+          verdict_counts: {},
+          languages: [],
+          activity: [],
+          today: '2024-02-29',
+          streak: { current: 0, longest: 0 },
+          rating: {
+            tier: '미배정',
+            score: 0,
+            floor: 0,
+            next_tier: '새싹',
+            next_score: 1,
+            base: 0,
+            bonus: 0,
+            top_problems: [],
+            history: [],
+          },
+        }
+      : original(path, opts);
+  try {
+    await mount(signedIn, '/problems/101?view=status');
+    await click(document.querySelector('.practice-table-handle'));
+    const dialog = document.querySelector('dialog');
+    assert.match(dialog.textContent, /미배정/);
+    assert.match(dialog.textContent, /현재 스트릭 0일/);
+    assert.equal(
+      dialog.querySelector('[aria-label="이전 연도"]').disabled,
+      true,
+    );
+    assert.equal(dialog.querySelectorAll('.solver-heat button').length, 60);
+    assert.equal(dialog.querySelector('.solver-counts dd').textContent, '—');
+    const tabs = dialog.querySelectorAll('.solver-tabs button');
+    await click(tabs[1]);
+    assert.equal(dialog.querySelector('.solver-plot'), null);
+    assert.match(dialog.textContent, /첫 문제를 풀면/);
+    await click(tabs[2]);
+    assert.match(dialog.textContent, /아직 제출 기록이 없습니다/);
   } finally {
     apiMocks.requestProblems = original;
   }

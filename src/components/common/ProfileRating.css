@@ -1,0 +1,270 @@
+.solver-rating {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 4vw, 52px);
+  padding: 16px 22px;
+  background: var(--zoj-surface);
+  border-radius: var(--zoj-radius-inset);
+}
+.solver-tier,
+.solver-tier > div,
+.solver-tier > div span,
+.solver-progress > div:first-child,
+.solver-section-title,
+.solver-periods,
+.solver-formula,
+.solver-graph-value,
+.solver-dates {
+  display: flex;
+  align-items: center;
+}
+.solver-tier {
+  gap: 14px;
+}
+.solver-tier > span {
+  display: grid;
+  place-items: center;
+}
+.solver-tier .zoj-tier {
+  width: 42px;
+}
+.solver-tier > div {
+  gap: 18px;
+}
+.solver-tier strong {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.solver-tier > div span {
+  color: var(--zoj-muted);
+  font-size: 13px;
+  gap: 7px;
+}
+.solver-tier b {
+  color: var(--zoj-accent);
+  font-size: 23px;
+  letter-spacing: -0.02em;
+}
+.solver-progress {
+  flex: 1;
+  min-width: 0;
+}
+.solver-progress > div:first-child,
+.solver-section-title,
+.solver-dates {
+  justify-content: space-between;
+  color: var(--zoj-muted);
+  gap: 8px;
+  font-size: 13px;
+}
+.solver-progress b,
+.solver-formula b {
+  color: var(--zoj-ink);
+}
+.solver-progress strong,
+.solver-graph-value b {
+  color: var(--zoj-accent);
+}
+.solver-track {
+  overflow: hidden;
+  height: 7px;
+  background: #e1e4ef;
+  border-radius: 100px;
+  margin-top: 7px;
+}
+.solver-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--zoj-accent);
+}
+.solver-rating-details {
+  display: grid;
+  gap: 20px;
+}
+.solver-formula {
+  gap: 4px 9px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--zoj-muted);
+}
+.solver-formula details {
+  margin-left: auto;
+}
+.solver-formula details[open] {
+  width: 100%;
+}
+.solver-formula summary,
+.solver-selected {
+  color: var(--zoj-accent);
+  font-weight: 620;
+  cursor: pointer;
+}
+.solver-formula details p {
+  margin: 6px 0 0;
+  word-break: keep-all;
+}
+.solver-formula b {
+  margin-left: 3px;
+}
+.solver-badges {
+  display: grid;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+  gap: 4px;
+  padding-block: 10px;
+}
+.solver-badges a {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 7px;
+}
+.solver-badges a[data-selected] {
+  background: var(--zoj-surface-hover);
+  outline: 1px solid var(--zoj-border-selected);
+}
+.solver-badges .zoj-tier {
+  width: 21px;
+  pointer-events: none;
+}
+.solver-selected {
+  font-size: 13px;
+}
+.solver-selected:hover {
+  text-decoration: underline;
+}
+.solver-history {
+  border-top: 1px solid var(--zoj-border);
+  padding-top: 16px;
+}
+.solver-periods {
+  padding: 3px;
+  background: var(--zoj-surface);
+  border-radius: var(--zoj-radius-control);
+  gap: 2px;
+}
+.solver-periods button {
+  padding: 4px 12px;
+  min-height: 30px;
+  font-weight: 600;
+  border-radius: 7px;
+}
+.solver-periods button[aria-pressed='true'] {
+  background: var(--zoj-surface-raised);
+  box-shadow: 0 1px 4px #2024411a;
+  color: var(--zoj-accent);
+}
+.solver-graph-value {
+  gap: 8px;
+  font-size: 13px;
+  color: var(--zoj-muted);
+}
+.solver-plot {
+  position: relative;
+  margin: 18px 7px 44px 42px;
+  height: clamp(112px, 16vh, 144px);
+  color: var(--zoj-accent);
+}
+.solver-plot svg,
+.solver-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.solver-plot input {
+  cursor: crosshair;
+  opacity: 0;
+  margin: 0;
+}
+.solver-plot:has(:focus-visible) {
+  outline: 2px solid var(--zoj-focus);
+  outline-offset: 4px;
+}
+.solver-axis {
+  position: absolute;
+  left: -42px;
+  transform: translateY(-50%);
+  width: calc(100% + 42px);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--zoj-muted);
+}
+.solver-axis:after {
+  content: '';
+  width: calc(100% - 42px);
+  border-top: 1px dashed var(--zoj-border);
+}
+.solver-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--zoj-accent);
+  box-shadow: 0 0 0 1px var(--zoj-accent);
+}
+.solver-dates {
+  position: absolute;
+  top: calc(100% + 7px);
+  width: 100%;
+  font-size: 11px;
+}
+@media (max-width: 950px) {
+  .solver-badges {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .solver-badges {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    max-width: 420px;
+  }
+}
+@media (max-width: 430px) {
+  .solver-badges {
+    gap: 2px;
+  }
+  .solver-badges a {
+    height: 32px;
+  }
+}
+@media (max-width: 360px) {
+  .solver-badges .zoj-tier {
+    width: 18px;
+  }
+}
+@media (max-width: 680px) {
+  .solver-rating {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+  }
+  .solver-tier {
+    gap: 10px;
+  }
+  .solver-tier > div {
+    flex: 1;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .solver-tier strong,
+  .solver-tier b {
+    font-size: 17px;
+  }
+  .solver-tier .zoj-tier {
+    width: 32px;
+  }
+  .solver-progress > div:first-child,
+  .solver-formula,
+  .solver-periods {
+    font-size: 12px;
+  }
+  .solver-periods button {
+    padding: 4px 9px;
+  }
+}

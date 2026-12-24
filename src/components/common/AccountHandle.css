@@ -18,34 +18,39 @@ button.solver-handle:focus-visible {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.solver-profile {
-  font-size: 14px;
+.zoj-modal-shell.solver-profile[data-size='xl'] {
+  max-width: 62rem;
+  height: min(54rem, var(--zoj-modal-height));
+  font-variant-numeric: tabular-nums;
+}
+.solver-profile .zoj-modal-header {
+  align-items: center;
+  padding: 16px var(--zoj-modal-padding);
 }
 .solver-card,
-.solver-counts dt,
-.solver-list a {
+.solver-all,
+.solver-tabs,
+.solver-list a,
+.solver-verdicts dl div,
+.solver-verdicts dt {
   display: flex;
   align-items: center;
 }
 .solver-card {
-  gap: 14px;
+  gap: 12px;
+  font-weight: 750;
   font-size: 20px;
-  line-height: 1.35;
   letter-spacing: -0.02em;
 }
-.solver-card strong {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .solver-avatar {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #eeedff;
+  background: #e8e6ff;
   color: var(--zoj-accent);
-  font-size: 25px;
+  font-size: 23px;
   font-weight: 700;
   flex: none;
   overflow: hidden;
@@ -55,64 +60,167 @@ button.solver-handle:focus-visible {
   height: 100%;
   object-fit: cover;
 }
+.solver-all {
+  gap: 3px;
+  color: var(--zoj-accent);
+  font-size: 13px;
+  font-weight: 620;
+  padding: 8px;
+}
+.solver-all:hover,
+.solver-languages a:hover {
+  text-decoration: underline;
+}
+.solver-message {
+  text-align: center;
+  padding: 36px var(--zoj-modal-padding);
+  color: var(--zoj-muted);
+}
+.solver-tabs {
+  border-bottom: 1px solid var(--zoj-border);
+  padding-inline: var(--zoj-modal-padding);
+  gap: 10px;
+}
+.solver-tabs button {
+  height: 46px;
+  color: var(--zoj-muted);
+  font-weight: 620;
+  padding-inline: 14px;
+  border-bottom: 2px solid transparent;
+}
+.solver-tabs button:hover,
+.solver-tabs button[aria-pressed='true'] {
+  color: var(--zoj-accent);
+}
+.solver-tabs button[aria-pressed='true'] {
+  border-color: currentColor;
+  font-weight: 720;
+}
+.solver-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: var(--zoj-modal-padding);
+  line-height: 1.5;
+}
+.solver-content > * + * {
+  margin-top: 20px;
+}
+.solver-content h3 {
+  font-size: 16px;
+  color: var(--zoj-ink);
+  letter-spacing: -0.02em;
+  font-weight: 720;
+}
+.solver-content h3 span {
+  font-size: 13px;
+  color: var(--zoj-muted);
+  font-weight: 560;
+  margin-left: 4px;
+}
 .solver-counts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: 18px 0 8px;
-  padding: 14px 0;
-  border-radius: 12px;
-  background: var(--zoj-surface);
+  grid-template-columns: repeat(4, 1fr);
 }
 .solver-counts > div {
-  padding: 0 18px;
+  text-align: center;
+  padding-inline: 6px;
 }
 .solver-counts > div + div {
   border-left: 1px solid var(--zoj-border);
 }
-.solver-counts dt {
+.solver-counts dt,
+.solver-verdicts dt {
   font-size: 13px;
-  gap: 6px;
   color: var(--zoj-muted);
-  font-weight: 550;
-}
-.solver-counts dt svg {
-  color: var(--zoj-accent);
+  font-weight: 540;
 }
 .solver-counts dd {
-  margin: 4px 0 0;
-  font-size: 20px;
+  margin: 3px 0 0;
+  font-size: 19px;
   font-weight: 720;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.solver-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 196px;
+  gap: 24px;
+  border-block: 1px solid var(--zoj-border);
+  padding-block: 20px;
+}
+.solver-verdicts {
+  border-left: 1px solid var(--zoj-border);
+  padding-left: 22px;
+}
+.solver-verdicts dl {
+  display: grid;
+  gap: 6px;
+  margin-top: 9px;
+}
+.solver-verdicts dl div {
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+.solver-verdicts dd {
+  font-weight: 620;
+}
+.solver-verdicts dt {
+  gap: 7px;
+}
+.solver-verdicts dt:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dot, #a8b1c4);
+}
+.solver-verdicts [data-verdict='accepted'] {
+  --dot: #109366;
+}
+.solver-verdicts [data-verdict='partial'] {
+  --dot: #3877e1;
+}
+.solver-verdicts [data-verdict='wrong_answer'] {
+  --dot: #de4c5d;
+}
+.solver-verdicts [data-verdict$='exceeded'] {
+  --dot: #d49842;
+}
+.solver-verdicts [data-verdict='runtime_error'] {
+  --dot: #9c67d8;
 }
 .solver-note,
 .solver-empty {
   color: var(--zoj-muted);
-  margin: 0;
   line-height: 1.6;
   font-size: 12px;
+  word-break: keep-all;
 }
-.solver-list-heading {
-  font-size: 15px;
-  margin: 22px 0 8px;
+.solver-activity .solver-note,
+.solver-empty {
+  margin-top: 6px;
 }
-.solver-profile .practice-pager {
-  padding: 14px 0 0;
+.solver-lists {
+  display: grid;
+  gap: 20px;
 }
 .solver-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 26px;
   padding: 0;
   list-style: none;
-  margin: 0;
+  margin: 8px 0 0;
 }
 .solver-list li {
-  border-top: 1px solid var(--zoj-border);
+  min-width: 0;
 }
 .solver-list a {
   gap: 8px;
-  min-height: 42px;
-  padding: 6px 0;
+  min-height: 38px;
   color: inherit;
   text-decoration: none;
-  line-height: 1.5;
 }
 .solver-list a:hover {
   color: var(--zoj-accent);
@@ -122,25 +230,141 @@ button.solver-handle:focus-visible {
   flex: none;
 }
 .solver-list a > span:first-child {
+  font-weight: 600;
   font-size: 13px;
-  color: var(--zoj-muted);
-  font-variant-numeric: tabular-nums;
+  color: #087952;
+}
+.solver-lists [data-solved='false'] .solver-list a > span:first-child {
+  color: #bc3549;
 }
 .solver-list a > span:last-child {
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 550;
 }
-@media (max-width: 380px) {
+.solver-profile .practice-pager {
+  padding: 14px 0 0;
+  margin-top: 6px;
+}
+.solver-languages table {
+  width: 100%;
+  margin: 12px 0;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.solver-languages :is(th, td) {
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--zoj-border);
+  white-space: nowrap;
+}
+.solver-languages th:first-child {
+  text-align: left;
+  width: 35%;
+}
+.solver-languages a {
+  color: var(--zoj-accent);
+}
+.solver-languages thead {
+  background: var(--zoj-surface);
+  color: var(--zoj-muted);
+  font-size: 13px;
+}
+.solver-languages .solver-track {
+  height: 4px;
+}
+@media (max-width: 965px) {
+  .solver-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .solver-verdicts {
+    border-left: 0;
+    padding: 0;
+  }
+  .solver-verdicts dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 32px;
+  }
+}
+@media (max-width: 640px) {
+  .solver-profile .zoj-modal-header {
+    gap: 6px;
+    padding: 12px var(--zoj-modal-padding);
+  }
+  .solver-profile .zoj-modal-header-actions {
+    gap: 4px;
+  }
+  .solver-all {
+    padding: 6px 2px;
+    font-size: 12px;
+  }
   .solver-card {
     font-size: 16px;
-    gap: 9px;
+    gap: 8px;
+    overflow-wrap: anywhere;
   }
   .solver-avatar {
-    width: 42px;
+    width: 35px;
+    height: 35px;
+    font-size: 19px;
+  }
+  .solver-tabs {
+    gap: 4px;
+  }
+  .solver-tabs button {
     height: 42px;
   }
+  .solver-content > * + * {
+    margin-top: 16px;
+  }
+  .solver-content h3 {
+    font-size: 15px;
+  }
+  .solver-counts dt {
+    font-size: 11px;
+  }
+  .solver-counts dd {
+    font-size: 16px;
+  }
   .solver-counts > div {
-    padding: 0 10px;
+    padding-inline: 2px;
+  }
+  .solver-overview {
+    padding-block: 14px;
+  }
+  .solver-list {
+    grid-template-columns: 1fr;
+  }
+  .solver-verdicts dl {
+    column-gap: 22px;
+  }
+  .solver-languages :is(th, td) {
+    font-size: 12px;
+    padding: 12px 3px;
+  }
+  .solver-languages th:first-child {
+    width: auto;
+  }
+}
+@media (max-width: 380px) {
+  .solver-all svg {
+    display: none;
+  }
+  .solver-verdicts dl {
+    gap: 8px 16px;
+  }
+  .solver-verdicts dl div,
+  .solver-verdicts dt {
+    font-size: 12px;
+  }
+  .solver-languages :is(th, td) {
+    font-size: 11px;
+  }
+  .solver-languages th[scope='row'] {
+    white-space: normal;
+    word-break: keep-all;
   }
 }
 /* Stretch the title link over the card without nesting its author button. */
