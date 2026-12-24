@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 import { problemPath, requestProblems } from '@/domains/practice/api';
@@ -242,6 +243,13 @@ export function ProfileStatistics({
             {name}
           </button>
         ))}
+        <Link
+          className="solver-all"
+          to={'/problems/status?handle=' + encodeURIComponent(p.handle)}
+          onClick={close}
+        >
+          제출 현황 <ArrowUpRight size={16} aria-hidden />
+        </Link>
       </nav>
       <div className="solver-content" key={section}>
         <RatingSummary rating={p.rating} />

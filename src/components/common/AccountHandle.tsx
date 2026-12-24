@@ -1,7 +1,5 @@
 import { createElement, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
 import ModalDialog from '@/shared/ui/ModalDialog';
 import { requestProblems } from '@/domains/practice/api';
 import { ProfileStatistics } from './ProfileStatistics';
@@ -67,17 +65,6 @@ function ProfileDialog({
       aria-label={handle + ' 님의 문제집 프로필'}
       size="xl"
       customBody
-      headerActions={
-        profile && (
-          <Link
-            className="solver-all"
-            to={'/problems/status?handle=' + encodeURIComponent(profile.handle)}
-            onClick={close}
-          >
-            제출 현황 <ArrowUpRight size={16} aria-hidden />
-          </Link>
-        )
-      }
       onClose={close}
       className="solver-profile"
     >

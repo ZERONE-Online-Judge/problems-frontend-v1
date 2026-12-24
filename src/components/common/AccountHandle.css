@@ -42,6 +42,11 @@ button.solver-handle:focus-visible {
   font-size: 20px;
   letter-spacing: -0.02em;
 }
+.solver-card .practice-operator-handle {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .solver-avatar {
   width: 44px;
   height: 44px;
@@ -61,6 +66,8 @@ button.solver-handle:focus-visible {
   object-fit: cover;
 }
 .solver-all {
+  margin-left: auto;
+  white-space: nowrap;
   gap: 3px;
   color: var(--zoj-accent);
   font-size: 13px;
@@ -349,6 +356,9 @@ button.solver-handle:focus-visible {
   }
 }
 @media (max-width: 380px) {
+  .solver-tabs button {
+    padding-inline: 9px;
+  }
   .solver-all svg {
     display: none;
   }
