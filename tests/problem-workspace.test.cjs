@@ -1657,7 +1657,48 @@ test('a positive partial score keeps the attempt unsolved and shows the submitte
   );
   await click(nav('내 제출'));
   const result = document.querySelector('.practice-submission-result');
-  assert.match(result.textContent, /부분 정답12 \/ 30점시간 초과/);
+  assert.equal(result.textContent, '12점');
+  const badge = result.querySelector('[data-score-tone="partial"]');
+  assert.equal(badge.title, '부분 정답 · 12 / 30점');
+});
+
+test('submission results use a single score badge and keep unscored verdicts', async () => {
+  submissions = [
+    ['accepted', 100],
+    ['time_limit_exceeded', 75],
+    ['wrong_answer', 0],
+    ['time_limit_exceeded', null],
+    ['accepted', null],
+  ].map(([status, score], index) => ({
+    id: 'submission-' + index,
+    problem_id: '101',
+    submission_number: index + 1,
+    language: 'cpp17',
+    status,
+    score,
+    max_score: score == null ? null : 100,
+    created_at: '2026-12-06T00:00:00Z',
+    author_handle: 'reader',
+  }));
+  await mount(guest, '/problems/101?view=status');
+  const results = [...document.querySelectorAll('.practice-submission-result')];
+  assert.deepEqual(
+    results.map((el) => [
+      el.textContent,
+      el.querySelector('[data-score-tone]')?.dataset.scoreTone,
+    ]),
+    [
+      ['100점', 'success'],
+      ['75점', 'partial'],
+      ['0점', 'danger'],
+      ['시간 초과', undefined],
+      ['정답', undefined],
+    ],
+  );
+  assert.equal(
+    results[1].querySelector('[data-score-tone]').title,
+    '부분 정답 · 75 / 100점',
+  );
 });
 
 test('problem return skips tabs and restores the exact catalog history entry', async () => {
