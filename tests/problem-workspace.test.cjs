@@ -617,6 +617,28 @@ const catalogPageSummary = () =>
   document.querySelector('.practice-catalog-footer .practice-pager__summary')
     ?.textContent;
 
+test('catalog uses the numbered status pager and keeps filters on direct jumps', async () => {
+  catalogTotal = 53;
+  const path = '/problems?q=sort&sort=popular';
+  await mountCatalog(guest, path);
+  const pager = () => document.querySelector('.practice-catalog-footer nav');
+  const current = () => pager().querySelector('[aria-current="page"]');
+  assert.equal(catalogPageSummary(), '현재 1 / 총 3페이지');
+  assert.deepEqual(
+    [...pager().querySelectorAll('button')].map((el) => el.textContent),
+    ['이전', '1', '2', '3', '다음'],
+  );
+  assert.equal(button('이전').disabled, true);
+  assert.equal(current().disabled, true);
+  await click(pager().querySelector('[aria-label="3페이지"]'));
+  assert.equal(location(), path + '&page=3');
+  assert.equal(catalogPageSummary(), '현재 3 / 총 3페이지');
+  assert.equal(current().textContent, '3');
+  assert.equal(button('다음').disabled, true);
+  await click(pager().querySelector('[aria-label="1페이지"]'));
+  assert.equal(location(), path);
+});
+
 test('catalog page size follows the account and keeps the first visible problem within the new page', async () => {
   catalogTotal = 162;
   const path = '/problems?q=sort&sort=popular&state=solved';
@@ -2254,8 +2276,10 @@ test('profile and submission timestamp open without changing location', async ()
           handle: 'author',
           avatar_emoji: '🐧',
           rank: 2,
-          solved_count: 1,
-          problems: [{ id: '7', title: '일곱 번째' }],
+          solved_count: 24,
+          problems: path.endsWith('offset=20')
+            ? [{ id: '27', title: '마지막 페이지' }]
+            : [{ id: '7', title: '일곱 번째' }],
         }
       : original(path, opts);
   try {
@@ -2273,6 +2297,18 @@ test('profile and submission timestamp open without changing location', async ()
     assert.match(dialog.textContent, /🐧@author/);
     assert.match(dialog.textContent, /2위/);
     assert.equal(dialog.querySelector('a').getAttribute('href'), '/problems/7');
+    const pager = dialog.querySelector('nav[aria-label="푼 문제 페이지"]');
+    assert.equal(
+      pager.querySelector('.practice-pager__summary').textContent,
+      '현재 1 / 총 3페이지',
+    );
+    await click(pager.querySelector('[aria-label="3페이지"]'));
+    await flush();
+    assert.equal(
+      dialog.querySelector('a').getAttribute('href'),
+      '/problems/27',
+    );
+    assert.equal(pager.querySelector('[aria-current="page"]').textContent, '3');
     assert.equal(location(), url);
   } finally {
     apiMocks.requestProblems = original;

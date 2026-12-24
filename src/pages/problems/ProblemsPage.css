@@ -401,15 +401,8 @@
   padding: 0;
   text-align: left;
 }
-.practice-pager {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--practice-border);
-  color: var(--practice-muted);
-  font-size: 13px;
+.practice-submission-history {
+  scroll-margin-top: calc(var(--zoj-sticky-header-height, 65px) + 16px);
 }
 .practice-inner-nav {
   display: flex;

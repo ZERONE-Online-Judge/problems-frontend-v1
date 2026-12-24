@@ -1,7 +1,7 @@
 import { createElement, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Trophy, CheckCircle2 } from 'lucide-react';
+import { Trophy, CheckCircle2 } from 'lucide-react';
 import ModalDialog from '@/shared/ui/ModalDialog';
 import {
   problemPath,
@@ -10,6 +10,7 @@ import {
 } from '@/domains/practice/api';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import { ProblemTier } from '@/components/problem/ProblemTier';
+import { ProblemsPager } from './ProblemsPager';
 import './AccountHandle.css';
 
 type Profile = {
@@ -65,7 +66,6 @@ function ProfileDialog({
     placeholderData: (previous) => previous,
   });
   const profile = query.data;
-  const pages = Math.ceil((profile?.solved_count ?? 0) / pageSize);
   return (
     <ModalDialog
       title="문제집 프로필"
@@ -128,32 +128,7 @@ function ProfileDialog({
           <p className="solver-note">
             공개 문제를 푼 개수로 순위를 매깁니다. 같은 개수는 공동 순위입니다.
           </p>
-          <div className="solver-list-heading">
-            <h3>푼 문제</h3>
-            {pages > 1 && (
-              <nav aria-label="푼 문제 페이지">
-                <button
-                  type="button"
-                  aria-label="이전 페이지"
-                  disabled={!page || query.isPlaceholderData}
-                  onClick={() => setPage(page - 1)}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <span aria-live="polite">
-                  {page + 1} / {pages}
-                </span>
-                <button
-                  type="button"
-                  aria-label="다음 페이지"
-                  disabled={page + 1 >= pages || query.isPlaceholderData}
-                  onClick={() => setPage(page + 1)}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </nav>
-            )}
-          </div>
+          <h3 className="solver-list-heading">푼 문제</h3>
           {profile.solved_count ? (
             <ol aria-busy={query.isPlaceholderData} className="solver-list">
               {profile.problems.map((problem) => (
@@ -169,6 +144,15 @@ function ProfileDialog({
           ) : (
             <p className="solver-empty">아직 푼 공개 문제가 없습니다.</p>
           )}
+          <ProblemsPager
+            label="푼 문제 페이지"
+            page={page}
+            pageSize={pageSize}
+            count={profile.problems.length}
+            total={profile.solved_count}
+            disabled={query.isPlaceholderData}
+            onPageChange={setPage}
+          />
         </>
       )}
     </ModalDialog>

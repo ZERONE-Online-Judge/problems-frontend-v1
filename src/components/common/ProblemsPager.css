@@ -1,0 +1,80 @@
+.practice-pager {
+  container: practice-pager / inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--zoj-border);
+  color: var(--zoj-muted);
+  font-size: 13px;
+}
+
+.practice-pager__summary {
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-pager__summary strong {
+  color: var(--practice-ink, var(--zoj-ink));
+}
+
+.practice-pager__controls,
+.practice-pager__numbers {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+
+.practice-pager__controls {
+  gap: 8px;
+}
+
+.practice-pager__numbers {
+  gap: 4px;
+}
+
+.practice-pager .practice-pager__number {
+  min-width: 36px;
+  padding-inline: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-pager__number[aria-current='page'] {
+  border-color: var(--practice-accent, var(--zoj-accent));
+  background: var(--practice-tint, #f0edff);
+  color: var(--practice-accent, var(--zoj-accent));
+  opacity: 1;
+  font-weight: 750;
+}
+
+.practice-pager__gap {
+  padding-inline: 2px;
+}
+
+@container practice-pager (width < 400px) {
+  .practice-pager__controls:has(.practice-pager__gap),
+  .practice-pager__controls:has(.practice-pager__number:nth-of-type(4)) {
+    gap: 4px;
+    .practice-button {
+      min-width: 32px;
+      padding-inline: 5px;
+    }
+    .practice-pager__numbers {
+      gap: 2px;
+    }
+    .practice-pager__gap {
+      padding: 0;
+    }
+  }
+}
+
+@container practice-pager (width < 310px) {
+  .practice-pager__gap,
+  .practice-pager [data-distant] {
+    display: none;
+  }
+}

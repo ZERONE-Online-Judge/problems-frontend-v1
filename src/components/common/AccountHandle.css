@@ -23,8 +23,6 @@ button.solver-handle:focus-visible {
 }
 .solver-card,
 .solver-counts dt,
-.solver-list-heading,
-.solver-list-heading nav,
 .solver-list a {
   display: flex;
   align-items: center;
@@ -94,35 +92,11 @@ button.solver-handle:focus-visible {
   font-size: 12px;
 }
 .solver-list-heading {
-  justify-content: space-between;
+  font-size: 15px;
   margin: 22px 0 8px;
 }
-.solver-list-heading h3 {
-  font-size: 15px;
-  margin: 0;
-}
-.solver-list-heading nav {
-  gap: 8px;
-  font-size: 12px;
-  color: var(--zoj-muted);
-}
-.solver-list-heading button {
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--zoj-border);
-  border-radius: 8px;
-  width: 32px;
-  height: 32px;
-  color: var(--zoj-ink);
-  background: transparent;
-  cursor: pointer;
-}
-.solver-list-heading button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.solver-list-heading button:enabled:hover {
-  background: var(--zoj-surface-hover);
+.solver-profile .practice-pager {
+  padding: 14px 0 0;
 }
 .solver-list {
   padding: 0;
