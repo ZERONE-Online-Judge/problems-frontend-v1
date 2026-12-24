@@ -533,13 +533,6 @@ function ProblemsNavigation({
       </NavLink>
       <NavLink
         className={className}
-        to={problemsPages.workbooks.path}
-        onClick={onNavigate}
-      >
-        {problemsPages.workbooks.title}
-      </NavLink>
-      <NavLink
-        className={className}
         to={problemsPages.tiers.path}
         onClick={onNavigate}
       >
@@ -590,6 +583,13 @@ function ProblemsNavigation({
         onClick={onNavigate}
       >
         {problemsPages.publish.title}
+      </NavLink>
+      <NavLink
+        className={className}
+        to={problemsPages.workbooks.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.workbooks.title}
       </NavLink>
       <NavLink
         className={className}

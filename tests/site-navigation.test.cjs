@@ -202,6 +202,13 @@ test('menu groups the current service separately and keeps each link unique', (t
     const links = Array.from(dialog.querySelectorAll('a'), (a) => a.href);
     assert.equal(links.length, new Set(links).size);
     if (product === 'problems') {
+      for (const menu of [host.querySelector('.zs-tabs'), dialog]) {
+        const workbooks = menu.querySelectorAll(
+          'a[href$="/problems/workbooks"]',
+        );
+        assert.equal(workbooks.length, 1);
+        assert.equal(workbooks[0].nextElementSibling.textContent, '지원 언어');
+      }
       assert.equal(
         dialog.querySelector('[aria-current=page]').textContent,
         '단계별로 풀기',
