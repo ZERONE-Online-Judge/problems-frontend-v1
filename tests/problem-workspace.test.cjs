@@ -1079,11 +1079,11 @@ test('guest deep links preserve public status and shortest ordering', async () =
   assert.equal(nav('채점현황').getAttribute('aria-current'), 'page');
 });
 
-test('personal and public submission tabs stay in the same problem and show per-problem numbers', async () => {
+test('personal and public submission tabs use the same global number and preserve the source link', async () => {
   submissions = [
     {
       id: 'mine',
-      submission_number: 3,
+      submission_number: 60123,
       problem_id: '101',
       language: 'cpp17',
       status: 'accepted',
@@ -1098,7 +1098,7 @@ test('personal and public submission tabs stay in the same problem and show per-
   assert.equal(location(), '/problems/101?view=mine');
   assert.equal(
     document.querySelector('.practice-submission-number').textContent,
-    '3',
+    '60123',
   );
   assert.equal(calls.find(([kind]) => kind === 'submissions')[3], 'mine');
   await click(nav('채점현황'));
@@ -1106,6 +1106,10 @@ test('personal and public submission tabs stay in the same problem and show per-
   assert.equal(
     calls.filter(([kind]) => kind === 'submissions').at(-1)[3],
     'all',
+  );
+  assert.equal(
+    document.querySelector('.practice-submission-number a').getAttribute('href'),
+    '/problems/status?submission_id=60123',
   );
   const ownSource = document.querySelector('.practice-language-link');
   await click(ownSource);

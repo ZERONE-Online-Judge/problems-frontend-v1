@@ -35,7 +35,10 @@ import {
   type SubmissionPaginationScope,
 } from '@/domains/practice/submissionPagination';
 import { SubmissionGuide } from './WorkspaceViewGuide';
-import { PracticeSubmissionTabs } from './PublicSubmissions';
+import {
+  PracticeSubmissionTabs,
+  SubmissionNumberLink,
+} from './PublicSubmissions';
 import {
   ProblemsError,
   ProblemsGate,
@@ -376,7 +379,7 @@ function SubmissionHistory({
                 {data.items.map((item, index) => (
                   <tr key={item.id}>
                     <td className="practice-submission-number">
-                      {item.submission_number ?? '—'}
+                      <SubmissionNumberLink value={item.submission_number} />
                     </td>
                     {scope === 'all' && (
                       <td>

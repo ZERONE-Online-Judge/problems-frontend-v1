@@ -42,6 +42,18 @@ const queueReasons = {
   insufficient_data: '예상 대기 시간을 계산할 기록이 충분하지 않습니다.',
 };
 
+export function SubmissionNumberLink({ value }: { value?: number }) {
+  if (!value) return <>—</>;
+  return (
+    <Link
+      to={`/problems/status?submission_id=${value}`}
+      title={`제출 #${value} 보기`}
+    >
+      {value}
+    </Link>
+  );
+}
+
 export function PracticeSubmissionTabs({ mine = false }: { mine?: boolean }) {
   return (
     <nav className="practice-feed-tabs" aria-label="제출 현황 메뉴">
@@ -249,15 +261,7 @@ export default function PublicSubmissions({
                   {data.items.map((item) => (
                     <tr key={item.id}>
                       <td>
-                        <Link
-                          to={{
-                            search:
-                              '?submission_id=' + encodeURIComponent(item.id),
-                          }}
-                          title={item.id}
-                        >
-                          {item.submission_number ?? '—'}
-                        </Link>
+                        <SubmissionNumberLink value={item.submission_number} />
                       </td>
                       <td>
                         {item.author_handle ? (
