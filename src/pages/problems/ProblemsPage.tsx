@@ -87,6 +87,7 @@ const WorkbookSteps = lazy(() => import('../workbooks/WorkbookSteps'));
 const ProblemsJudgeGuide = lazy(() => import('./ProblemsJudgeGuide'));
 
 export default function ProblemsPage() {
+  const navigate = useNavigate();
   const session = useProblemsSession();
   const token = session.accessToken;
   const mobileMenu = useRef<HTMLDetailsElement>(null);
@@ -131,6 +132,7 @@ export default function ProblemsPage() {
     queryKey: ['practice', 'groups', 'counts', identity],
     queryFn: ({ signal }) => getGroupCounts(registeredToken!, signal),
     enabled: Boolean(registeredToken),
+    staleTime: 60_000,
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
     retry: false,
@@ -161,7 +163,38 @@ export default function ProblemsPage() {
       <a className="practice-skip" href="#practice-content">
         본문으로 이동
       </a>
-      <header className="zoj-header">
+      <header
+        className="zoj-header"
+        onClick={(event) => {
+          // The shared navigation renders ordinary anchors, including on mobile.
+          if (
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.shiftKey ||
+            !(event.target instanceof Element)
+          )
+            return;
+          const link = event.target.closest<HTMLAnchorElement>(
+            'zoj-site-nav a[href]',
+          );
+          if (
+            !link ||
+            link.origin !== window.location.origin ||
+            link.hasAttribute('download') ||
+            (link.target && link.target !== '_self') ||
+            !/^\/(?:problems(?:\/.*)?|judge-status|help|support\/contact)?$/.test(
+              link.pathname,
+            )
+          )
+            return;
+          event.preventDefault();
+          navigate(link.pathname + link.search + link.hash);
+          window.scrollTo(0, 0);
+        }}
+      >
         <div className="zoj-header__inner">
           <details
             key={pathname}
@@ -240,8 +273,12 @@ export default function ProblemsPage() {
                 'account-email': session.account.email,
                 'session-url': new URL('/api/header-session', accountUrl).href,
               })}
-            {token && accountUrl && session.account?.email &&
-              createElement('zoj-inbox', { 'account-email': session.account.email })}
+            {token &&
+              accountUrl &&
+              session.account?.email &&
+              createElement('zoj-inbox', {
+                'account-email': session.account.email,
+              })}
             {createElement('zoj-header-account', {
               ref: accountMenu,
               state: token

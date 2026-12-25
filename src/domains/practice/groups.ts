@@ -1,4 +1,4 @@
-import { requestProblems } from './api';
+import { requestProblems, type AvatarFields } from './api';
 import type { Workbook } from './workbooks';
 
 export const groupsPath = '/problems/groups';
@@ -39,7 +39,7 @@ export type GroupMember = {
 export type Group = GroupSummary & {
   members: GroupMember[];
   workbooks: Workbook[];
-  sent_invitations?: {
+  sent_invitations?: (AvatarFields & {
     id: string;
     target_handle: string;
     target_tier?: string | null;
@@ -47,7 +47,7 @@ export type Group = GroupSummary & {
     inviter_tier?: string | null;
     status: 'pending' | 'accepted' | 'declined';
     created_at: string;
-  }[];
+  })[];
 };
 
 export type GroupInvitation = {
@@ -217,6 +217,20 @@ export function setGroupMemberRole(
   return requestProblems<Group>(
     groupResource(id) + '/members/' + encodeURIComponent(handle) + '/role',
     { method: 'PUT', token, body: { role } },
+  );
+}
+
+export function cancelGroupInvitation(
+  token: string,
+  group: string,
+  id: string,
+) {
+  return requestProblems<void>(
+    groupResource(group) + '/invitations/' + encodeURIComponent(id),
+    {
+      method: 'DELETE',
+      token,
+    },
   );
 }
 

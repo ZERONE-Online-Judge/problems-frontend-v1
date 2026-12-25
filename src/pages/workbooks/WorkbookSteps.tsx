@@ -51,7 +51,7 @@ function StepRow({ item, chapter }: { item: WorkbookStep; chapter: string }) {
           <span className="sr-only">단계</span>
         </span>
         <div className="step-copy">
-          <strong>{item.title.replace(/^\d+단계 · /, '')}</strong>
+          <strong>{item.title.replace(/^\d+단계 \u00b7 /, '')}</strong>
           <p>{item.description}</p>
         </div>
         <div className="step-result" data-complete={complete}>
@@ -97,6 +97,7 @@ export default function WorkbookSteps({ access }: { access: ProblemsAccess }) {
   const chapters = [...new Set(items.map((item) => item.chapter))];
   const chapter = search.get('chapter');
   const active = chapter && chapters.includes(chapter) ? chapter : '';
+  const ChapterIcon = chapterIcons[chapters.indexOf(active)] ?? BookOpen;
   const visible = active
     ? items.filter((item) => item.chapter === active)
     : items;
@@ -143,7 +144,7 @@ export default function WorkbookSteps({ access }: { access: ProblemsAccess }) {
           </nav>
           <div className="learning-summary">
             <span>
-              {visible.length}단계 · {count}문제
+              {visible.length}단계 {count}문제
             </span>
             {personal ? (
               <span className="learning-progress">
@@ -160,25 +161,96 @@ export default function WorkbookSteps({ access }: { access: ProblemsAccess }) {
               <span>로그인하면 내 진도를 볼 수 있습니다.</span>
             )}
           </div>
-          {chapters.map((name, i) => {
-            if (active && active !== name) return null;
-            const rows = items.filter((item) => item.chapter === name);
-            const Icon = chapterIcons[i] ?? BookOpen;
-            return (
-              <section className="practice-card learning-chapter" key={name}>
-                <header>
-                  <Icon size={20} aria-hidden />
-                  <h2>{name}</h2>
-                  <span>{personal ? '내가 푼 문제 / 전체' : '문제 수'}</span>
-                </header>
-                <ol>
-                  {rows.map((item) => (
-                    <StepRow key={item.id} item={item} chapter={active} />
-                  ))}
-                </ol>
-              </section>
-            );
-          })}
+          {active ? (
+            <section className="practice-card learning-chapter">
+              <header>
+                <ChapterIcon size={20} aria-hidden />
+                <h2>{active}</h2>
+                <span>{personal ? '내가 푼 문제 / 전체' : '문제 수'}</span>
+              </header>
+              <ol>
+                {visible.map((item) => (
+                  <StepRow key={item.id} item={item} chapter={active} />
+                ))}
+              </ol>
+            </section>
+          ) : (
+            <div className="practice-card learning-overview">
+              <table aria-label="전체 과정 한눈에 보기">
+                <thead>
+                  <tr>
+                    <th scope="col">과정</th>
+                    <th scope="col">단계</th>
+                    <th scope="col">{personal ? '해결 / 전체' : '문제 수'}</th>
+                    {personal && <th scope="col">진행률</th>}
+                    <th scope="col">
+                      <span className="sr-only">과정 보기</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chapters.map((name, i) => {
+                    const rows = items.filter((item) => item.chapter === name);
+                    const Icon = chapterIcons[i] ?? BookOpen;
+                    const chapterTotals = totals(rows);
+                    const percent = chapterTotals.count
+                      ? Math.floor(
+                          (chapterTotals.solved * 100) / chapterTotals.count,
+                        )
+                      : 0;
+                    return (
+                      <tr
+                        key={name}
+                        data-current={personal && next?.chapter === name}
+                      >
+                        <th scope="row">
+                          <Link
+                            to={{
+                              search:
+                                '?' + new URLSearchParams({ chapter: name }),
+                            }}
+                          >
+                            <Icon size={19} aria-hidden />
+                            {name}
+                          </Link>
+                        </th>
+                        <td>
+                          {rows[0].step}
+                          {rows.length > 1 && '–' + rows[rows.length - 1].step}
+                        </td>
+                        <td>
+                          {personal && (
+                            <>
+                              <b>{chapterTotals.solved}</b> /{' '}
+                            </>
+                          )}
+                          {chapterTotals.count}
+                        </td>
+                        {personal && (
+                          <td>
+                            <div
+                              className="chapter-progress"
+                              data-done={percent === 100}
+                            >
+                              <progress
+                                aria-label={name + ' 진행률'}
+                                value={percent}
+                                max={100}
+                              />
+                              {percent}%
+                            </div>
+                          </td>
+                        )}
+                        <td>
+                          <ChevronRight size={17} aria-hidden />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       )}
     </div>

@@ -177,18 +177,9 @@
   justify-content: start;
 }
 
-.practice-group-invite,
-.practice-group-danger {
-  border-top: 1px solid var(--practice-border);
-}
-
 .practice-group-invite h3 {
   font-size: 15px;
   font-weight: 680;
-}
-
-.practice-group-danger {
-  padding: 14px 20px;
 }
 
 .practice-group-board-form {
@@ -460,5 +451,152 @@
   .group-workbook-row > button {
     justify-self: end;
     margin-bottom: 12px;
+  }
+}
+
+.group-editor .group-settings-actions {
+  justify-content: space-between;
+  flex-flow: row nowrap;
+  gap: 12px;
+}
+.group-editor .group-settings-actions .practice-button {
+  width: auto;
+  white-space: nowrap;
+}
+.practice-group-invite,
+.sent-invitations {
+  padding: 20px clamp(14px, 3vw, 24px);
+  border-top: 1px solid var(--practice-border);
+}
+.practice-group-invite h3,
+.sent-invitations h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 16px;
+  margin: 0;
+}
+.practice-group-invite h3 svg,
+.sent-invitations h3 span {
+  color: var(--practice-accent);
+}
+.practice-group-invite .practice-group-invite-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  max-width: 680px;
+}
+.practice-group-invite .practice-field {
+  min-width: 0;
+}
+.sent-invitations h3 span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sent-invitations p,
+.sent-invitations summary {
+  font-size: 14px;
+  margin-top: 16px;
+  color: var(--practice-muted);
+}
+.sent-invitations summary {
+  cursor: pointer;
+  font-weight: 600;
+  width: fit-content;
+}
+.sent-invitations-list {
+  padding: 0;
+  list-style: none;
+  margin: 12px 0 0;
+}
+.sent-invitations-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+}
+.sent-invitations-list li + li {
+  border-top: 1px solid var(--practice-border);
+}
+.invitation-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #eef0fb;
+  color: #5046c9;
+  font-size: 19px;
+  font-weight: 650;
+}
+.invitation-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.invitation-person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.invitation-meta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--practice-muted);
+  display: flex;
+  gap: 4px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.invitation-state {
+  padding: 5px 9px;
+  border-radius: 7px;
+  color: #596279;
+  background: #eef1f5;
+  font-weight: 650;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.invitation-state[data-status='pending'] {
+  color: #5144bf;
+  background: #efeeff;
+}
+.invitation-state[data-status='accepted'] {
+  color: #07744b;
+  background: #e2f6ed;
+}
+.sent-invitations-list .practice-button {
+  min-height: 36px;
+}
+@media (max-width: 580px) {
+  .practice-group-invite .practice-group-invite-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sent-invitations-list li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .sent-invitations-list button.practice-button {
+    grid-column: 3;
+    grid-row: 2;
+    min-height: 40px;
+  }
+  .sent-invitations-list .invitation-person {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .sent-invitations-list .invitation-state {
+    grid-column: 3;
+    justify-self: center;
+  }
+  .sent-invitations-list .invitation-avatar {
+    grid-row: 1 / span 2;
+    align-self: start;
+    width: 33px;
+    height: 33px;
+  }
+  .group-editor .group-settings-actions .practice-button {
+    padding-inline: 12px;
+    min-width: 0;
   }
 }

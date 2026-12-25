@@ -3027,6 +3027,15 @@ test('learning path isolates personal progress and resumes the first unfinished 
   await render(signedIn);
   assert.equal(start(), '/problems/workbooks/book1');
   assert.equal(document.querySelector('.learning-progress progress').value, 7);
+  assert.equal(document.querySelectorAll('.learning-step').length, 0);
+  assert.equal(
+    document.querySelectorAll('.learning-overview tbody tr').length,
+    2,
+  );
+  assert.equal(document.querySelector('.chapter-progress progress').value, 58);
+  await click(document.querySelector('.learning-overview tbody a'));
+  assert.equal(document.querySelectorAll('.learning-step').length, 2);
+  assert.equal(document.querySelector('.learning-overview'), null);
   assert.equal(
     document.querySelectorAll('.step-result[data-complete=true]').length,
     1,
@@ -3292,6 +3301,37 @@ test('only the next catalog page is prefetched, with the current account, filter
     'number',
     undefined,
   ]);
+});
+
+test('catalog waits for rows and preserves the table while replacing a page', async (t) => {
+  let resolve;
+  t.mock.method(
+    apiMocks,
+    'listProblems',
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  await mountCatalog(guest);
+  assert.ok(document.querySelector('.catalog-skeleton'));
+  assert.equal(document.querySelector('.practice-catalog-table'), null);
+  const finish = async (title) => {
+    await act(async () =>
+      resolve({ items: [{ ...baseProblem, title }], total: 50 }),
+    );
+    await flush();
+  };
+  await finish('첫 목록');
+  const table = document.querySelector('.practice-catalog-table');
+  await click(button('다음'));
+  assert.ok(table.isConnected);
+  assert.match(table.textContent, /첫 목록/);
+  assert.ok(table.closest('[inert]'));
+  assert.equal(button('다음').disabled, true);
+  await finish('새 목록');
+  assert.match(table.textContent, /새 목록/);
+  assert.equal(table.closest('[inert]'), null);
 });
 
 test('catalog overlaps profile and settings lookup but waits for both before loading rows', async (t) => {

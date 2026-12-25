@@ -23,7 +23,6 @@ import {
 import {
   ProblemsError,
   ProblemsGate,
-  ProblemsLoading,
   ProblemsPager,
   type ProblemsAccess,
 } from './parts';
@@ -137,7 +136,12 @@ function Catalog({
   const query = useQuery({
     ...pageOptions(page),
     enabled: !needsAccount && !loadingSize,
+    placeholderData: (previous, source) =>
+      source?.queryKey[2] === tokenQueryIdentity(access.token)
+        ? previous
+        : undefined,
   });
+  const replacing = query.isPlaceholderData || changingPage;
   const items = query.data?.items ?? [];
   const total = needsAccount ? undefined : query.data?.total;
   const preloadNext = useEffectEvent(() => {
@@ -159,6 +163,7 @@ function Catalog({
     // more requests. Allow a quick filter or page-size change to cancel it.
     if (
       loadingSize ||
+      replacing ||
       markedOnly ||
       query.isFetching ||
       !query.isSuccess ||
@@ -171,6 +176,7 @@ function Catalog({
     return () => window.clearTimeout(timer);
   }, [
     loadingSize,
+    replacing,
     markedOnly,
     query.isFetching,
     query.isSuccess,
@@ -182,6 +188,7 @@ function Catalog({
   useEffect(() => {
     if (
       loadingSize ||
+      replacing ||
       total == null ||
       page === 0 ||
       page * pageSize < total ||
@@ -193,7 +200,16 @@ function Catalog({
     if (last > 1) next.set('page', String(last));
     else next.delete('page');
     setSearch(next, { replace: true });
-  }, [loadingSize, total, page, pageSize, query.isFetching, search, setSearch]);
+  }, [
+    loadingSize,
+    replacing,
+    total,
+    page,
+    pageSize,
+    query.isFetching,
+    search,
+    setSearch,
+  ]);
 
   return (
     <>
@@ -252,9 +268,18 @@ function Catalog({
               {() => null}
             </ProblemsGate>
           </div>
-        ) : loadingSize || query.isPending ? (
-          <div className="practice-card">
-            <ProblemsLoading>문제 목록을 불러오는 중입니다.</ProblemsLoading>
+        ) : query.isPending ||
+          (loadingSize && !query.data) ||
+          (replacing && !items.length) ? (
+          <div className="practice-card catalog-skeleton" role="status">
+            <span className="sr-only">문제 목록을 불러오는 중입니다.</span>
+            {Array.from({ length: 10 }, (_, i) => (
+              <div key={i} aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
+            ))}
           </div>
         ) : query.isError ? (
           <div className="practice-card">
@@ -276,6 +301,7 @@ function Catalog({
           </div>
         ) : (
           <ProblemListTable
+            pending={replacing}
             items={items}
             headingId="problem-catalog-title"
             label={markedOnly ? '북마크' : '문제 목록'}
@@ -295,9 +321,10 @@ function Catalog({
             </button>
           </p>
         )}
-        {!needsAccount && !loadingSize && query.data && (
+        {!needsAccount && query.data && (
           <div className="practice-catalog-footer">
             <ProblemsPager
+              disabled={replacing}
               showSinglePageSummary
               page={page}
               pageSize={pageSize}

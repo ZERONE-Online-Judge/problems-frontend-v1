@@ -1,7 +1,9 @@
+import ProfileAvatar from '@/components/common/ProfileAvatar';
+import SubmissionTime from '@/components/problem/SubmissionTime';
 import AccountHandle from '@/components/common/AccountHandle';
 import './PracticeComposer.css';
 import { CollectionCard } from '@/components/problem/CollectionCard';
-import { Users, LockKeyhole, Globe2, BookOpen } from 'lucide-react';
+import { MailPlus, Users, LockKeyhole, Globe2, BookOpen } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -15,6 +17,7 @@ import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   canManageGroup,
+  cancelGroupInvitation,
   deleteGroup,
   getGroup,
   getGroupInvitations,
@@ -401,7 +404,17 @@ function GroupsBack() {
   );
 }
 
-function GroupForm({ token, group }: { token: string; group?: Group }) {
+function GroupForm({
+  token,
+  group,
+  onDelete,
+  deleting,
+}: {
+  token: string;
+  group?: Group;
+  onDelete?: () => void;
+  deleting?: boolean;
+}) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [name, setName] = useState(group?.name ?? '');
@@ -427,7 +440,7 @@ function GroupForm({ token, group }: { token: string; group?: Group }) {
       className="practice-form practice-composer group-editor"
       onSubmit={(event) => {
         event.preventDefault();
-        if (name.trim() && !update.isPending) update.mutate();
+        if (name.trim() && !update.isPending && !deleting) update.mutate();
       }}
     >
       <div className="group-editor-fields">
@@ -493,7 +506,17 @@ function GroupForm({ token, group }: { token: string; group?: Group }) {
       {update.isSuccess && group && (
         <PageNotice status="ready" message="그룹 설정을 저장했습니다." />
       )}
-      <div className="practice-toolbar">
+      <div className="practice-toolbar group-settings-actions">
+        {group && onDelete && (
+          <button
+            type="button"
+            className="practice-button practice-button--danger"
+            disabled={deleting || update.isPending}
+            onClick={onDelete}
+          >
+            그룹 삭제
+          </button>
+        )}
         {!group && (
           <Link className="practice-button" to={groupsPath}>
             취소
@@ -502,7 +525,7 @@ function GroupForm({ token, group }: { token: string; group?: Group }) {
         <button
           type="submit"
           className="practice-button practice-button--primary"
-          disabled={!name.trim() || update.isPending}
+          disabled={!name.trim() || update.isPending || deleting}
         >
           {update.isPending ? '저장 중' : group ? '설정 저장' : '그룹 만들기'}
         </button>
@@ -596,7 +619,9 @@ function GroupContent({
   async function requestDeletion() {
     if (
       await confirm(
-        '그룹을 삭제할까요? 그룹 문제셋은 작성자의 비공개 문제셋으로 남습니다.',
+        '‘' +
+          group.name +
+          '’ 그룹을 삭제할까요? 멤버와 게시판은 복구할 수 없습니다. 그룹 문제셋은 작성자의 비공개 문제셋으로 남습니다.',
         { title: '그룹 삭제', confirmLabel: '그룹 삭제' },
       )
     )
@@ -691,17 +716,13 @@ function GroupContent({
             <header className="practice-section-heading">
               <h2>그룹 설정</h2>
             </header>
-            <GroupForm key={group.id} group={group} token={token} />
-            <div className="practice-group-danger">
-              <button
-                type="button"
-                className="practice-button practice-button--danger"
-                disabled={actions.isPending}
-                onClick={() => void requestDeletion()}
-              >
-                그룹 삭제
-              </button>
-            </div>
+            <GroupForm
+              key={group.id}
+              group={group}
+              token={token}
+              onDelete={() => void requestDeletion()}
+              deleting={actions.isPending}
+            />
           </div>
         )}
       </section>
@@ -800,7 +821,6 @@ function GroupWorkbooks({ group, token }: { group: Group; token?: string }) {
                           {workbook.my_progress.solved_count} /{' '}
                           {workbook.problem_count}
                         </strong>{' '}
-                        ·{' '}
                         {Math.floor(
                           (100 * workbook.my_progress.solved_count) /
                             workbook.problem_count,
@@ -873,7 +893,14 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
     mutationFn: (value: string) => inviteGroupMember(token, group.id, value),
     onSuccess: () => {
       setIdentifier('');
-      void client.invalidateQueries({ queryKey: groupQueryKey });
+      void client.invalidateQueries({
+        queryKey: [
+          ...groupQueryKey,
+          'detail',
+          tokenQueryIdentity(token),
+          group.id,
+        ],
+      });
     },
   });
 
@@ -996,11 +1023,15 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
               invitation.mutate(identifier.trim().replace(/^@(?=[^@]+$)/, ''));
           }}
         >
-          <h3>멤버 초대</h3>
+          <h3>
+            <MailPlus size={18} aria-hidden />
+            멤버 초대
+          </h3>
           <div className="practice-group-invite-row">
             <label className="practice-field">
-              이메일 또는 아이디
+              <span className="sr-only">이메일 또는 아이디</span>
               <input
+                placeholder="초대할 사람의 이메일 또는 아이디"
                 value={identifier}
                 onChange={(event) => setIdentifier(event.target.value)}
                 required
@@ -1039,58 +1070,148 @@ function GroupMembers({ group, token }: { group: Group; token: string }) {
           )}
         </form>
       )}
-      {owner && (
-        <section aria-label="보낸 초대">
-          <header className="practice-section-heading">
-            <h3>보낸 초대</h3>
-            <span className="practice-count">
-              대기{' '}
-              {group.sent_invitations?.filter(
-                (item) => item.status === 'pending',
-              ).length ?? 0}
-              명
-            </span>
-          </header>
-          {group.sent_invitations?.length ? (
-            <ul className="practice-group-rows">
-              {group.sent_invitations.map((item) => (
-                <li key={item.id} className="practice-group-action-row">
-                  <div className="practice-group-row-body">
-                    <strong>
-                      <AccountHandle
-                        user={{ user_tier: item.target_tier }}
-                        handle={item.target_handle}
-                      >
-                        @{item.target_handle}
-                      </AccountHandle>
-                    </strong>
-                    <span className="practice-post-meta">
-                      <AccountHandle
-                        user={{ user_tier: item.inviter_tier }}
-                        handle={item.inviter_handle}
-                      >
-                        @{item.inviter_handle}
-                      </AccountHandle>{' '}
-                      님이 초대 · <ProblemsDate value={item.created_at} />
-                    </span>
-                  </div>
-                  <span className="practice-chip">
-                    {
-                      {
-                        pending: '응답 대기',
-                        accepted: '수락',
-                        declined: '거절',
-                      }[item.status]
-                    }
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="practice-muted">보낸 초대가 없습니다.</p>
-          )}
-        </section>
+      {(manage || !!group.sent_invitations?.length) && (
+        <SentInvitations
+          group={group}
+          token={token}
+          onCancelled={() => invitation.reset()}
+        />
       )}
     </>
+  );
+}
+
+type OutgoingInvite = NonNullable<Group['sent_invitations']>[number];
+
+function SentInvitations({
+  group,
+  token,
+  onCancelled,
+}: {
+  group: Group;
+  token: string;
+  onCancelled: () => void;
+}) {
+  const { confirm, dialog } = useConfirmation();
+  const client = useQueryClient();
+  const [revoked, setRevoked] = useState<string[]>([]);
+  const visible = (group.sent_invitations ?? []).filter(
+    (entry) => !revoked.includes(entry.id),
+  );
+  const waiting = visible.filter((entry) => entry.status === 'pending');
+  const history = visible.filter((entry) => entry.status !== 'pending');
+  const cancel = useMutation({
+    mutationFn: (id: string) => cancelGroupInvitation(token, group.id, id),
+    onSuccess: (_, id) => {
+      setRevoked((old) => [...old, id]);
+      onCancelled();
+    },
+    onSettled: () =>
+      client.invalidateQueries({
+        queryKey: [
+          ...groupQueryKey,
+          'detail',
+          tokenQueryIdentity(token),
+          group.id,
+        ],
+      }),
+  });
+  async function requestCancel(item: OutgoingInvite) {
+    if (
+      await confirm(
+        '@' +
+          item.target_handle +
+          ' 님의 초대를 취소할까요? 이미 보낸 메일은 남지만 이 초대는 더 이상 수락할 수 없습니다.',
+        { title: '그룹 초대 취소', confirmLabel: '초대 취소' },
+      )
+    )
+      cancel.mutate(item.id);
+  }
+  function list(entries: OutgoingInvite[]) {
+    return (
+      <ul className="sent-invitations-list">
+        {entries.map((item) => (
+          <li key={item.id}>
+            <ProfileAvatar
+              handle={item.target_handle}
+              profile={item}
+              className="invitation-avatar"
+            />
+            <div className="invitation-person">
+              <strong>
+                <AccountHandle
+                  user={{ user_tier: item.target_tier }}
+                  handle={item.target_handle}
+                >
+                  @{item.target_handle}
+                </AccountHandle>
+              </strong>
+              <div className="invitation-meta">
+                <span>
+                  <AccountHandle
+                    user={{ user_tier: item.inviter_tier }}
+                    handle={item.inviter_handle}
+                  >
+                    @{item.inviter_handle}
+                  </AccountHandle>{' '}
+                  님이 초대
+                </span>
+                <SubmissionTime label="초대 시간" value={item.created_at} />
+              </div>
+            </div>
+            <span className="invitation-state" data-status={item.status}>
+              {
+                { pending: '응답 대기', accepted: '수락', declined: '거절' }[
+                  item.status
+                ]
+              }
+            </span>
+            {item.status === 'pending' && (
+              <button
+                type="button"
+                className="practice-button practice-button--compact"
+                aria-label={'@' + item.target_handle + ' 초대 취소'}
+                disabled={cancel.isPending}
+                onClick={() => void requestCancel(item)}
+              >
+                {cancel.isPending && cancel.variables === item.id
+                  ? '취소 중'
+                  : '초대 취소'}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <section className="sent-invitations" aria-label="보낸 초대">
+      <h3>
+        보낸 초대 <span>대기 {waiting.length}명</span>
+      </h3>
+      {dialog}
+      {cancel.isError && (
+        <ProblemsError
+          error={cancel.error}
+          message="초대를 취소하지 못했습니다"
+        />
+      )}
+      {cancel.isSuccess && (
+        <span role="status" className="sr-only">
+          초대를 취소했습니다.
+        </span>
+      )}
+      {waiting.length ? (
+        list(waiting)
+      ) : (
+        <p className="practice-muted">응답을 기다리는 초대가 없습니다.</p>
+      )}
+      {!!history.length && (
+        <details>
+          <summary>응답 완료 {history.length}명</summary>
+          {list(history)}
+        </details>
+      )}
+    </section>
   );
 }

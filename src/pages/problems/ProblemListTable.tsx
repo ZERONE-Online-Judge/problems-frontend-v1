@@ -42,12 +42,14 @@ export default function ProblemListTable({
   headingId,
   label,
   ordered = false,
+  pending = false,
   bookmarks,
 }: {
   items: ProblemSummary[];
   headingId: string;
   label: string;
   ordered?: boolean;
+  pending?: boolean;
   bookmarks?: ReturnType<typeof useBookmarks>;
 }) {
   const { pathname, search } = useLocation();
@@ -56,6 +58,8 @@ export default function ProblemListTable({
     <div
       className="practice-catalog-surface"
       role="region"
+      aria-busy={pending}
+      inert={pending}
       aria-labelledby={headingId}
       tabIndex={0}
     >
