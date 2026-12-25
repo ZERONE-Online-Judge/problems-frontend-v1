@@ -1,3 +1,4 @@
+import EditorEditButton from '@/components/problem/EditorEditButton';
 import { BadgeName } from '@/components/common/AccountHandle';
 import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
 import useConfirmation from '@/shared/ui/useConfirmation';
@@ -8,7 +9,10 @@ import {
   previousDraft,
   type PracticeDraft,
 } from '@/domains/practice/previousWorkspace';
-import { ProblemTier, ProblemTierLabel } from '@/components/problem/ProblemTier';
+import {
+  ProblemTier,
+  ProblemTierLabel,
+} from '@/components/problem/ProblemTier';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import WorkspaceViewGuide from './WorkspaceViewGuide';
 import DifficultyFeedback from './DifficultyFeedback';
@@ -236,6 +240,9 @@ function ProblemWorkspace({
           <ProblemBackLink fallback={catalogPath} />
           <div className="practice-detail-secondary-actions">
             <ProblemManagementLink access={access} problemId={problem.id} />
+            {privateReady && access.token && problem.can_edit_source && (
+              <EditorEditButton token={access.token} problemId={problem.id} />
+            )}
             {privateReady ? (
               <Link
                 className="practice-detail-secondary"
@@ -279,8 +286,9 @@ function ProblemWorkspace({
           vote={problem.difficulty_vote}
           prompt={Boolean(
             view === 'mine' &&
-              state?.difficultySubmissionId &&
-              state.difficultySubmissionId === problem.difficulty_vote.first_submission_id,
+            state?.difficultySubmissionId &&
+            state.difficultySubmissionId ===
+              problem.difficulty_vote.first_submission_id,
           )}
         />
       )}

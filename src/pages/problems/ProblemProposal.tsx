@@ -1,3 +1,4 @@
+import EditorEditButton from '@/components/problem/EditorEditButton';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -179,6 +180,13 @@ function ProposalHistory({ token }: { token: string }) {
                 </div>
                 <div className="practice-proposal-history-actions">
                   {item.problem_id && (
+                    <EditorEditButton
+                      token={token}
+                      problemId={item.problem_id}
+                      className="practice-button practice-button--compact"
+                    />
+                  )}
+                  {item.problem_id && (
                     <Link
                       className="practice-button practice-button--compact"
                       to={problemPath(item.problem_id)}
@@ -190,7 +198,7 @@ function ProposalHistory({ token }: { token: string }) {
                     className="practice-button practice-button--compact"
                     href={source.href}
                   >
-                    에디터에서 열기{' '}
+                    {item.problem_id ? '원본 프로젝트' : '에디터에서 열기'}{' '}
                     <InterfaceIcon name="arrowUpRight" size={14} />
                   </a>
                 </div>

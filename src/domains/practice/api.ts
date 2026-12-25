@@ -88,6 +88,7 @@ export type DifficultyVote = {
 };
 
 export type PracticeProblem = ProblemSummary & {
+  can_edit_source?: boolean;
   revision?: number;
   difficulty_vote?: DifficultyVote;
   algorithms?: Algorithm[];
