@@ -17,7 +17,12 @@ const baseUrl = (
   import.meta.env.VITE_PROBLEMS_API_BASE_URL || '/problems-api'
 ).replace(/\/+$/, '');
 
-export type ProblemsAccount = {
+export type AvatarFields = {
+  avatar_url?: string | null;
+  avatar_emoji?: string | null;
+};
+
+export type ProblemsAccount = AvatarFields & {
   handle: string | null;
   service_admin?: boolean;
   user_tier?: string | null;
@@ -174,7 +179,7 @@ export type CommunityAttachment = {
   mime: string;
 };
 export type CommentSort = 'latest' | 'popular' | 'oldest';
-type EntryInfo = {
+type EntryInfo = AvatarFields & {
   can_edit: boolean;
   edited_at: string | null;
   attachments: CommunityAttachment[];

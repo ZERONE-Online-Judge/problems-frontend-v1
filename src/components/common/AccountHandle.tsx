@@ -1,3 +1,4 @@
+import ProfileAvatar from './ProfileAvatar';
 import { createElement, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import ModalDialog from '@/shared/ui/ModalDialog';
@@ -40,11 +41,11 @@ function ProfileDialog({
   handle: string;
   close: () => void;
 }) {
-  const [failedPhoto, setFailedPhoto] = useState('');
   const query = useQuery({
     queryKey: ['practice', 'public-profile', handle],
     queryFn: ({ signal }) =>
       requestProblems<Profile>(profilePath(handle), { signal }),
+    staleTime: 0,
     retry: false,
   });
   const profile = query.data;
@@ -53,18 +54,11 @@ function ProfileDialog({
       title={
         profile ? (
           <span className="solver-card">
-            <span className="solver-avatar" aria-hidden="true">
-              {profile.avatar_url && failedPhoto !== profile.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  onError={() => setFailedPhoto(profile.avatar_url ?? '')}
-                />
-              ) : (
-                profile.avatar_emoji || profile.handle.slice(0, 1).toUpperCase()
-              )}
-            </span>
+            <ProfileAvatar
+              className="solver-avatar"
+              handle={profile.handle}
+              profile={profile}
+            />
             <BadgeName admin={profile.service_admin} tier={profile.rating.tier}>
               @{profile.handle}
             </BadgeName>

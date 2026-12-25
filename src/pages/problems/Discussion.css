@@ -159,6 +159,7 @@
 }
 .board-avatar {
   display: grid;
+  overflow: hidden;
   place-items: center;
   width: var(--avatar);
   height: var(--avatar);
@@ -167,6 +168,10 @@
   background: #edeaff;
   font-size: 16px;
   font-weight: 720;
+}
+.board-avatar[data-emoji='true'] {
+  font-size: calc(var(--avatar) * 0.59);
+  line-height: 1;
 }
 .board-avatar[data-tint='1'] {
   color: #23618e;

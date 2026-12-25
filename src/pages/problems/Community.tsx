@@ -645,6 +645,7 @@ function ThreadContent({
   const threadKey = ['practice', 'thread', postId];
   const query = useQuery({
     queryKey: [...threadKey, tokenQueryIdentity(access.token), page, sort],
+    staleTime: 0,
     queryFn: ({ signal }) =>
       getCommunityPost(
         postId,

@@ -115,6 +115,7 @@ export default function ProblemsPage() {
   const query = useQuery({
     queryKey: ['practice', 'account', identity],
     queryFn: () => getProblemsAccount(token!),
+    refetchOnWindowFocus: 'always',
     enabled: Boolean(token),
     placeholderData: undefined,
   });

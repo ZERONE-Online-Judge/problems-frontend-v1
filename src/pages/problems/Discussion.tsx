@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, ChevronDown, Pencil, ThumbsUp, Trash2 } from 'lucide-react';
+import ProfileAvatar from '@/components/common/ProfileAvatar';
 import AccountHandle from '@/components/common/AccountHandle';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
@@ -33,18 +34,6 @@ type Actions = {
   deleting: boolean;
 };
 const replySize = 20;
-
-function Avatar({ handle }: { handle: string }) {
-  return (
-    <span
-      className="board-avatar"
-      data-tint={(handle.charCodeAt(0) || 0) % 4}
-      aria-hidden
-    >
-      {handle.slice(0, 1).toUpperCase()}
-    </span>
-  );
-}
 
 function Byline({
   entry,
@@ -312,7 +301,11 @@ function Comment({
   if (entry.deleted) return <p className="board-deleted">삭제된 댓글입니다.</p>;
   return (
     <div className="board-comment">
-      <Avatar handle={entry.author_handle} />
+      <ProfileAvatar
+        className="board-avatar"
+        handle={entry.author_handle}
+        profile={entry}
+      />
       <div>
         <Byline
           entry={entry}
@@ -390,6 +383,7 @@ function Branch({
         actions.token,
       ),
     enabled: open && count > 0,
+    staleTime: 0,
   });
   function showAnswer() {
     setPage(Math.floor(count / replySize));
@@ -530,7 +524,11 @@ export default function Discussion({
         {topic}
         {!editing && <h1>{post.title}</h1>}
         <div className="board-author">
-          <Avatar handle={post.author_handle} />
+          <ProfileAvatar
+            className="board-avatar"
+            handle={post.author_handle}
+            profile={post}
+          />
           <Byline
             entry={post}
             actions={actions}
@@ -578,7 +576,11 @@ export default function Discussion({
         <ProblemsGate access={access} action="댓글 작성">
           {() => (
             <div className="board-write">
-              <Avatar handle={access.profile?.handle ?? ''} />
+              <ProfileAvatar
+                className="board-avatar"
+                handle={access.profile?.handle ?? ''}
+                profile={access.profile}
+              />
               <Editor actions={actions} onDone={() => onSort('latest')} />
             </div>
           )}

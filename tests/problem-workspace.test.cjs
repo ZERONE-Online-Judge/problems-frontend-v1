@@ -8,7 +8,16 @@ const { JSDOM } = require('jsdom');
 const dom = new JSDOM('<body></body>', {
   url: 'https://problems.zoj.kr/problems/101',
   pretendToBeVisual: true,
+  runScripts: 'outside-only',
 });
+dom.window.eval(
+  fs
+    .readFileSync(
+      path.join(__dirname, '../public/assets/zoj-shared/v11/zoj-avatar.js'),
+      'utf8',
+    )
+    .replace(/^export /gm, ''),
+);
 global.window = dom.window;
 global.document = dom.window.document;
 global.FormData = dom.window.FormData;
@@ -315,7 +324,8 @@ function source(relative) {
     ts.transpileModule(
       fs
         .readFileSync(filename, 'utf8')
-        .replaceAll('import.meta.env.VITE_LSP_ENABLED', "'false'"),
+        .replaceAll('import.meta.env.VITE_LSP_ENABLED', "'false'")
+        .replaceAll('import.meta.env.VITE_ZOJ_EDITOR_URL', 'undefined'),
       {
         compilerOptions: {
           module: ts.ModuleKind.CommonJS,
@@ -2346,6 +2356,10 @@ test('profile and submission timestamp open without changing location', async ()
     const dialog = document.querySelector('dialog');
     assert.match(dialog.textContent, /🐧@author/);
     assert.equal(
+      dialog.querySelector('zoj-avatar.solver-avatar').dataset.emoji,
+      'true',
+    );
+    assert.equal(
       dialog.querySelector('.solver-card .solver-tier-icon').title,
       '사용자 티어 실버 III',
     );
@@ -3278,9 +3292,12 @@ test('catalog overlaps profile and settings lookup but waits for both before loa
 test('problem questions reuse relative time and only fetch replies on expansion', async (t) => {
   const get = apiMocks.getCommunityPost;
   const base = await get('question-one');
+  const photo =
+    'https://sso.zoj.kr/api/public/avatars/reader/' + 'a'.repeat(64) + '.webp';
   const first = {
     comment_id: 'first',
     author_handle: 'helper',
+    avatar_emoji: '🐧',
     body: '첫 번째 댓글',
     created_at: new Date(Date.now() - 600000).toISOString(),
     reply_count: 1,
@@ -3291,6 +3308,8 @@ test('problem questions reuse relative time and only fetch replies on expansion'
     ...base,
     post: {
       ...base.post,
+      avatar_url: photo,
+      avatar_emoji: '🚀',
       comment_count: 2,
       edited_at: first.created_at,
       can_edit: true,
@@ -3307,6 +3326,7 @@ test('problem questions reuse relative time and only fetch replies on expansion'
         {
           ...first,
           comment_id: 'second',
+          avatar_url: photo,
           root_id: 'first',
           author_handle: 'reader',
           body: '두 번째 댓글',
@@ -3322,8 +3342,23 @@ test('problem questions reuse relative time and only fetch replies on expansion'
     apiMocks.getCommunityPost = get;
     delete apiMocks.getCommunityReplies;
   });
-  await mount(signedIn, '/problems/101?view=questions&post_id=question-one');
+  await mount(
+    { ...signedIn, profile: { ...signedIn.profile, avatar_url: photo } },
+    '/problems/101?view=questions&post_id=question-one',
+  );
   assert.equal(loaded, 0);
+  const author = document.querySelector('.board-author .board-avatar');
+  assert.equal(author.querySelector('img').src, photo);
+  assert.equal(
+    document.querySelector('.board-write .board-avatar img').src,
+    photo,
+  );
+  assert.equal(
+    document.querySelector('.board-comment .board-avatar').textContent,
+    '🐧',
+  );
+  author.querySelector('img').dispatchEvent(new window.Event('error'));
+  assert.equal(author.textContent, '🚀');
   assert.match(document.querySelector('.board-article').textContent, /수정됨/);
   assert.ok(document.querySelector('[aria-label="게시글 수정"]'));
   assert.equal(
@@ -3334,6 +3369,10 @@ test('problem questions reuse relative time and only fetch replies on expansion'
   assert.match(document.querySelector('[role="tooltip"]').textContent, /KST/);
   await click(button('답글 1개'));
   assert.equal(loaded, 1);
+  assert.equal(
+    document.querySelector('.board-replies .board-avatar img').src,
+    photo,
+  );
   assert.match(
     document.querySelector('.board-replies').textContent,
     /@helper 두 번째 댓글/,
