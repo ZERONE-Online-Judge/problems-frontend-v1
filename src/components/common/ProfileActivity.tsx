@@ -48,9 +48,9 @@ function DayGrid({
     day.month +
     '월 ' +
     day.day +
-    '일 · 제출 ' +
+    '일 제출 ' +
     day.submissions +
-    '건 · 새로 푼 문제 ' +
+    '건, 새로 푼 문제 ' +
     day.solved +
     '개';
   useEffect(() => {
@@ -183,7 +183,7 @@ export function ProfileActivity({ activity, today, streak }: Props) {
         </div>
       </div>
       <p className="solver-note">
-        {done ? '오늘 풀이 완료 · ' : ''}매일 새 문제를 풀면 이어집니다. (한국
+        {done ? '오늘 풀이를 마쳤습니다. ' : ''}매일 새 문제를 풀면 이어집니다. (한국
         시간 기준)
       </p>
       <DayGrid key={year} year={year} activity={activity} today={today} />

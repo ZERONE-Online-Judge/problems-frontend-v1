@@ -240,7 +240,7 @@ class SiteNavigation extends HTMLElement {
       ];
       for (const [id, label] of products)
         for (const [title, path] of sections[id])
-          items.push([label + ' · ' + title, url(id, path)]);
+          items.push([label + ' / ' + title, url(id, path)]);
       const filtered = items
         .filter(([label]) => label.toLowerCase().includes(q))
         .map((item) => link(item));

@@ -209,8 +209,9 @@ function TopProblems({
     formatProblemNumber(p.id) +
     ' ' +
     p.title +
-    ' · ' +
-    ProblemTierLabel({ problem: p });
+    ' (' +
+    ProblemTierLabel({ problem: p }) +
+    ')';
   return (
     <section className="solver-top">
       <div className="solver-section-title">

@@ -2280,6 +2280,33 @@ test('problem detail displays the tier at the start of the heading', async () =>
   );
 });
 
+test('the account link opens the current user profile and preserves submission filters on close', async () => {
+  accountHistory = { items: [], total: 0 };
+  const { MyPracticeSubmissions } = source('pages/problems/ProblemLibrary.tsx');
+  const original = apiMocks.requestProblems;
+  const requests = [];
+  apiMocks.requestProblems = async (path) => {
+    requests.push(path);
+    return new Promise(() => {});
+  };
+  try {
+    await act(async () => root.render(
+      h(QueryClientProvider, { client },
+        h(MemoryRouter, { initialEntries: ['/problems/submissions?profile=me&status=accepted'] },
+          h(MyPracticeSubmissions, { access: signedIn }), h(Location))),
+    ));
+    await flush();
+    const dialog = document.querySelector('dialog .solver-profile');
+    assert.ok(dialog);
+    assert.ok(requests.some(path => path.startsWith('/public/profiles/reader?')));
+    await click(dialog.querySelector('button[aria-label="닫기"]'));
+    assert.equal(location(), '/problems/submissions?status=accepted');
+    assert.equal(document.querySelector('dialog .solver-profile'), null);
+  } finally {
+    apiMocks.requestProblems = original;
+  }
+});
+
 test('profile and submission timestamp open without changing location', async () => {
   submissions = [
     {
@@ -2383,9 +2410,9 @@ test('profile and submission timestamp open without changing location', async ()
     assert.match(dialog.textContent, /실버 II까지 50점/);
     assert.match(dialog.textContent, /현재 스트릭 2일/);
     assert.match(dialog.textContent, /최장 5일/);
-    assert.match(dialog.textContent, /1월 1일 · 제출 2건 · 새로 푼 문제 1개/);
+    assert.match(dialog.textContent, /1월 1일 제출 2건, 새로 푼 문제 1개/);
     await click(dialog.querySelector('[aria-label="이전 연도"]'));
-    assert.match(dialog.textContent, /12월 31일 · 제출 26건/);
+    assert.match(dialog.textContent, /12월 31일 제출 26건/);
     assert.match(dialog.textContent, /부분 정답1/);
     assert.equal(
       dialog.querySelector('[data-solved=false] a').getAttribute('href'),

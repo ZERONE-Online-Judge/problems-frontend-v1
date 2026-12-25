@@ -240,6 +240,8 @@ export default function ProblemsPage() {
                 'account-email': session.account.email,
                 'session-url': new URL('/api/header-session', accountUrl).href,
               })}
+            {token && accountUrl && session.account?.email &&
+              createElement('zoj-inbox', { 'account-email': session.account.email })}
             {createElement('zoj-header-account', {
               ref: accountMenu,
               state: token

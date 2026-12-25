@@ -34,7 +34,7 @@ export function BadgeName({
   );
 }
 
-function ProfileDialog({
+export function ProfileDialog({
   handle,
   close,
 }: {

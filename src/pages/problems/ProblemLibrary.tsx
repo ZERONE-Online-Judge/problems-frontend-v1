@@ -1,6 +1,6 @@
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import Select from '@/shared/ui/Select';
-import AccountHandle from '@/components/common/AccountHandle';
+import AccountHandle, { ProfileDialog } from '@/components/common/AccountHandle';
 import {
   keepPreviousData,
   skipToken,
@@ -50,7 +50,7 @@ import {
 const pageSize = 20;
 
 export function MyPracticeSubmissions({ access }: { access: ProblemsAccess }) {
-  const [search] = useSearchParams();
+  const [search, setSearch] = useSearchParams();
   const problemId = search.get('problem_id') || undefined;
   return (
     <>
@@ -64,6 +64,17 @@ export function MyPracticeSubmissions({ access }: { access: ProblemsAccess }) {
         <p>제출한 코드의 채점 결과를 확인합니다.</p>
       </header>
       <PracticeSubmissionTabs mine />
+      {search.get('profile') === 'me' && access.token && access.profile?.handle && (
+        <ProfileDialog
+          key={access.profile.handle}
+          handle={access.profile.handle}
+          close={() => {
+            const next = new URLSearchParams(search);
+            next.delete('profile');
+            setSearch(next, { replace: true });
+          }}
+        />
+      )}
       <ProblemSubmissionHistory
         access={access}
         problemId={problemId}
