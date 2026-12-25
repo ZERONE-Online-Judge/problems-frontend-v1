@@ -166,6 +166,13 @@ for path in paths:
         assert headers["x-editor-signature"] == "fixture-signature"
         assert "cookie" not in headers
     assert probe(path, 2 * 1024**3 + 1)[0] == 413
+community_path = "/problems-api/community/posts/with-files"
+status, body = probe(community_path, 201 * 1024**2)
+assert status == 200, (status, body[:200])
+value = json.loads(body)
+assert value["path"] == "/api/community/posts/with-files"
+assert not any(key.lower() == "cookie" for key in value["headers"])
+assert probe(community_path, 201 * 1024**2 + 1)[0] == 413
 assert probe("/problems-api/submissions", 65 * 1024**2)[0] == 413
 print("Publication proxy accepts 2 GiB and rejects one byte over without a large fixture.")
 PY

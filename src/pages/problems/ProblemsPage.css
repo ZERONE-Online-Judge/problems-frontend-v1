@@ -521,8 +521,7 @@ a.practice-verdict:hover {
   background: white;
   font-size: 14px;
 }
-.practice-post-list li + li,
-.practice-comment-list li + li {
+.practice-post-list li + li {
   border-top: 1px solid var(--practice-border);
 }
 .practice-post-row {
@@ -552,10 +551,6 @@ a.practice-verdict:hover {
   overflow-wrap: anywhere;
   font-weight: 680;
 }
-.practice-comment-count {
-  color: var(--practice-accent);
-  font-size: 13px;
-}
 .practice-post-meta {
   display: flex;
   align-items: center;
@@ -566,48 +561,6 @@ a.practice-verdict:hover {
 }
 .practice-post-meta a {
   color: var(--practice-accent);
-}
-.practice-post-problem {
-  display: inline-flex;
-  max-width: 100%;
-  min-width: 0;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 7px;
-  border: 1px solid #e4dff4;
-  border-radius: 6px;
-  background: #faf8ff;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.practice-post-problem:hover {
-  border-color: #c6bdf2;
-  background: var(--zoj-surface-hover);
-}
-.practice-post-problem-number {
-  flex: none;
-  white-space: nowrap;
-}
-.practice-post-problem-title {
-  min-width: 0;
-  color: var(--zoj-ink);
-  overflow-wrap: anywhere;
-}
-.practice-post-problem svg {
-  align-self: center;
-  flex: none;
-}
-.practice-thread {
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-  padding: 20px;
-}
-.practice-comment-list li {
-  display: grid;
-  gap: 7px;
-  padding: 13px 20px;
 }
 .practice-user-text {
   white-space: pre-wrap;
@@ -710,9 +663,7 @@ a.practice-verdict:hover {
   .practice-table td {
     padding-inline: 12px;
   }
-  .practice-thread,
   .practice-post-row,
-  .practice-comment-list li,
   .practice-form {
     padding-inline: 14px;
   }

@@ -9,7 +9,13 @@ const format = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
 });
 
-export default function SubmissionTime({ value }: { value: string }) {
+export default function SubmissionTime({
+  value,
+  label = '제출 시간',
+}: {
+  value: string;
+  label?: string;
+}) {
   const timestamp = Date.parse(value);
   const anchor = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -82,7 +88,7 @@ export default function SubmissionTime({ value }: { value: string }) {
         className="practice-submitted-at"
         ref={anchor}
         type="button"
-        aria-label={'제출 시간 ' + age + ', ' + exact}
+        aria-label={label + ' ' + age + ', ' + exact}
         aria-describedby={position ? id : undefined}
         onPointerEnter={(e) => {
           if (e.pointerType === 'mouse') show();

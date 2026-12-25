@@ -166,7 +166,23 @@ export type QuestionType =
   | 'judge_error'
   | 'translation_error'
   | 'other';
-export type CommunityPost = {
+export type CommunityAttachment = {
+  file_id: string;
+  name: string;
+  size: number;
+  mime: string;
+};
+export type CommentSort = 'latest' | 'popular' | 'oldest';
+type EntryInfo = {
+  can_edit: boolean;
+  edited_at: string | null;
+  attachments: CommunityAttachment[];
+  liked: boolean;
+  like_count: number;
+};
+export type CommunityPost = EntryInfo & {
+  bookmarked: boolean;
+  attachment_count: number;
   post_id: string;
   author_handle: string;
   service_admin?: boolean;
@@ -181,7 +197,12 @@ export type CommunityPost = {
   comment_count: number;
   can_delete: boolean;
 };
-export type CommunityComment = {
+export type CommunityComment = EntryInfo & {
+  deleted: boolean;
+  is_author: boolean;
+  root_id: string | null;
+  reply_count: number;
+  reply_to_handle: string | null;
   comment_id: string;
   author_handle: string;
   service_admin?: boolean;
@@ -236,7 +257,8 @@ async function request<T>(
   } = {},
 ): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' });
-  if (options.body) headers.set('Content-Type', 'application/json');
+  const form = options.body instanceof FormData ? options.body : null;
+  if (options.body && !form) headers.set('Content-Type', 'application/json');
   const init: RequestInit = {
     method: options.method ?? 'GET',
     credentials: 'omit',
@@ -245,7 +267,7 @@ async function request<T>(
     redirect: 'error',
     headers,
     signal: options.signal,
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    body: form ?? (options.body ? JSON.stringify(options.body) : undefined),
   };
   const send = async (token?: string) => {
     if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -535,7 +557,7 @@ export function postPath(id: string) {
   return '/problems/community/' + encodeURIComponent(id);
 }
 
-export type CommunityScope = 'all' | 'mine' | 'commented';
+export type CommunityScope = 'all' | 'mine' | 'commented' | 'bookmarked';
 
 export function listCommunityPosts(
   signal: AbortSignal,
@@ -568,8 +590,10 @@ export function getCommunityPost(
   offset: number,
   limit: number,
   token?: string,
+  sort: CommentSort = 'latest',
 ) {
   const search = new URLSearchParams({
+    sort,
     comment_offset: String(offset),
     comment_limit: String(limit),
   });
@@ -584,20 +608,105 @@ export function getCommunityPost(
   });
 }
 
+export function attachmentUrl(id: string) {
+  return baseUrl + '/community/files/' + encodeURIComponent(id);
+}
+function entryPath(postId: string, commentId?: string) {
+  return (
+    postsPath +
+    '/' +
+    encodeURIComponent(postId) +
+    (commentId ? '/comments/' + encodeURIComponent(commentId) : '')
+  );
+}
+
+function writeEntry<T>(
+  path: string,
+  token: string,
+  method: 'POST' | 'PUT',
+  body: object,
+  files: File[],
+) {
+  if (!files.length) return request<T>(path, { token, method, body });
+  const form = new FormData();
+  form.set('payload', JSON.stringify(body));
+  for (const file of files) form.append('files', file);
+  return request<T>(path + '/with-files', { token, method, body: form });
+}
+
 export function addCommunityPost(
   token: string,
   body: Pick<
     CommunityPost,
     'title' | 'body' | 'category' | 'problem_id' | 'question_type'
   >,
+  files: File[] = [],
 ) {
-  return request<CommunityPost>(postsPath, { token, method: 'POST', body });
+  return writeEntry<CommunityPost>(postsPath, token, 'POST', body, files);
 }
 
-export function addCommunityComment(token: string, id: string, body: string) {
-  return request<CommunityComment>(
-    postsPath + '/' + encodeURIComponent(id) + '/comments',
-    { token, method: 'POST', body: { body } },
+export function addCommunityComment(
+  token: string,
+  id: string,
+  body: string,
+  replyTo?: string,
+  files: File[] = [],
+) {
+  return writeEntry<CommunityComment>(
+    entryPath(id) + '/comments',
+    token,
+    'POST',
+    { body, reply_to_id: replyTo },
+    files,
+  );
+}
+
+export function updateCommunityEntry(
+  token: string,
+  id: string,
+  data: { body: string; title?: string; remove_files: string[] },
+  files: File[],
+  commentId?: string,
+) {
+  return writeEntry<{ edited_at: string | null }>(
+    entryPath(id, commentId),
+    token,
+    'PUT',
+    data,
+    files,
+  );
+}
+
+export function markCommunityEntry(
+  token: string,
+  id: string,
+  mark: 'like' | 'bookmark',
+  active: boolean,
+  commentId?: string,
+) {
+  const path =
+    entryPath(id, commentId) + (commentId ? '/like' : '/marks/' + mark);
+  return request<{ active: boolean }>(path, {
+    token,
+    method: active ? 'PUT' : 'DELETE',
+  });
+}
+
+export function getCommunityReplies(
+  postId: string,
+  rootId: string,
+  signal: AbortSignal,
+  offset: number,
+  limit: number,
+  token?: string,
+) {
+  const search = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  });
+  return requestPublicProblems<Collection<CommunityComment>>(
+    entryPath(postId, rootId) + '/replies?' + search,
+    { token, signal },
   );
 }
 
@@ -606,11 +715,7 @@ export function deleteCommunityEntry(
   id: string,
   commentId?: string,
 ) {
-  const path =
-    postsPath +
-    '/' +
-    encodeURIComponent(id) +
-    (commentId ? '/comments/' + encodeURIComponent(commentId) : '');
+  const path = entryPath(id, commentId);
   return request<undefined>(path, { token, method: 'DELETE' });
 }
 

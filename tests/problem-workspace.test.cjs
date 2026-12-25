@@ -3270,3 +3270,79 @@ test('catalog overlaps profile and settings lookup but waits for both before loa
     [[0, 50]],
   );
 });
+
+test('problem questions reuse relative time and only fetch replies on expansion', async (t) => {
+  const get = apiMocks.getCommunityPost;
+  const base = await get('question-one');
+  const first = {
+    comment_id: 'first',
+    author_handle: 'helper',
+    body: '첫 번째 댓글',
+    created_at: new Date(Date.now() - 600000).toISOString(),
+    reply_count: 1,
+    like_count: 3,
+  };
+  let loaded = 0;
+  apiMocks.getCommunityPost = async () => ({
+    ...base,
+    post: {
+      ...base.post,
+      comment_count: 2,
+      edited_at: first.created_at,
+      can_edit: true,
+    },
+    comments: [first],
+    comments_total: 1,
+  });
+  apiMocks.getCommunityReplies = async (post, id) => {
+    loaded++;
+    assert.equal(post, 'question-one');
+    assert.equal(id, 'first');
+    return {
+      items: [
+        {
+          ...first,
+          comment_id: 'second',
+          root_id: 'first',
+          author_handle: 'reader',
+          body: '두 번째 댓글',
+          reply_to_handle: 'helper',
+          reply_count: 0,
+          can_edit: true,
+        },
+      ],
+      total: 1,
+    };
+  };
+  t.after(() => {
+    apiMocks.getCommunityPost = get;
+    delete apiMocks.getCommunityReplies;
+  });
+  await mount(signedIn, '/problems/101?view=questions&post_id=question-one');
+  assert.equal(loaded, 0);
+  assert.match(document.querySelector('.board-article').textContent, /수정됨/);
+  assert.ok(document.querySelector('[aria-label="게시글 수정"]'));
+  assert.equal(
+    document.querySelector('.board-comment .practice-submitted-at').textContent,
+    '10분 전',
+  );
+  await click(document.querySelector('.board-comment .practice-submitted-at'));
+  assert.match(document.querySelector('[role="tooltip"]').textContent, /KST/);
+  await click(button('답글 1개'));
+  assert.equal(loaded, 1);
+  assert.match(
+    document.querySelector('.board-replies').textContent,
+    /@helper 두 번째 댓글/,
+  );
+  await click(
+    document.querySelector(
+      '.board-replies .board-comment-actions button:last-child',
+    ),
+  );
+  assert.match(
+    document.querySelector('.board-editor .board-target').textContent,
+    /@reader/,
+  );
+  await click(button('답글 1개 접기'));
+  assert.equal(document.querySelector('.board-replies'), null);
+});

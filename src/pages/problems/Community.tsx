@@ -10,25 +10,34 @@ import {
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
-  addCommunityComment,
   addCommunityPost,
-  deleteCommunityEntry,
   getCommunityPost,
   listCommunityPosts,
   postPath,
   problemPath,
   type CommunityCategory,
+  type CommentSort,
   type CommunityScope,
   type CommunityPost,
   type QuestionType,
 } from '@/domains/practice/api';
-import { MessageSquareText, CircleHelp } from 'lucide-react';
+import {
+  MessageSquareText,
+  CircleHelp,
+  ArrowUpRight,
+  MessageCircle,
+  ThumbsUp,
+  Paperclip,
+  Bookmark,
+} from 'lucide-react';
 import ProblemNumberField from '@/components/problem/ProblemNumberField';
 import PostFields from './PostFields';
 import Select from '@/shared/ui/Select';
-import useConfirmation from '@/shared/ui/useConfirmation';
+import SubmissionTime from '@/components/problem/SubmissionTime';
+import { FilePicker } from './BoardMedia';
+import Discussion from './Discussion';
+import './Discussion.css';
 import {
-  ProblemsDate,
   ProblemsError,
   ProblemsGate,
   ProblemsLoading,
@@ -73,21 +82,39 @@ function LinkedProblem({
   problem_title,
 }: Pick<CommunityPost, 'problem_id' | 'problem_title'>) {
   if (!problem_id) return null;
-  const number = `문제 #${problem_id}`;
+  const number = problem_id.padStart(5, '0');
   if (problem_title === null)
-    return <span className="practice-muted">{number}</span>;
+    return <span className="practice-muted">문제 {number}</span>;
   const title = problem_title?.trim();
-
   return (
     <Link
-      className="practice-post-problem"
+      className="board-problem"
       to={problemPath(problem_id)}
-      aria-label={title ? `${number} ${title}` : undefined}
+      aria-label={'문제 ' + number + ' ' + (title ?? '') + '로 이동'}
     >
-      <span className="practice-post-problem-number">{number}</span>
-      {title && <span className="practice-post-problem-title">{title}</span>}
-      <InterfaceIcon name="arrowRight" size={14} />
+      <b>{number}</b>
+      {title && <span>{title}</span>}
+      <ArrowUpRight size={15} aria-hidden />
     </Link>
+  );
+}
+
+function Topic({
+  post,
+  embedded = false,
+}: {
+  post: CommunityPost;
+  embedded?: boolean;
+}) {
+  return (
+    <div className="board-topic">
+      <span className="board-category">
+        {post.category === 'question'
+          ? questionLabel(post)
+          : labels[post.category]}
+      </span>
+      {!embedded && <LinkedProblem {...post} />}
+    </div>
   );
 }
 
@@ -95,6 +122,7 @@ const scopes = [
   { scope: 'all', label: '전체 글' },
   { scope: 'mine', label: '내가 쓴 글' },
   { scope: 'commented', label: '댓글 단 글' },
+  { scope: 'bookmarked', label: '북마크' },
 ] as const;
 function communityScope(search: URLSearchParams) {
   return scopes.find((item) => item.scope === search.get('scope')) ?? scopes[0];
@@ -324,6 +352,7 @@ function PostList({
             <ul className="practice-post-list">
               {items.map((post) => (
                 <li className="practice-post-row" key={post.post_id}>
+                  <Topic post={post} embedded={Boolean(problemId)} />
                   <div className="practice-post-link solver-link-card">
                     <Link
                       className="practice-post-title solver-card-link"
@@ -336,37 +365,40 @@ function PostList({
                       }
                     >
                       {post.title}
-                      <span
-                        className="practice-comment-count"
-                        aria-label={`댓글 ${post.comment_count}개`}
-                      >
-                        {post.comment_count}
-                      </span>
                     </Link>
-                    <span className="practice-post-meta">
-                      {problemId && (
-                        <span className="practice-chip">
-                          {questionLabel(post)}
-                        </span>
-                      )}
-                      <span>
-                        <AccountHandle user={post} handle={post.author_handle}>
-                          @{post.author_handle}
-                        </AccountHandle>
-                      </span>
-                      <ProblemsDate value={post.created_at} />
-                    </span>
-                  </div>
-                  {!problemId && (
                     <div className="practice-post-meta">
-                      <span className="practice-chip">
-                        {post.category === 'question'
-                          ? questionLabel(post)
-                          : labels[post.category]}
+                      <AccountHandle user={post} handle={post.author_handle}>
+                        @{post.author_handle}
+                      </AccountHandle>
+                      <SubmissionTime
+                        value={post.created_at}
+                        label="작성 시간"
+                      />
+                      {post.edited_at && <span>수정됨</span>}
+                      <span className="board-totals">
+                        {post.bookmarked && (
+                          <Bookmark
+                            size={14}
+                            fill="currentColor"
+                            aria-label="북마크한 글"
+                          />
+                        )}
+                        {!!post.attachment_count && (
+                          <Paperclip size={14} aria-label="첨부파일 있음" />
+                        )}
+                        <span
+                          aria-label={'좋아요 ' + (post.like_count ?? 0) + '개'}
+                        >
+                          <ThumbsUp size={14} aria-hidden />
+                          {post.like_count ?? 0}
+                        </span>
+                        <span aria-label={'댓글 ' + post.comment_count + '개'}>
+                          <MessageCircle size={14} aria-hidden />
+                          {post.comment_count}
+                        </span>
                       </span>
-                      <LinkedProblem {...post} />
                     </div>
-                  )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -380,7 +412,9 @@ function PostList({
                     ? '작성한 글이 없습니다.'
                     : scope === 'commented'
                       ? '댓글을 단 글이 없습니다.'
-                      : '아직 게시글이 없습니다.'}
+                      : scope === 'bookmarked'
+                        ? '북마크한 글이 없습니다.'
+                        : '아직 게시글이 없습니다.'}
             </div>
           )}
           <ProblemsPager
@@ -454,20 +488,25 @@ function PostForm({
   const [questionType, setQuestionType] = useState<QuestionType>('question');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   const client = useQueryClient();
   const navigate = useNavigate();
   const mutation = useMutation({
     mutationFn: () =>
-      addCommunityPost(token, {
-        body: body.trim(),
-        title: title.trim(),
-        category,
-        question_type: category === 'question' ? questionType : null,
-        problem_id:
-          category === 'question'
-            ? (fromProblem ? linkedProblem : problemId.trim()) || undefined
-            : undefined,
-      }),
+      addCommunityPost(
+        token,
+        {
+          body: body.trim(),
+          title: title.trim(),
+          category,
+          question_type: category === 'question' ? questionType : null,
+          problem_id:
+            category === 'question'
+              ? (fromProblem ? linkedProblem : problemId.trim()) || undefined
+              : undefined,
+        },
+        files,
+      ),
     onSuccess: (post) => {
       void client.invalidateQueries({ queryKey: ['practice', 'community'] });
       if (onSaved) {
@@ -553,6 +592,11 @@ function PostForm({
         disabled={mutation.isPending}
         titleLimit={150}
       />
+      <FilePicker
+        files={files}
+        setFiles={setFiles}
+        disabled={mutation.isPending}
+      />
       {mutation.isError && (
         <ProblemsError
           error={mutation.error}
@@ -597,12 +641,10 @@ function ThreadContent({
 }) {
   const [page, setPage] = useState(0);
   const [search] = useSearchParams();
-  const client = useQueryClient();
-  const navigate = useNavigate();
-  const { confirm, dialog } = useConfirmation();
+  const [sort, setSort] = useState<CommentSort>('latest');
   const threadKey = ['practice', 'thread', postId];
   const query = useQuery({
-    queryKey: [...threadKey, tokenQueryIdentity(access.token), page],
+    queryKey: [...threadKey, tokenQueryIdentity(access.token), page, sort],
     queryFn: ({ signal }) =>
       getCommunityPost(
         postId,
@@ -610,6 +652,7 @@ function ThreadContent({
         page * commentPageSize,
         commentPageSize,
         access.token,
+        sort,
       ),
     placeholderData: undefined,
   });
@@ -625,32 +668,6 @@ function ThreadContent({
     : fromProblem && linkedProblem
       ? questionPath(linkedProblem)
       : communityPath + scopeSearch(communityScope(search).scope);
-  const remove = useMutation({
-    mutationFn: (commentId?: string) =>
-      deleteCommunityEntry(access.token!, postId, commentId),
-    onSuccess: (_, commentId) => {
-      void client.invalidateQueries({ queryKey: ['practice', 'community'] });
-      if (commentId) {
-        if (page && query.data?.comments.length === 1) setPage(page - 1);
-        void client.invalidateQueries({ queryKey: threadKey });
-      } else {
-        client.removeQueries({ queryKey: threadKey });
-        navigate(back, { replace: true });
-      }
-    },
-  });
-  async function deleteEntry(commentId?: string) {
-    if (!access.token || remove.isPending) return;
-    if (
-      await confirm(
-        commentId
-          ? '이 댓글을 삭제할까요?'
-          : '게시글과 모든 댓글이 삭제됩니다. 이 글을 삭제할까요?',
-      )
-    ) {
-      remove.mutate(commentId);
-    }
-  }
   if (query.isPending)
     return <ProblemsLoading>게시글을 불러오고 있습니다.</ProblemsLoading>;
   if (query.isError)
@@ -675,158 +692,39 @@ function ThreadContent({
   }
 
   return (
-    <>
-      {dialog}
-      <header
-        className={
-          embeddedProblemId
-            ? 'practice-question-heading'
-            : 'practice-page-heading'
+    <div className="board-container">
+      <Link className="practice-back" to={back}>
+        <InterfaceIcon name="arrowLeft" size={15} />
+        {embeddedProblemId
+          ? '질문 목록'
+          : fromProblem
+            ? '문제 질문'
+            : '커뮤니티'}
+      </Link>
+      <Discussion
+        post={post}
+        comments={comments}
+        access={access}
+        back={back}
+        topic={<Topic post={post} embedded={Boolean(embeddedProblemId)} />}
+        sort={sort}
+        onSort={(value) => {
+          setSort(value);
+          setPage(0);
+        }}
+        onRootDeleted={() => {
+          if (page && comments.length === 1) setPage(page - 1);
+        }}
+        pager={
+          <ProblemsPager
+            page={page}
+            pageSize={commentPageSize}
+            count={comments.length}
+            total={total}
+            onPageChange={setPage}
+          />
         }
-      >
-        <Link className="practice-back" to={back}>
-          <InterfaceIcon name="arrowLeft" size={15} />{' '}
-          {embeddedProblemId
-            ? '질문 목록'
-            : fromProblem
-              ? '문제 질문'
-              : '커뮤니티'}
-        </Link>
-        <h1>{post.title}</h1>
-        <div className="practice-post-meta">
-          <span className="practice-chip">
-            {post.category === 'question'
-              ? questionLabel(post)
-              : labels[post.category]}
-          </span>
-          {!embeddedProblemId && !fromProblem && <LinkedProblem {...post} />}
-        </div>
-        <div className="practice-post-meta">
-          <strong>
-            <AccountHandle user={post} handle={post.author_handle}>
-              @{post.author_handle}
-            </AccountHandle>
-          </strong>
-          <ProblemsDate value={post.created_at} />
-        </div>
-      </header>
-      <article className="practice-card practice-thread">
-        <p className="practice-user-text">{post.body}</p>
-        {post.can_delete && access.token && (
-          <button
-            className="practice-button practice-button--danger"
-            type="button"
-            onClick={() => void deleteEntry()}
-            disabled={remove.isPending}
-          >
-            게시글 삭제
-          </button>
-        )}
-      </article>
-      <section className="practice-card">
-        <header className="practice-section-heading">
-          <div className="practice-heading-group">
-            <h2>댓글</h2>
-            <span className="practice-count">{total ?? comments.length}개</span>
-          </div>
-        </header>
-        {comments.length === 0 && (
-          <div className="practice-state">아직 댓글이 없습니다.</div>
-        )}
-        {comments.length > 0 && (
-          <ul className="practice-comment-list">
-            {comments.map((comment) => (
-              <li key={comment.comment_id}>
-                <header className="practice-post-meta">
-                  <strong>
-                    <AccountHandle
-                      user={comment}
-                      handle={comment.author_handle}
-                    >
-                      @{comment.author_handle}
-                    </AccountHandle>
-                  </strong>
-                  <ProblemsDate value={comment.created_at} />
-                  {comment.can_delete && access.token && (
-                    <button
-                      className="practice-text-danger"
-                      type="button"
-                      onClick={() => void deleteEntry(comment.comment_id)}
-                      disabled={remove.isPending}
-                    >
-                      삭제
-                    </button>
-                  )}
-                </header>
-                <p className="practice-user-text">{comment.body}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-        <ProblemsPager
-          page={page}
-          pageSize={commentPageSize}
-          count={comments.length}
-          total={total}
-          onPageChange={setPage}
-        />
-        {remove.isError && (
-          <ProblemsError error={remove.error} message="삭제하지 못했습니다" />
-        )}
-        <ProblemsGate access={access} action="댓글 작성">
-          {(token) => <CommentForm token={token} postId={postId} />}
-        </ProblemsGate>
-      </section>
-    </>
-  );
-}
-
-function CommentForm({ token, postId }: { token: string; postId: string }) {
-  const [body, setBody] = useState('');
-  const client = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: () => addCommunityComment(token, postId, body.trim()),
-    onSuccess: () => {
-      setBody('');
-      void client.invalidateQueries({
-        queryKey: ['practice', 'thread', postId],
-      });
-      void client.invalidateQueries({ queryKey: ['practice', 'community'] });
-    },
-  });
-  return (
-    <form
-      className="practice-form practice-form--comment"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!mutation.isPending && body.trim()) mutation.mutate();
-      }}
-    >
-      <label className="practice-field">
-        댓글 작성
-        <textarea
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          rows={3}
-          required
-          maxLength={4_000}
-        />
-      </label>
-      {mutation.isError && (
-        <ProblemsError
-          error={mutation.error}
-          message="댓글을 등록하지 못했습니다"
-        />
-      )}
-      <div className="practice-toolbar">
-        <button
-          className="practice-button practice-button--primary"
-          type="submit"
-          disabled={mutation.isPending || !body.trim()}
-        >
-          {mutation.isPending ? '등록 중' : '댓글 등록'}
-        </button>
-      </div>
-    </form>
+      />
+    </div>
   );
 }
