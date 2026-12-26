@@ -28,6 +28,7 @@ import PageNotice from '@/shared/ui/PageNotice';
 import type { JudgeLanguage } from '@/domains/submissionScoreboard/types';
 import {
   ResizableEditor,
+  SubmitPinSwitch,
   WorkspaceFontSizeControl,
 } from '@zoj/problem-workspace-ui';
 import '@zoj/problem-workspace-ui/styles.css';
@@ -78,40 +79,6 @@ type ProblemSubmitPanelProps = {
   footer?: ReactNode;
   beforeSubmit?: ReactNode;
 };
-
-const pinKey = 'zoj.problems.pinSubmit.v1';
-
-function SubmitPinSwitch() {
-  const [pinned, setPinned] = useState(() => {
-    try {
-      return window.localStorage.getItem(pinKey) !== 'off';
-    } catch {
-      return true;
-    }
-  });
-
-  function toggle() {
-    setPinned(!pinned);
-    try {
-      window.localStorage.setItem(pinKey, pinned ? 'off' : 'on');
-    } catch {
-      // Keep the switch usable when browser storage is blocked.
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={pinned}
-      className="practice-submit-pin"
-      onClick={toggle}
-    >
-      상단 고정
-      <span aria-hidden="true" />
-    </button>
-  );
-}
 
 const languageOptions = ACTIVE_LANGUAGES.map((profile) => ({
   label: profile.label,
@@ -263,7 +230,9 @@ export default function ProblemSubmitPanel({
           {headingProblemLabel}
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {layout === 'side' && <SubmitPinSwitch />}
+          {layout === 'side' && (
+            <SubmitPinSwitch storageKey="zoj.problems.pinSubmit.v1" />
+          )}
           {languageService && <LanguageServiceSwitch />}
           <WorkspaceFontSizeControl target="editor" SelectComponent={Select} />
         </div>
