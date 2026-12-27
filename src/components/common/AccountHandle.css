@@ -82,6 +82,10 @@ button.solver-handle:focus-visible {
   line-height: 0;
   vertical-align: middle;
 }
+/* Reserve space for the overhanging ZOJ mark inside scrollable headings. */
+.zoj-modal-description .solver-tier-icon[data-source='zoj'] {
+  margin-block: 4px;
+}
 .solver-tier-icon > .zoj-tier {
   width: 100%;
   pointer-events: none;
