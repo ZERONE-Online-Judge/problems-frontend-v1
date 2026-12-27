@@ -89,7 +89,10 @@ export type Algorithm = {
 export type PracticeProblem = ProblemSummary & {
   can_edit_source?: boolean;
   revision?: number;
+  first_solved_submission_id?: string | null;
   solved_contribution?: {
+    contributed?: boolean;
+    checking?: boolean;
     linked: boolean;
     problem_id: number | null;
   };

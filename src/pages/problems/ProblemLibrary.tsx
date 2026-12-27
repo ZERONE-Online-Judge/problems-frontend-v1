@@ -321,6 +321,11 @@ function SubmissionHistory({
                   page === 0 &&
                   !Object.values(filters).some(Boolean) &&
                   data.items.length <= 1 &&
+                  !data.items.some(
+                    (item) =>
+                      isPracticeSubmissionPending(item.status) ||
+                      item.status === 'accepted',
+                  ) &&
                   data.total === data.items.length
                     ? token
                     : undefined

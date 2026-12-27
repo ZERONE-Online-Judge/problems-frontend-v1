@@ -1,8 +1,5 @@
-import {
-  solvedLogo,
-  usePersonalEditor,
-} from '@/domains/practice/accountProfile';
-import { ExternalLink } from 'lucide-react';
+import { usePersonalEditor } from '@/domains/practice/accountProfile';
+import SolveFeedback from './SolveFeedback';
 import EditorEditButton from '@/components/problem/EditorEditButton';
 import { BadgeName } from '@/components/common/AccountHandle';
 import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
@@ -37,7 +34,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { problemsLoginUrl, zojSsoAccountUrl } from '@/auth/session';
+import { problemsLoginUrl } from '@/auth/session';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import ProblemAlgorithms from '@/components/problem/ProblemAlgorithms';
 import ProblemStatement from '@/components/problem/ProblemStatement';
@@ -134,13 +131,17 @@ function adjustmentDisabled(limits: PracticeLanguageLimits) {
 
 export default function ProblemDetail({ access }: { access: ProblemsAccess }) {
   const { problemId = '' } = useParams();
-  const query = useQuery({
+  const query = useQuery<PracticeProblem>({
     queryKey: [
       'practice',
       'problem',
       problemId,
       tokenQueryIdentity(access.token),
     ],
+    refetchInterval: ({ state }) =>
+      state.data?.solved_contribution?.checking ? 3000 : false,
+    refetchOnWindowFocus: ({ state }) =>
+      state.data?.solved_contribution?.linked ? 'always' : true,
     queryFn: ({ signal }) =>
       getPracticeProblem(problemId, signal, access.token),
   });
@@ -174,36 +175,6 @@ export default function ProblemDetail({ access }: { access: ProblemsAccess }) {
   );
 }
 
-function ContributionLink({
-  destination,
-  returnTo,
-}: {
-  destination: NonNullable<PracticeProblem['solved_contribution']>;
-  returnTo: string;
-}) {
-  const { linked, problem_id: number } = destination;
-  if (linked && !number)
-    return <span className="practice-muted">solved.ac에 문제 등록 중</span>;
-  const account = !linked && zojSsoAccountUrl(returnTo);
-  if (!linked && !account) return null;
-  return (
-    <a
-      className="solved-contribute"
-      href={
-        linked
-          ? `https://solved.ac/ko/p/${number}/contributions`
-          : `${account}#solved-ac`
-      }
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {solvedLogo && <img src={solvedLogo} width={27} height={16} alt="" />}
-      {linked ? 'solved.ac에서 기여하기' : 'solved.ac 연동 후 기여하기'}
-      <ExternalLink size={14} aria-hidden />
-    </a>
-  );
-}
-
 function ProblemWorkspace({
   problem,
   access,
@@ -214,6 +185,7 @@ function ProblemWorkspace({
   const [search, setSearch] = useSearchParams();
   const { state, pathname, search: query, hash } = useLocation();
   const problemTab = useRef<HTMLAnchorElement>(null);
+  const [submittedId, setSubmittedId] = useState<string>();
   const [resumedId, setResumedId] = useState<string>();
   const resumeFromMine = Boolean(
     state?.resumeSubmissionId &&
@@ -305,14 +277,6 @@ function ProblemWorkspace({
             <span role="alert">북마크를 처리하지 못했습니다.</span>
           )}
           {authenticated && <ProblemSolveState problem={problem} />}
-          {privateReady &&
-            problem.has_solved &&
-            problem.solved_contribution && (
-              <ContributionLink
-                destination={problem.solved_contribution}
-                returnTo={problemPath(problem.id)}
-              />
-            )}
         </div>
         <h1 className="practice-detail-title" lang={language}>
           <ProblemTier problem={problem} />
@@ -404,6 +368,16 @@ function ProblemWorkspace({
           </div>
         )}
       </div>
+      {privateReady && problem.has_solved && (
+        <SolveFeedback
+          problem={problem}
+          first={Boolean(
+            submittedId && submittedId === problem.first_solved_submission_id,
+          )}
+          onClose={() => setSubmittedId(undefined)}
+          showBanner={view === 'statement' || view === 'mine'}
+        />
+      )}
       {view === 'mine' ? (
         <ProblemSubmissionHistory
           problemId={problem.id}
@@ -471,6 +445,7 @@ function ProblemWorkspace({
                         ':' +
                         (search.get('submission_id') ?? '')
                       }
+                      onSubmitted={setSubmittedId}
                       onResume={resumeFromMine ? setResumedId : undefined}
                       sourceSubmissionId={
                         search.get('submission_id') || undefined
@@ -879,6 +854,7 @@ function PracticeSubmit({
   standalone,
   sourceSubmissionId,
   onResume,
+  onSubmitted,
 }: {
   problem: PracticeProblem;
   token: string;
@@ -886,6 +862,7 @@ function PracticeSubmit({
   statementLanguage: string;
   sourceSubmissionId?: string;
   onResume?: (id: string) => void;
+  onSubmitted: (id: string) => void;
 }) {
   const navigate = useNavigate();
   const { state: navigationState } = useLocation();
@@ -1035,6 +1012,7 @@ function PracticeSubmit({
     if (mutation.isPending) return;
     mutation.mutate(undefined, {
       onSuccess: (submission) => {
+        if (!problem.has_solved) onSubmitted(submission.id);
         navigate(problemPath(submission.problem_id) + '?view=mine', {
           replace: true,
           state: navigationState,

@@ -2851,9 +2851,7 @@ test('an earlier solve links directly to the actual contribution tab on first re
     solved_contribution: { linked: true, problem_id: 330777 },
   };
   await mount(signedIn, '/problems/101');
-  const link = document.querySelector(
-    '.practice-detail-status-line .solved-contribute',
-  );
+  const link = document.querySelector('.solve-invite .solved-contribute');
   assert.equal(link.textContent, 'solved.ac에서 기여하기');
   assert.equal(link.href, 'https://solved.ac/ko/p/330777/contributions');
   assert.equal(link.rel, 'noopener noreferrer');
@@ -3389,4 +3387,89 @@ test('problem questions reuse relative time and only fetch replies on expansion'
   );
   await click(button('답글 1개 접기'));
   assert.equal(document.querySelector('.board-replies'), null);
+});
+
+test('a first accepted submission opens the contribution dialog once and retains both inline invitations', async () => {
+  await mount(signedIn);
+  firstSubmission();
+  submissions[0].id = 'new';
+  submissions[0].status = 'judging';
+  await click(button('제출하기'));
+  assert.equal(location(), '/problems/101?view=mine');
+  assert.equal(document.querySelector('dialog'), null);
+  problem = {
+    ...problem,
+    has_solved: true,
+    my_status: 'accepted',
+    first_solved_submission_id: 'new',
+    solved_contribution: { linked: true, problem_id: 320101 },
+  };
+  submissions = [{ ...submissions[0], status: 'accepted' }];
+  await act(async () =>
+    client.invalidateQueries({ queryKey: ['practice', 'submissions'] }),
+  );
+  await flush();
+  await flush();
+  const popup = document.querySelector('dialog[open] .solve-success');
+  assert.ok(popup);
+  assert.equal(popup.querySelector('h2').textContent, '정답입니다!');
+  assert.equal(
+    popup.querySelector('a').href,
+    'https://solved.ac/ko/p/320101/contributions',
+  );
+  assert.equal(popup.querySelector('a').textContent, 'solved.ac 바로가기');
+  await click(button('나중에'));
+  assert.ok(
+    document.querySelector('.solve-invite + .practice-submission-history'),
+  );
+  await click(nav('문제'));
+  assert.ok(document.querySelector('.solve-invite + [data-workspace-mode]'));
+  await click(nav('내 제출'));
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(document.querySelector('.solve-invite .solved-contribute'));
+  problem = {
+    ...problem,
+    solved_contribution: { ...problem.solved_contribution, contributed: true },
+  };
+  await act(async () =>
+    client.invalidateQueries({ queryKey: ['practice', 'problem'] }),
+  );
+  await flush();
+  assert.equal(document.querySelector('.solve-invite'), null);
+  await click(nav('문제'));
+  assert.equal(document.querySelector('.solved-contribute'), null);
+});
+test('a repeat solve cannot trigger a first-solve invitation, even with stale pre-submit data', async () => {
+  await mount(signedIn);
+  problem = {
+    ...problem,
+    has_solved: true,
+    my_status: 'accepted',
+    first_solved_submission_id: 'previous',
+    solved_contribution: { linked: true, problem_id: 320101 },
+  };
+  await click(button('제출하기'));
+  await flush();
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(document.querySelector('.solve-invite'));
+});
+test('a first solve without linking points at account settings and permits escape', async () => {
+  await mount(signedIn);
+  problem = {
+    ...problem,
+    has_solved: true,
+    my_status: 'accepted',
+    first_solved_submission_id: 'new',
+    solved_contribution: { linked: false, problem_id: null },
+  };
+  await click(button('제출하기'));
+  await flush();
+  const dialog = document.querySelector('dialog[open]');
+  assert.ok(dialog);
+  assert.equal(new window.URL(dialog.querySelector('a').href).hash, '#solved-ac');
+  await act(async () =>
+    dialog.dispatchEvent(new window.Event('cancel', { cancelable: true })),
+  );
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(document.querySelector('.solve-invite'));
 });

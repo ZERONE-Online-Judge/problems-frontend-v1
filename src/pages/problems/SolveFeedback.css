@@ -1,0 +1,180 @@
+.solve-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 15px 20px;
+  background: color-mix(
+    in srgb,
+    var(--zoj-accent) 5%,
+    var(--zoj-surface-raised)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--zoj-accent) 18%, var(--zoj-surface-raised));
+  border-radius: 14px;
+  word-break: keep-all;
+}
+.solve-invite > div {
+  flex: 1 1 310px;
+}
+.solve-invite strong,
+#solve-description strong {
+  font-size: 15px;
+  font-weight: 730;
+  color: var(--zoj-ink);
+}
+.solve-invite p,
+#solve-description p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--zoj-muted);
+}
+.solved-contribute {
+  display: inline-flex;
+  max-width: 100%;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--zoj-accent);
+  color: white;
+  word-break: keep-all;
+  text-decoration: none;
+}
+.solved-contribute:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--zoj-accent) 87%, black);
+  color: white;
+}
+.solved-contribute img {
+  width: 29px;
+  height: 16px;
+  object-fit: cover;
+  flex: none;
+  border-radius: 3px;
+  background: white;
+  box-shadow: 0 0 0 2px white;
+}
+.solved-contribute svg {
+  flex: none;
+}
+.zoj-modal-shell.solve-success {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: block;
+  padding: 34px 28px 26px;
+  border-radius: 22px;
+  text-align: center;
+  word-break: keep-all;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #12ae77 6%, var(--zoj-surface-raised)),
+    var(--zoj-surface-raised) 44%
+  );
+}
+.solve-success .zoj-modal-close {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+}
+.solve-success-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #dcf8ec;
+  color: #07865a;
+}
+.solve-success-icon svg:first-child,
+.solve-success-icon svg:last-child {
+  position: absolute;
+  fill: currentColor;
+  color: #24ba84;
+}
+.solve-success-icon svg:first-child {
+  top: 1px;
+  right: -10px;
+}
+.solve-success-icon svg:last-child {
+  bottom: 8px;
+  left: -11px;
+}
+.solve-success h2 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.32;
+}
+.solve-success-problem {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.solve-success-problem span {
+  color: var(--zoj-muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 3px;
+}
+#solve-description {
+  background: var(--zoj-surface);
+  padding: 16px 12px;
+  border-radius: 12px;
+  margin: 23px 0 20px;
+  text-wrap: balance;
+}
+.solve-success-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.solve-success-actions button,
+.solve-success-actions a {
+  min-height: 46px;
+}
+.solve-success-actions button {
+  flex: 1;
+  border: 1px solid var(--zoj-border);
+  border-radius: 10px;
+  color: var(--zoj-muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+.solve-success-actions button:hover {
+  background: var(--zoj-surface);
+}
+.solve-success-actions a {
+  flex: 2;
+}
+@media (max-width: 540px) {
+  .solve-invite {
+    padding: 14px;
+  }
+  .solve-invite .solved-contribute {
+    width: 100%;
+  }
+  .zoj-modal-shell.solve-success {
+    padding: 30px 18px 20px;
+  }
+  .solve-success-actions {
+    flex-direction: column-reverse;
+    gap: 6px;
+  }
+  .solve-success-actions button,
+  .solve-success-actions a {
+    width: 100%;
+    flex: auto;
+  }
+}
