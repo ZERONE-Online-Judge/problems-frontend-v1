@@ -23,9 +23,11 @@ export type AvatarFields = {
 };
 
 export type ProblemsAccount = AvatarFields & {
+  solved_available?: boolean;
   handle: string | null;
   service_admin?: boolean;
   user_tier?: string | null;
+  user_tier_source?: 'solved.ac';
   is_service_master: boolean;
 };
 
@@ -55,6 +57,7 @@ export type ProblemSummary = ProblemDifficulty & {
   memory_limit_mb: number;
   author_name?: string;
   user_tier?: string | null;
+  user_tier_source?: 'solved.ac';
   source_kind?: 'editor' | 'contest' | null;
   source_label?: string | null;
   interactive?: boolean;
@@ -96,6 +99,11 @@ export type PracticeProblem = ProblemSummary & {
   can_edit_source?: boolean;
   revision?: number;
   difficulty_vote?: DifficultyVote;
+  solved_contribution?: {
+    problem_id: number | null;
+    level: number | null;
+    tags: string[];
+  };
   algorithms?: Algorithm[];
   input: string;
   output: string;
@@ -144,6 +152,7 @@ export type PracticeSubmission = {
   author_handle?: string | null;
   service_admin?: boolean;
   user_tier?: string | null;
+  user_tier_source?: 'solved.ac';
   problem_id: string;
   problem_title?: string;
   language: JudgeLanguage;
@@ -193,6 +202,7 @@ export type CommunityPost = EntryInfo & {
   author_handle: string;
   service_admin?: boolean;
   user_tier?: string | null;
+  user_tier_source?: 'solved.ac';
   title: string;
   body: string;
   category: CommunityCategory;
@@ -213,6 +223,7 @@ export type CommunityComment = EntryInfo & {
   author_handle: string;
   service_admin?: boolean;
   user_tier?: string | null;
+  user_tier_source?: 'solved.ac';
   body: string;
   created_at: string;
   can_delete: boolean;

@@ -108,7 +108,7 @@ export default function DifficultyFeedback({
         >
           {target ? (
             <>
-              <ProblemTier problem={{ difficulty: label(target) }} />내 평가 ·{' '}
+              <ProblemTier problem={{ difficulty: label(target) }} />내 평가{' '}
               {label(target)} <Pencil size={13} /> 수정
             </>
           ) : (

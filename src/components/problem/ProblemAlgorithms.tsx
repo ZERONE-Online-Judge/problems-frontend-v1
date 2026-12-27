@@ -7,13 +7,19 @@ import './ProblemAlgorithms.css';
 export default function ProblemAlgorithms({
   tags,
   preview = false,
+  partnerTags = [],
 }: {
   tags?: Algorithm[];
   preview?: boolean;
+  partnerTags?: string[];
 }) {
   const [visible, setVisible] = useState(false);
   const id = useId();
-  if (!tags?.length) return null;
+  const extra = partnerTags.filter(
+    (tag) =>
+      !tags?.some((item) => item.id === tag || item.aliases?.includes(tag)),
+  );
+  if (!tags?.length && !extra.length) return null;
   const Icon = visible ? EyeOff : Eye;
   const action = visible ? '알고리즘 분류 숨기기' : '알고리즘 분류 보기';
   return (
@@ -33,7 +39,7 @@ export default function ProblemAlgorithms({
       </h2>
       <ul id={id} hidden={!visible}>
         {visible &&
-          tags.map(({ id, label }) => (
+          tags?.map(({ id, label }) => (
             <li key={id}>
               {preview ? (
                 <span>{label}</span>
@@ -42,6 +48,12 @@ export default function ProblemAlgorithms({
                   {label}
                 </Link>
               )}
+            </li>
+          ))}
+        {visible &&
+          extra.map((tag) => (
+            <li key={`solved-${tag}`}>
+              <span title="solved.ac">{tag}</span>
             </li>
           ))}
       </ul>

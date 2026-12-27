@@ -192,6 +192,7 @@ export default function GroupWorkbookCopy({
                         <small>
                           <BadgeName
                             tier={item.user_tier}
+                            source={item.user_tier_source}
                             admin={item.service_admin}
                           >
                             @{item.author_handle}

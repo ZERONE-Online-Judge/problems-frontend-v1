@@ -39,3 +39,22 @@
     outline-offset: 3px;
   }
 }
+
+.practice-entry {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 90dvh;
+  color: #5a657e;
+  font-size: 14px;
+}
+.practice-entry button {
+  background: #eceafd;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 16px;
+  color: #5042c6;
+  font: inherit;
+  cursor: pointer;
+}

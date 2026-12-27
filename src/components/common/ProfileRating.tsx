@@ -196,11 +196,13 @@ function RatingHistory({
   );
 }
 
-function TopProblems({
+export function TopProblems({
   problems,
+  linked = false,
   close,
 }: {
   problems: SolvedProblem[];
+  linked?: boolean;
   close: () => void;
 }) {
   const [selected, setSelected] = useState(0);
@@ -216,7 +218,7 @@ function TopProblems({
     <section className="solver-top">
       <div className="solver-section-title">
         <h3>해결한 상위 100문제</h3>
-        <span>{problems.length}개 반영</span>
+        <span>{linked ? 'ZOJ 기준' : problems.length + '개 반영'}</span>
       </div>
       {active ? (
         <>

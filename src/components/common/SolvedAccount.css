@@ -1,0 +1,38 @@
+.solver-rating.solved-summary {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.solved-summary .solver-tier > div {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.solved-origin {
+  display: grid;
+  gap: 4px;
+  color: var(--zoj-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.solved-origin img {
+  flex: none;
+  object-fit: cover;
+}
+.solved-origin strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--zoj-ink);
+  font-size: 14px;
+}
+.solved-contribute {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--zoj-accent);
+  font-size: 14px;
+  font-weight: 650;
+}
+.solved-contribute:hover {
+  text-decoration: underline;
+}

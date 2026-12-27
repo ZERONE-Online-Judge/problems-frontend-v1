@@ -325,6 +325,7 @@ function source(relative) {
       fs
         .readFileSync(filename, 'utf8')
         .replaceAll('import.meta.env.VITE_LSP_ENABLED', "'false'")
+        .replaceAll('import.meta.env.VITE_ZOJ_SSO_ORIGIN', 'undefined')
         .replaceAll('import.meta.env.VITE_ZOJ_EDITOR_URL', 'undefined'),
       {
         compilerOptions: {
@@ -1031,14 +1032,17 @@ test('public submission marks follow the author, not the viewer', async () => {
     author_handle: handle,
     service_admin: i === 0,
     user_tier: i === 0 ? '골드 IV' : '새싹',
+    user_tier_source: i === 0 ? 'solved.ac' : undefined,
   }));
   await mount(signedIn, '/problems/101?view=status');
   const names = document.querySelectorAll(
     '.practice-table-handle .solver-name',
   );
-  assert.equal(names[0].firstElementChild.title, '사용자 티어 골드 IV');
+  assert.equal(names[0].firstElementChild.title, 'solved.ac 티어 골드 IV');
+  assert.equal(names[0].firstElementChild.dataset.source, 'solved.ac');
+  assert.equal(names[1].firstElementChild.dataset.source, 'zoj');
   assert.equal(names[0].querySelector('.zoj-tier').dataset.rank, '4');
-  assert.equal(names[1].firstElementChild.title, '사용자 티어 새싹');
+  assert.equal(names[1].firstElementChild.title, 'ZOJ 티어 새싹');
   assert.ok(names[1].querySelector('.solver-tier-icon > svg'));
   const marks = document.querySelectorAll(
     '.practice-table-handle zoj-service-master-badge',
@@ -2388,7 +2392,7 @@ test('profile and submission timestamp open without changing location', async ()
     );
     assert.equal(
       dialog.querySelector('.solver-card .solver-tier-icon').title,
-      '사용자 티어 실버 III',
+      'ZOJ 티어 실버 III',
     );
     assert.match(dialog.textContent, /2위/);
     assert.equal(
@@ -2485,7 +2489,7 @@ test('a new solver has no rank, calendar history or invented rating', async () =
     await mount(signedIn, '/problems/101?view=status');
     assert.equal(
       document.querySelector('.practice-table-handle .solver-tier-icon').title,
-      '사용자 티어 미배정',
+      'ZOJ 티어 미배정',
     );
     await click(document.querySelector('.practice-table-handle'));
     const dialog = document.querySelector('dialog');

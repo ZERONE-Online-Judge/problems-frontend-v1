@@ -1,12 +1,19 @@
 import { Sprout } from 'lucide-react';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 
-export function UserTier({ tier }: { tier?: string | null }) {
+export function UserTier({
+  tier,
+  source,
+}: {
+  tier?: string | null;
+  source?: 'solved.ac';
+}) {
   if (!tier) return null;
-  const label = '사용자 티어 ' + tier;
+  const label = (source ?? 'ZOJ') + ' 티어 ' + tier;
   return (
     <span
       className="solver-tier-icon"
+      data-source={source ?? 'zoj'}
       role="img"
       aria-label={label}
       title={label}

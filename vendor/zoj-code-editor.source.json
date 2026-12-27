@@ -1,8 +1,9 @@
 {
   "package": "@zoj/code-editor",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "sourceRepository": "https://github.com/ZERONE-Online-Judge/core-services-v1",
-  "sourceCommit": "48650b897d3ebb5b53f1fdfafaee1becee540d04",
-  "archive": "zoj-code-editor-1.5.0-fc41438508fc.tgz",
-  "sha256": "fc41438508fc1b0633697c431255b300e8e594b986fbe6243c953b9d57b76e02"
+  "sourceCommit": "fd86fdb88b0f03eb276eafaf23d3b50c2f8d09a8",
+  "archive": "zoj-code-editor-1.6.0.tgz",
+  "sha256": "38848f5e70ba555a1dc3a24f97950097baf7b1cc6ef138fc330c88a6fdd66e6b",
+  "sourcePath": "packages/code-editor"
 }

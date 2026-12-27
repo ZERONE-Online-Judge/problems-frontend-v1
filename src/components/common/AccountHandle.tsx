@@ -1,3 +1,4 @@
+import { profileBanner } from '@/domains/practice/accountProfile';
 import ProfileAvatar from './ProfileAvatar';
 import { createElement, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -11,15 +12,17 @@ import './AccountHandle.css';
 export function BadgeName({
   admin,
   tier,
+  source,
   children,
 }: {
   admin?: boolean;
   tier?: string | null;
+  source?: 'solved.ac';
   children: ReactNode;
 }) {
   return (
     <span className="solver-name">
-      <UserTier tier={tier} />
+      <UserTier tier={tier} source={source} />
       <span className={admin ? 'practice-operator-handle' : 'solver-nickname'}>
         {admin ? (
           <>
@@ -49,17 +52,33 @@ export function ProfileDialog({
     retry: false,
   });
   const profile = query.data;
+  const banner = profileBanner(profile?.banner_url);
   return (
     <ModalDialog
       title={
         profile ? (
           <span className="solver-card">
+            {banner && (
+              <img
+                key={banner}
+                className="solver-cover"
+                src={banner}
+                alt=""
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+              />
+            )}
             <ProfileAvatar
               className="solver-avatar"
               handle={profile.handle}
               profile={profile}
             />
-            <BadgeName admin={profile.service_admin} tier={profile.rating.tier}>
+            <BadgeName
+              admin={profile.service_admin}
+              tier={profile.solved_ac?.tier ?? profile.rating.tier}
+              source={profile.solved_ac ? 'solved.ac' : undefined}
+            >
               @{profile.handle}
             </BadgeName>
           </span>
@@ -101,7 +120,11 @@ export default function AccountHandle({
   children,
   className,
 }: {
-  user: { service_admin?: boolean; user_tier?: string | null };
+  user: {
+    service_admin?: boolean;
+    user_tier?: string | null;
+    user_tier_source?: 'solved.ac';
+  };
   handle: string;
   children: ReactNode;
   className?: string;
@@ -121,7 +144,11 @@ export default function AccountHandle({
         }
         onClick={() => setOpen(true)}
       >
-        <BadgeName admin={user.service_admin} tier={user.user_tier}>
+        <BadgeName
+          admin={user.service_admin}
+          tier={user.user_tier}
+          source={user.user_tier_source}
+        >
           {children}
         </BadgeName>
       </button>

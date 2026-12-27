@@ -1,3 +1,6 @@
+import { usePersonalEditor } from '@/domains/practice/accountProfile';
+import { grade } from '@/domains/practice/difficulty';
+import { ExternalLink } from 'lucide-react';
 import EditorEditButton from '@/components/problem/EditorEditButton';
 import { BadgeName } from '@/components/common/AccountHandle';
 import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
@@ -278,6 +281,32 @@ function ProblemWorkspace({
         </h1>
         <ProblemMetadata problem={problem} />
       </header>
+      {privateReady && access.token && problem.solved_contribution && (
+        <div className="tier-feedback-closed">
+          {problem.solved_contribution.problem_id ? (
+            <a
+              className="solved-contribute"
+              href={`https://solved.ac/problem/${problem.solved_contribution.problem_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {problem.solved_contribution.level ? (
+                <ProblemTier
+                  problem={{
+                    difficulty: grade(problem.solved_contribution.level),
+                  }}
+                />
+              ) : null}
+              solved.ac에서 난이도 평가
+              <ExternalLink size={14} aria-hidden />
+            </a>
+          ) : (
+            <span className="practice-muted">
+              solved.ac에 문제를 등록하고 있습니다.
+            </span>
+          )}
+        </div>
+      )}
       {privateReady && access.token && problem.difficulty_vote && (
         <DifficultyFeedback
           key={problem.difficulty_vote.version}
@@ -425,6 +454,7 @@ function ProblemWorkspace({
                   <ProblemAlgorithms
                     key={problem.id}
                     tags={problem.algorithms}
+                    partnerTags={problem.solved_contribution?.tags}
                   />
                   <StatementStatistics problem={problem} />
                 </ProblemStatement>
@@ -645,6 +675,7 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
                 <dt>출제</dt>
                 <dd>
                   <BadgeName
+                    source={problem.user_tier_source}
                     tier={
                       problemsHandlePattern.test(problem.author_name)
                         ? problem.user_tier
@@ -867,6 +898,7 @@ function PracticeSubmit({
   }, [problem.languages]);
   const client = useQueryClient();
   const identity = tokenQueryIdentity(token);
+  const editor = usePersonalEditor(identity);
   const { confirm, dialog } = useConfirmation();
   const {
     settings,
@@ -1160,6 +1192,7 @@ function PracticeSubmit({
           error: (error) =>
             formatUserApiError(error, '예제 테스트를 진행하지 못했습니다'),
         }}
+        personalEditor={editor.data}
         templatePreference={{
           kind: settings.templates[language] ?? 'basic',
           onChange: (kind) =>

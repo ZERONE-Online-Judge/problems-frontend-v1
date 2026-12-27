@@ -28,10 +28,18 @@ export type Pages = {
   unsolved_count: number;
   unsolved_problems: SolvedProblem[];
 };
+export type SolvedRating = {
+  handle: string;
+  tier: string;
+  score: number;
+  checked: number;
+};
 export type Profile = Pages & {
+  solved_ac?: SolvedRating;
   handle: string;
   service_admin: boolean;
   avatar_emoji: string | null;
+  banner_url?: string | null;
   avatar_url: string | null;
   rank: number | null;
   rating: Rating;

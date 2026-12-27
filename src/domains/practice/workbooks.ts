@@ -33,6 +33,7 @@ export type Workbook = {
   author_handle: string;
   service_admin?: boolean;
   user_tier?: string | null;
+  user_tier_source?: 'solved.ac';
   created_at: string;
   updated_at: string;
   problem_count: number;

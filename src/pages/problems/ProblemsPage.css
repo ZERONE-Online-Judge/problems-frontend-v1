@@ -346,14 +346,6 @@
   text-decoration: none;
   font-weight: 680;
 }
-.zoj-header__account-identity strong:has(> .solver-tier-icon) {
-  display: flex;
-  align-items: center;
-}
-.zoj-header__account-identity strong > .solver-tier-icon {
-  order: -1;
-  margin-right: 7px;
-}
 .practice-operator-handle {
   display: inline-flex;
   align-items: center;

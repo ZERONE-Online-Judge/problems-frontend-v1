@@ -1140,7 +1140,10 @@ function SentInvitations({
             <div className="invitation-person">
               <strong>
                 <AccountHandle
-                  user={{ user_tier: item.target_tier }}
+                  user={{
+                    user_tier: item.target_tier,
+                    user_tier_source: item.target_tier_source,
+                  }}
                   handle={item.target_handle}
                 >
                   @{item.target_handle}
@@ -1149,7 +1152,10 @@ function SentInvitations({
               <div className="invitation-meta">
                 <span>
                   <AccountHandle
-                    user={{ user_tier: item.inviter_tier }}
+                    user={{
+                      user_tier: item.inviter_tier,
+                      user_tier_source: item.inviter_tier_source,
+                    }}
                     handle={item.inviter_handle}
                   >
                     @{item.inviter_handle}

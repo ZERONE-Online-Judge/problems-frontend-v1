@@ -10,6 +10,7 @@ type ProblemRecord = {
   author_handle: string;
   service_admin?: boolean;
   user_tier?: string | null;
+  user_tier_source?: 'solved.ac';
   language: string;
   score: number | null;
   runtime_ms: number | null;

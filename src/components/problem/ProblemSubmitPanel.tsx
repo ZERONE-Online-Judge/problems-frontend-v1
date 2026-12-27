@@ -9,6 +9,7 @@ import {
   ACTIVE_LANGUAGES,
   languageProfile,
 } from '../../shared/judgeCatalog.ts';
+import type { PersonalEditor } from '@/domains/practice/accountProfile';
 import Select from '@/shared/ui/Select';
 import ModalDialog, { ModalButton } from '@/shared/ui/ModalDialog';
 import {
@@ -53,6 +54,7 @@ type SubmissionCheck =
 
 type ProblemSubmitPanelProps = {
   allowedLanguages?: JudgeLanguage[];
+  personalEditor?: PersonalEditor;
   templatePreference?: {
     kind: SubmissionTemplateKind;
     onChange: (kind: SubmissionTemplateKind) => void;
@@ -87,6 +89,7 @@ const languageOptions = ACTIVE_LANGUAGES.map((profile) => ({
 
 export default function ProblemSubmitPanel({
   allowedLanguages,
+  personalEditor,
   templatePreference,
   languageService,
   problemCode,
@@ -145,6 +148,23 @@ export default function ProblemSubmitPanel({
   const allowed = allowedLanguages
     ? [...new Set(allowedLanguages)].sort().join(',')
     : '*';
+  const order = new Map(personalEditor?.order.map((id, index) => [id, index]));
+  const starred = new Set(personalEditor?.favorites);
+  const options = languageOptions
+    .filter(
+      ({ value }) => !allowedLanguages || allowedLanguages.includes(value),
+    )
+    .sort(
+      (a, b) =>
+        (order.get(a.value) ?? order.size) - (order.get(b.value) ?? order.size),
+    );
+  const favorites = options.filter(({ value }) => starred.has(value));
+  const others = options.filter(({ value }) => !starred.has(value));
+  const renderLanguage = ({ value, label }: (typeof options)[number]) => (
+    <option key={value} value={value}>
+      {label}
+    </option>
+  );
   const languageAllowed =
     !allowedLanguages || allowedLanguages.includes(language);
   const submitDisabled =
@@ -255,16 +275,20 @@ export default function ProblemSubmitPanel({
                 허용된 제출 언어를 선택하세요
               </option>
             )}
-            {languageOptions
-              .filter(
-                (option) =>
-                  !allowedLanguages || allowedLanguages.includes(option.value),
-              )
-              .map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
+            {favorites.length > 0 ? (
+              <>
+                <optgroup label="★ 즐겨찾기">
+                  {favorites.map(renderLanguage)}
+                </optgroup>
+                {others.length > 0 && (
+                  <optgroup label="다른 언어">
+                    {others.map(renderLanguage)}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              others.map(renderLanguage)
+            )}
           </Select>
         </span>
       </label>
@@ -295,6 +319,7 @@ export default function ProblemSubmitPanel({
       ) : null}
 
       <SubmissionTemplateControl
+        templates={personalEditor?.templates[language]}
         preference={templatePreference}
         profileId={language}
         value={sourceCode}

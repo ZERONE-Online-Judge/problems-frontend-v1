@@ -7,8 +7,10 @@ import { problemPath, requestProblems } from '@/domains/practice/api';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import { submissionLanguageFamilies } from '@/domains/practice/submissionFilters';
 import { submissionStatusLabel } from '@/domains/submissionScoreboard/status';
+import { ProfileContests } from './ProfileContests';
 import { ProfileActivity } from './ProfileActivity';
-import { ProfileRating, RatingSummary } from './ProfileRating';
+import { SolvedRatingSummary } from './SolvedAccount';
+import { ProfileRating, RatingSummary, TopProblems } from './ProfileRating';
 import { ProblemsPager } from './ProblemsPager';
 import {
   profilePath,
@@ -220,7 +222,7 @@ function ProblemLists({
   );
 }
 
-const sections = ['개요', '레이팅', '언어'] as const;
+const sections = ['개요', '레이팅', '언어', '대회'] as const;
 
 export function ProfileStatistics({
   profile: p,
@@ -252,7 +254,11 @@ export function ProfileStatistics({
         </Link>
       </nav>
       <div className="solver-content" key={section}>
-        <RatingSummary rating={p.rating} />
+        {p.solved_ac ? (
+          <SolvedRatingSummary data={p.solved_ac} />
+        ) : (
+          <RatingSummary rating={p.rating} />
+        )}
         {section === '개요' && (
           <>
             <dl className="solver-counts">
@@ -288,9 +294,23 @@ export function ProfileStatistics({
             </p>
           </>
         )}
-        {section === '레이팅' && (
-          <ProfileRating rating={p.rating} today={p.today} close={close} />
-        )}
+        {section === '레이팅' &&
+          (p.solved_ac ? (
+            <div className="solver-rating-details">
+              <p className="solver-note">
+                레이팅은 solved.ac에서 계산합니다. 아래 목록은 ZOJ에서 해결한
+                문제를 ZOJ 난이도순으로 보여줍니다.
+              </p>
+              <TopProblems
+                problems={p.rating.top_problems}
+                close={close}
+                linked
+              />
+            </div>
+          ) : (
+            <ProfileRating rating={p.rating} today={p.today} close={close} />
+          ))}
+        {section === '대회' && <ProfileContests handle={p.handle} />}
         {section === '언어' && <Languages profile={p} close={close} />}
       </div>
     </>

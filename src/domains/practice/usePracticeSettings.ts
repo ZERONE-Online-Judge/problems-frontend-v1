@@ -8,7 +8,7 @@ export type PracticeSettings = {
   editor_font: number;
   editor_height: number | null;
   layout: { ratio: number; statementHeight: number } | null;
-  templates: Record<string, 'basic' | 'fast'>;
+  templates: Record<string, import('@zoj/code-editor').SubmissionTemplateKind>;
 };
 export const defaults: PracticeSettings = {
   revision: 0,

@@ -11,6 +11,7 @@ export type PublicPracticeSubmission = PracticeSubmission &
     author_handle: string | null;
     service_admin?: boolean;
     user_tier?: string | null;
+    user_tier_source?: 'solved.ac';
     updated_at: string;
     estimated_start_seconds?: number | null;
   };

@@ -1,6 +1,8 @@
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import Select from '@/shared/ui/Select';
-import AccountHandle, { ProfileDialog } from '@/components/common/AccountHandle';
+import AccountHandle, {
+  ProfileDialog,
+} from '@/components/common/AccountHandle';
 import {
   keepPreviousData,
   skipToken,
@@ -52,6 +54,13 @@ const pageSize = 20;
 export function MyPracticeSubmissions({ access }: { access: ProblemsAccess }) {
   const [search, setSearch] = useSearchParams();
   const problemId = search.get('problem_id') || undefined;
+  const requested = search.get('profile');
+  const profile =
+    requested === 'me'
+      ? access.profile?.handle
+      : requested && /^[a-z0-9_.]{4,16}$/.test(requested)
+        ? requested
+        : null;
   return (
     <>
       <header className="practice-page-heading">
@@ -64,10 +73,10 @@ export function MyPracticeSubmissions({ access }: { access: ProblemsAccess }) {
         <p>제출한 코드의 채점 결과를 확인합니다.</p>
       </header>
       <PracticeSubmissionTabs mine />
-      {search.get('profile') === 'me' && access.token && access.profile?.handle && (
+      {profile && (
         <ProfileDialog
-          key={access.profile.handle}
-          handle={access.profile.handle}
+          key={profile}
+          handle={profile}
           close={() => {
             const next = new URLSearchParams(search);
             next.delete('profile');
@@ -268,8 +277,13 @@ function SubmissionHistory({
         (account) =>
           account &&
           account.handle === mine.author_handle &&
-          account.user_tier !== mine.user_tier
-            ? { ...account, user_tier: mine.user_tier }
+          (account.user_tier !== mine.user_tier ||
+            account.user_tier_source !== mine.user_tier_source)
+            ? {
+                ...account,
+                user_tier: mine.user_tier,
+                user_tier_source: mine.user_tier_source,
+              }
             : undefined,
       );
     }
