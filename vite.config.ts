@@ -1,9 +1,32 @@
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { execFileSync } from 'node:child_process';
 import { frontendVersionPlugin } from '@zoj/frontend-update-ui/vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+
+// The updater tracks the main application. The frame is loaded independently
+// by SSO and must never become the update manifest's application entry.
+function appVersion(version: string, revision: string | null): Plugin {
+  const plugin = frontendVersionPlugin(version, revision);
+  return {
+    ...plugin,
+    generateBundle: {
+      order: 'post',
+      handler(options, bundle) {
+        const application = Object.fromEntries(
+          Object.entries(bundle).filter(
+            ([, output]) =>
+              output.type !== 'chunk' ||
+              !output.isEntry ||
+              output.name !== 'template',
+          ),
+        );
+        plugin.generateBundle.handler.call(this, options, application);
+      },
+    },
+  };
+}
 
 export default defineConfig(({ mode, command }) => {
   let revision: string | null =
@@ -62,11 +85,12 @@ export default defineConfig(({ mode, command }) => {
         lspEnabled ? 'true' : 'false',
       ),
     },
-    plugins: [
-      react(),
-      tailwindcss(),
-      frontendVersionPlugin(version ?? '', revision),
-    ],
+    build: {
+      rolldownOptions: {
+        input: { index: 'index.html', template: 'template-editor.html' },
+      },
+    },
+    plugins: [react(), tailwindcss(), appVersion(version ?? '', revision)],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
@@ -94,7 +118,7 @@ export default defineConfig(({ mode, command }) => {
             });
           },
         },
-        '^/api/auth/general/problems-(?:id|sso|logout)$':
+        '^/api/auth/general/problems-(?:id|sso|logout|template-lsp)$':
           env.VITE_ZOJ_SSO_ORIGIN
             ? env.ZOJ_PROBLEMS_DEV_PROXY || 'http://127.0.0.1:8073'
             : env.ZOJ_DEV_API_TARGET || 'http://127.0.0.1:8072',

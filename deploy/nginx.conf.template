@@ -34,7 +34,7 @@ server {
     }
 
     # Only the identity exchange routes receive the shared SSO cookie.
-    location ~ ^/api/auth/general/problems-(?:sso|id|logout)$ {
+    location ~ ^/api/auth/general/problems-(?:sso|id|logout|template-lsp)$ {
         proxy_pass http://${PROBLEMS_API_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -154,6 +154,15 @@ server {
         add_header Referrer-Policy no-referrer always;
         add_header X-Content-Type-Options nosniff always;
         add_header X-Frame-Options DENY always;
+    }
+
+    # Only the account settings page may embed the standalone template editor.
+    location = /template-editor.html {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Content-Security-Policy "frame-ancestors https://sso.zoj.kr; base-uri 'none'; object-src 'none'; script-src 'self'; worker-src 'self' blob:" always;
     }
 
     location = /version.json {

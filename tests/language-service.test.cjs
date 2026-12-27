@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
-function load(enabled, modules) {
+function load(enabled, modules, fetch) {
   const source = fs
     .readFileSync(path.join(root, 'src/shared/lib/languageService.ts'), 'utf8')
     .replaceAll(
@@ -23,6 +23,7 @@ function load(enabled, modules) {
     output,
     {
       module,
+      fetch,
       exports: module.exports,
       require: (name) => {
         if (!(name in modules)) throw new Error('Unexpected module ' + name);
@@ -117,4 +118,49 @@ test('account switch rejects the old binding before any authorization request', 
     /account changed/,
   );
   assert.equal(requests.length, 0);
+});
+
+test('templates use account-bound leases without a problem, access token or source', async () => {
+  const requests = [];
+  const modules = {
+    '@/auth/session': {},
+    '@/domains/practice/api': {},
+    '@/shared/judgeCatalog': {
+      languageProfile: (id) => (id === profile.id ? profile : undefined),
+    },
+  };
+  const fetch = async (url, options) => {
+    requests.push({ url, options });
+    return { ok: true, json: async () => ({ ticket: 'temporary' }) };
+  };
+  const off = load(false, modules, fetch);
+  assert.equal(off.templateLanguageService('user', 'cpp17', 1), undefined);
+  const api = load(true, modules, fetch);
+  assert.equal(api.templateLanguageService('user', 'unknown', 1), undefined);
+  const service = api.templateLanguageService('user', 'cpp17', 1);
+  assert.notEqual(
+    service.contextKey,
+    api.templateLanguageService('user', 'cpp17', 2).contextKey,
+  );
+  assert.equal(service.sourceName, profile.sourceName);
+  const signal = new global.AbortController().signal;
+  for (const sessionId of [undefined, 'a'.repeat(32)]) {
+    const result = await service.createSession({
+      profileId: 'cpp17',
+      sessionId,
+      signal,
+    });
+    assert.equal(result.ticket, 'temporary');
+    const { url, options } = requests.at(-1);
+    assert.equal(url, '/api/auth/general/problems-template-lsp');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers['X-ZOJ-Account'], 'user');
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.credentials, 'same-origin');
+    assert.equal(options.signal, signal);
+    assert.equal(
+      options.body,
+      JSON.stringify({ profileId: 'cpp17', sessionId }),
+    );
+  }
 });

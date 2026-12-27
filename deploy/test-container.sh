@@ -77,6 +77,12 @@ curl -fsS -D "$test_dir/page.headers" "$origin/problems/example?view=statement" 
 grep -q '<div id="root"></div>' "$test_dir/page.html"
 grep -qi '^Cache-Control: no-cache' "$test_dir/page.headers"
 grep -qi '^X-Content-Type-Options: nosniff' "$test_dir/page.headers"
+curl -fsS -D "$test_dir/template.headers" "$origin/template-editor.html" > "$test_dir/template.html"
+grep -q '/assets/template-' "$test_dir/template.html"
+grep -qi "^Content-Security-Policy: frame-ancestors https://sso.zoj.kr;" "$test_dir/template.headers"
+grep -qi '^X-Frame-Options: SAMEORIGIN' "$test_dir/page.headers"
+curl -fsS -X POST -H 'Cookie: zoj_identity=fixture-session' -H 'X-ZOJ-Account: test-user' \
+  -H 'Origin: https://problems.zoj.kr' "$origin/api/auth/general/problems-template-lsp" > "$test_dir/lease.json"
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/assets/missing.js")" = 404
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/api/private")" = 404
 for private_path in \
@@ -124,6 +130,12 @@ headers = {key.lower(): value for key, value in resource["headers"].items()}
 assert resource["path"] == "/api/problems?offset=7"
 assert "cookie" not in headers
 assert headers["authorization"] == "Bearer fixture-token"
+lease = json.loads((root / "lease.json").read_text())
+headers = {key.lower(): value for key, value in lease["headers"].items()}
+assert lease["path"] == "/api/auth/general/problems-template-lsp"
+assert headers["cookie"] == "zoj_identity=fixture-session"
+assert headers["origin"] == "https://problems.zoj.kr"
+assert headers["x-zoj-account"] == "test-user"
 auth = json.loads((root / "auth.json").read_text())
 headers = {key.lower(): value for key, value in auth["headers"].items()}
 assert auth["path"] == "/api/auth/general/problems-id"

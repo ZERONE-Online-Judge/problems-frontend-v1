@@ -48,3 +48,44 @@ export function problemsLanguageService({
     },
   };
 }
+
+// Account settings have no problem ID or Problems access token. The embedded
+// editor authenticates the current account on both initial and renewed leases.
+export function templateLanguageService(
+  owner: string,
+  profileId: string,
+  documentId: number,
+): LanguageServiceBinding | undefined {
+  if (import.meta.env.VITE_LSP_ENABLED !== 'true') return undefined;
+  const profile = languageProfile(profileId);
+  if (!profile) return undefined;
+  return {
+    identity: owner,
+    contextKey: JSON.stringify(['template', documentId]),
+    profileId: profile.id,
+    languageId: profile.monacoLanguage,
+    sourceName: profile.sourceName,
+    async createSession({ sessionId, signal }) {
+      const response = await fetch('/api/auth/general/problems-template-lsp', {
+        method: 'POST',
+        credentials: 'same-origin',
+        redirect: 'error',
+        cache: 'no-store',
+        signal,
+        headers: { 'Content-Type': 'application/json', 'X-ZOJ-Account': owner },
+        body: JSON.stringify({ profileId: profile.id, sessionId }),
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw Object.assign(
+          new Error('Template language service unavailable'),
+          {
+            status: response.status,
+            code: error?.detail?.code,
+          },
+        );
+      }
+      return response.json();
+    },
+  };
+}
