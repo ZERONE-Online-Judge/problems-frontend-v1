@@ -86,24 +86,14 @@ export type Algorithm = {
   aliases?: string[];
 };
 
-export type DifficultyVote = {
-  version: number;
-  state: 'new' | 'rated' | 'skipped' | 'withdrawn';
-  baseline: number | null;
-  target: number | null;
-  submitted_at: string | null;
-  first_submission_id?: string | null;
-};
-
 export type PracticeProblem = ProblemSummary & {
   can_edit_source?: boolean;
   revision?: number;
-  difficulty_vote?: DifficultyVote;
   solved_contribution?: {
+    linked: boolean;
     problem_id: number | null;
-    level: number | null;
-    tags: string[];
   };
+  solved_tags?: string[];
   algorithms?: Algorithm[];
   input: string;
   output: string;

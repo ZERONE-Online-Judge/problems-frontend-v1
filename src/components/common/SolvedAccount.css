@@ -25,14 +25,3 @@
   color: var(--zoj-ink);
   font-size: 14px;
 }
-.solved-contribute {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--zoj-accent);
-  font-size: 14px;
-  font-weight: 650;
-}
-.solved-contribute:hover {
-  text-decoration: underline;
-}

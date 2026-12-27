@@ -215,6 +215,9 @@ function source(relative) {
     if (id === '@/auth/session')
       return {
         problemsLoginUrl: (next) => '/login?next=' + encodeURIComponent(next),
+        zojSsoAccountUrl: (next) =>
+          'https://sso.zoj.kr/account?client=problems&next=' +
+          encodeURIComponent(next),
         accountIdentityLabel: '아이디',
       };
     if (id === '@/shared/ui/useConfirmation')
@@ -1122,7 +1125,9 @@ test('personal and public submission tabs use the same global number and preserv
     'all',
   );
   assert.equal(
-    document.querySelector('.practice-submission-number a').getAttribute('href'),
+    document
+      .querySelector('.practice-submission-number a')
+      .getAttribute('href'),
     '/problems/status?submission_id=60123',
   );
   const ownSource = document.querySelector('.practice-language-link');
@@ -1719,11 +1724,18 @@ async function waitForResults() {
 }
 
 test('runtime errors open an explanation on demand without disclosing the judge log', async () => {
-  submissions = [{
-    id: 'runtime', problem_id: '101', submission_number: 1, language: 'python311',
-    status: 'runtime_error', runtime_reason: 'IndexError', created_at: '2026-12-06T00:00:00Z',
-    author_handle: 'reader',
-  }];
+  submissions = [
+    {
+      id: 'runtime',
+      problem_id: '101',
+      submission_number: 1,
+      language: 'python311',
+      status: 'runtime_error',
+      runtime_reason: 'IndexError',
+      created_at: '2026-12-06T00:00:00Z',
+      author_handle: 'reader',
+    },
+  ];
   await mount(guest, '/problems/101?view=status');
   await waitForResults();
   const trigger = button('런타임 에러');
@@ -2294,15 +2306,30 @@ test('the account link opens the current user profile and preserves submission f
     return new Promise(() => {});
   };
   try {
-    await act(async () => root.render(
-      h(QueryClientProvider, { client },
-        h(MemoryRouter, { initialEntries: ['/problems/submissions?profile=me&status=accepted'] },
-          h(MyPracticeSubmissions, { access: signedIn }), h(Location))),
-    ));
+    await act(async () =>
+      root.render(
+        h(
+          QueryClientProvider,
+          { client },
+          h(
+            MemoryRouter,
+            {
+              initialEntries: [
+                '/problems/submissions?profile=me&status=accepted',
+              ],
+            },
+            h(MyPracticeSubmissions, { access: signedIn }),
+            h(Location),
+          ),
+        ),
+      ),
+    );
     await flush();
     const dialog = document.querySelector('dialog .solver-profile');
     assert.ok(dialog);
-    assert.ok(requests.some(path => path.startsWith('/public/profiles/reader?')));
+    assert.ok(
+      requests.some((path) => path.startsWith('/public/profiles/reader?')),
+    );
     await click(dialog.querySelector('button[aria-label="닫기"]'));
     assert.equal(location(), '/problems/submissions?status=accepted');
     assert.equal(document.querySelector('dialog .solver-profile'), null);
@@ -2816,152 +2843,55 @@ test('분류 검색은 영문 별칭을 찾고 Enter 키로 표준 ID만 선택�
   assert.equal(document.querySelector('.zoj-select-search'), null);
 });
 
-test('a first solve prompts, restricts direction, and updates one private rating', async () => {
-  const request = apiMocks.requestProblems;
-  problem = {
-    ...problem,
-    revision: 3,
-    has_solved: true,
-    my_status: 'accepted',
-    difficulty: '골드 IV',
-    difficulty_provisional: true,
-    difficulty_vote: {
-      state: 'new',
-      version: 0,
-      baseline: 12,
-      target: null,
-      first_submission_id: 'first',
-    },
-  };
-  const sent = [];
-  apiMocks.requestProblems = async (path, options) => {
-    if (path !== '/problems/101/difficulty-vote') return request(path, options);
-    assert.equal(options.method, 'PUT');
-    assert.equal(options.token, signedIn.token);
-    const body = options.body;
-    sent.push(body);
-    return {
-      version: body.version + 1,
-      state: body.action === 'rate' ? 'rated' : 'withdrawn',
-      target: body.target ?? null,
-      baseline: 12,
-    };
-  };
-  try {
-    await mount(signedIn, {
-      pathname: '/problems/101',
-      search: '?view=mine',
-      state: { difficultySubmissionId: 'first' },
-    });
-    const modal = document.querySelector(
-      'dialog[open][aria-label="난이도 평가"]',
-    );
-    assert.match(modal.textContent, /정답입니다/);
-    assert.match(modal.textContent, /문제 00101/);
-    assert.match(modal.textContent, /워크스페이스 확인/);
-    assert.match(modal.textContent, /골드 IV/);
-    const backdrop = modal.querySelector('.zoj-modal-backdrop');
-    backdrop.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
-    await click(backdrop);
-    assert.equal(modal.open, true);
-    assert.equal(sent.length, 0);
-    await click(button('더 어려웠어요'));
-    assert.equal(
-      document.querySelector('[aria-label="골드 4"][type="button"]'),
-      null,
-    );
-    await click(document.querySelector('button[aria-label="골드 3"]'));
-    await click(button('평가 저장'));
-    assert.deepEqual(sent[0], {
-      action: 'rate',
-      version: 0,
-      revision: 3,
-      target: 13,
-      baseline: 12,
-    });
-    await click(document.querySelector('.tier-feedback-closed button'));
-    await click(button('더 쉬웠어요'));
-    assert.equal(document.querySelector('button[aria-label="골드 3"]'), null);
-    await click(button('적절해요'));
-    await click(button('수정 저장'));
-    assert.equal(sent[1].target, 12);
-    assert.equal(sent[1].version, 1);
-    await click(document.querySelector('.tier-feedback-closed button'));
-    await click(button('평가 철회'));
-    assert.equal(sent[2].action, 'withdraw');
-    assert.ok(button('난이도 평가'));
-  } finally {
-    apiMocks.requestProblems = request;
-  }
-});
-
-test('subsequent solves do not prompt and unrated problems accept direct tiers', async () => {
+test('an earlier solve links directly to the actual contribution tab on first render', async () => {
   problem = {
     ...problem,
     has_solved: true,
     my_status: 'accepted',
-    difficulty_vote: {
-      state: 'new',
-      version: 0,
-      baseline: null,
-      target: null,
-      first_submission_id: 'first',
-    },
+    solved_contribution: { linked: true, problem_id: 330777 },
   };
-  await mount(signedIn, {
-    pathname: '/problems/101',
-    search: '?view=mine',
-    state: { difficultySubmissionId: 'second' },
-  });
-  assert.equal(document.querySelector('.tier-feedback'), null);
-  await click(button('난이도 평가'));
-  assert.equal(
-    document.querySelectorAll('.tier-feedback-picker button').length,
-    35,
+  await mount(signedIn, '/problems/101');
+  const link = document.querySelector(
+    '.practice-detail-status-line .solved-contribute',
   );
-  assert.equal(button('평가 저장').disabled, true);
-  await click(document.querySelector('button[aria-label="브론즈 5"]'));
-  assert.equal(button('평가 저장').disabled, false);
+  assert.equal(link.textContent, 'solved.ac에서 기여하기');
+  assert.equal(link.href, 'https://solved.ac/ko/p/330777/contributions');
+  assert.equal(link.rel, 'noopener noreferrer');
+  assert.equal(document.querySelector('.tier-feedback'), null);
 });
 
-test('an explicit dismissal skips without a rating and keeps manual access', async () => {
+test('an unlinked solver can go directly to SSO and return to the problem', async () => {
   problem = {
     ...problem,
     has_solved: true,
     my_status: 'accepted',
-    difficulty: '실버 II',
-    difficulty_vote: {
-      state: 'new',
-      version: 0,
-      target: null,
-      baseline: 9,
-      first_submission_id: 'answer',
-    },
+    solved_contribution: { linked: false, problem_id: null },
   };
-  const request = apiMocks.requestProblems;
-  const sent = [];
-  apiMocks.requestProblems = async (path, options) => {
-    if (!path.endsWith('/difficulty-vote')) return request(path, options);
-    sent.push(options.body);
-    return { state: 'skipped', target: null, baseline: 9, version: 1 };
+  await mount(signedIn, '/problems/101');
+  const link = document.querySelector('.solved-contribute');
+  assert.equal(link.textContent, 'solved.ac 연동 후 기여하기');
+  const url = new window.URL(link.href);
+  assert.equal(url.origin + url.pathname, 'https://sso.zoj.kr/account');
+  assert.equal(url.hash, '#solved-ac');
+  assert.equal(url.searchParams.get('next'), '/problems/101');
+});
+
+test('no guessed link until solved.ac supplies the problem number', async () => {
+  problem = {
+    ...problem,
+    has_solved: true,
+    my_status: 'accepted',
+    solved_contribution: { linked: true, problem_id: null },
   };
-  try {
-    await mount(signedIn, {
-      pathname: '/problems/101',
-      search: '?view=mine',
-      state: { difficultySubmissionId: 'answer' },
-    });
-    await click(button('다음에 평가'));
-    assert.equal(document.querySelector('.tier-feedback'), null);
-    assert.deepEqual(sent, [
-      { action: 'skip', baseline: 9, revision: 1, version: 0 },
-    ]);
-    await click(button('난이도 평가'));
-    assert.ok(button('닫기'));
-    assert.ok(!button('다음에 평가'));
-  } finally {
-    apiMocks.requestProblems = request;
-  }
+  await mount(signedIn, '/problems/101');
+  assert.equal(document.querySelector('.solved-contribute'), null);
+  assert.match(document.body.textContent, /solved.ac에 문제 등록 중/);
+});
+
+test('no local vote dialog or link on an unsolved problem', async () => {
+  await mount(signedIn, '/problems/101');
+  assert.equal(document.querySelector('.solved-contribute'), null);
+  assert.equal(document.querySelector('.tier-feedback'), null);
 });
 
 test('tier guide links the seven tiers and all 35 ranks to the matching ranges', async () => {

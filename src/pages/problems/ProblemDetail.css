@@ -58,6 +58,34 @@
   overflow-wrap: anywhere;
 }
 
+.solved-contribute {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 11px;
+  color: var(--zoj-ink);
+  border: 1px solid var(--zoj-border);
+  background: var(--zoj-surface-raised);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.solved-contribute img {
+  object-fit: cover;
+}
+
+.solved-contribute svg {
+  color: var(--zoj-muted);
+}
+
+.solved-contribute:is(:hover, :focus-visible) {
+  border-color: var(--zoj-accent);
+  color: var(--zoj-accent);
+}
+
 .practice-detail-title {
   display: flex;
   align-items: flex-start;

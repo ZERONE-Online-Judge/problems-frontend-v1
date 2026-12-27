@@ -1,5 +1,7 @@
-import { usePersonalEditor } from '@/domains/practice/accountProfile';
-import { grade } from '@/domains/practice/difficulty';
+import {
+  solvedLogo,
+  usePersonalEditor,
+} from '@/domains/practice/accountProfile';
 import { ExternalLink } from 'lucide-react';
 import EditorEditButton from '@/components/problem/EditorEditButton';
 import { BadgeName } from '@/components/common/AccountHandle';
@@ -18,7 +20,6 @@ import {
 } from '@/components/problem/ProblemTier';
 import { formatProblemNumber } from '@/domains/practice/problemNumber';
 import WorkspaceViewGuide from './WorkspaceViewGuide';
-import DifficultyFeedback from './DifficultyFeedback';
 import { ProblemBackLink } from './ProblemNavigation';
 import { Mark } from './CatalogViews';
 import { useBookmarks } from './useBookmarks';
@@ -36,7 +37,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { problemsLoginUrl } from '@/auth/session';
+import { problemsLoginUrl, zojSsoAccountUrl } from '@/auth/session';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import ProblemAlgorithms from '@/components/problem/ProblemAlgorithms';
 import ProblemStatement from '@/components/problem/ProblemStatement';
@@ -173,6 +174,36 @@ export default function ProblemDetail({ access }: { access: ProblemsAccess }) {
   );
 }
 
+function ContributionLink({
+  destination,
+  returnTo,
+}: {
+  destination: NonNullable<PracticeProblem['solved_contribution']>;
+  returnTo: string;
+}) {
+  const { linked, problem_id: number } = destination;
+  if (linked && !number)
+    return <span className="practice-muted">solved.ac에 문제 등록 중</span>;
+  const account = !linked && zojSsoAccountUrl(returnTo);
+  if (!linked && !account) return null;
+  return (
+    <a
+      className="solved-contribute"
+      href={
+        linked
+          ? `https://solved.ac/ko/p/${number}/contributions`
+          : `${account}#solved-ac`
+      }
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {solvedLogo && <img src={solvedLogo} width={27} height={16} alt="" />}
+      {linked ? 'solved.ac에서 기여하기' : 'solved.ac 연동 후 기여하기'}
+      <ExternalLink size={14} aria-hidden />
+    </a>
+  );
+}
+
 function ProblemWorkspace({
   problem,
   access,
@@ -274,6 +305,14 @@ function ProblemWorkspace({
             <span role="alert">북마크를 처리하지 못했습니다.</span>
           )}
           {authenticated && <ProblemSolveState problem={problem} />}
+          {privateReady &&
+            problem.has_solved &&
+            problem.solved_contribution && (
+              <ContributionLink
+                destination={problem.solved_contribution}
+                returnTo={problemPath(problem.id)}
+              />
+            )}
         </div>
         <h1 className="practice-detail-title" lang={language}>
           <ProblemTier problem={problem} />
@@ -281,46 +320,6 @@ function ProblemWorkspace({
         </h1>
         <ProblemMetadata problem={problem} />
       </header>
-      {privateReady && access.token && problem.solved_contribution && (
-        <div className="tier-feedback-closed">
-          {problem.solved_contribution.problem_id ? (
-            <a
-              className="solved-contribute"
-              href={`https://solved.ac/problem/${problem.solved_contribution.problem_id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {problem.solved_contribution.level ? (
-                <ProblemTier
-                  problem={{
-                    difficulty: grade(problem.solved_contribution.level),
-                  }}
-                />
-              ) : null}
-              solved.ac에서 난이도 평가
-              <ExternalLink size={14} aria-hidden />
-            </a>
-          ) : (
-            <span className="practice-muted">
-              solved.ac에 문제를 등록하고 있습니다.
-            </span>
-          )}
-        </div>
-      )}
-      {privateReady && access.token && problem.difficulty_vote && (
-        <DifficultyFeedback
-          key={problem.difficulty_vote.version}
-          token={access.token}
-          problem={problem}
-          vote={problem.difficulty_vote}
-          prompt={Boolean(
-            view === 'mine' &&
-            state?.difficultySubmissionId &&
-            state.difficultySubmissionId ===
-              problem.difficulty_vote.first_submission_id,
-          )}
-        />
-      )}
       <div className="practice-detail-toolbar">
         <nav className="practice-detail-tabs" aria-label="문제 메뉴">
           {problemWorkspaceTabs.map(
@@ -454,7 +453,7 @@ function ProblemWorkspace({
                   <ProblemAlgorithms
                     key={problem.id}
                     tags={problem.algorithms}
-                    partnerTags={problem.solved_contribution?.tags}
+                    partnerTags={problem.solved_tags}
                   />
                   <StatementStatistics problem={problem} />
                 </ProblemStatement>
@@ -1038,7 +1037,7 @@ function PracticeSubmit({
       onSuccess: (submission) => {
         navigate(problemPath(submission.problem_id) + '?view=mine', {
           replace: true,
-          state: { ...navigationState, difficultySubmissionId: submission.id },
+          state: navigationState,
         });
         window.scrollTo(0, 0);
       },
