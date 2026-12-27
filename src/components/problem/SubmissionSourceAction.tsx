@@ -1,3 +1,4 @@
+import { useAccountEditorPreference } from '@zoj/code-editor/theme';
 import AccountHandle from '@/components/common/AccountHandle';
 import type { RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -96,11 +97,16 @@ export function SubmissionSourceModal({
   token: string;
   onClose: () => void;
 }) {
+  const owner = tokenQueryIdentity(token);
+  const preference = useAccountEditorPreference(
+    import.meta.env.VITE_ZOJ_SSO_ORIGIN,
+    owner === 'anonymous' || owner === 'previous-session' ? null : owner,
+  );
   const query = useQuery({
     queryKey: [
       'practice',
       'submission-source',
-      tokenQueryIdentity(token),
+      owner,
       submission.id,
       problemId,
     ],
@@ -150,6 +156,7 @@ export function SubmissionSourceModal({
       )}
       {!query.isFetching && !query.isError && query.data && (
         <CodeEditor
+          preference={preference}
           value={query.data.source_code}
           language={query.data.language}
           height="min(65dvh, 640px)"

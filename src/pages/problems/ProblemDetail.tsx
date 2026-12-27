@@ -1056,6 +1056,7 @@ function PracticeSubmit({
         )}
         {draft.code && (
           <CodeEditor
+            preference={editor.data?.theme}
             value={draft.code}
             language={sourceLanguage ?? language}
             onChange={() => {}}

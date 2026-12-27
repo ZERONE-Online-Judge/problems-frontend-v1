@@ -343,6 +343,7 @@ export default function ProblemSubmitPanel({
       >
         {(height) => (
           <CodeEditor
+            preference={personalEditor?.theme}
             scrollAtEdges
             languageService={languageService}
             disabled={isSubmitting}

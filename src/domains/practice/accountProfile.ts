@@ -8,6 +8,7 @@ export const solvedLogo = origin
 
 export type PersonalEditor = {
   account_id: string;
+  theme?: import('@zoj/code-editor/theme').EditorTheme;
   order: string[];
   favorites: string[];
   templates: Record<
