@@ -1,5 +1,5 @@
 .problem-algorithms {
-  border-top: 1px solid #e5e8f1;
+  border-top: 1px solid var(--zt-line, #e5e8f1);
   margin-top: 1.5rem;
   padding-block: 0.65rem;
 }
@@ -10,17 +10,17 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #252f48;
+  color: var(--zt-ink, #252f48);
   min-height: 44px;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
 .problem-algorithms button svg {
-  color: #677695;
+  color: var(--zt-info, #677695);
 }
 .problem-algorithms button:is(:hover, :focus-visible) svg {
-  color: #5141c1;
+  color: var(--zt-accent, #5141c1);
 }
 .problem-algorithms ul:not([hidden]) {
   list-style: none;
@@ -33,13 +33,13 @@
 .problem-algorithms li > span,
 .problem-algorithms a {
   display: block;
-  background: #f0efff;
+  background: var(--zt-inset, #f0efff);
   font-size: 14px;
   font-weight: 600;
-  color: #5141c1;
+  color: var(--zt-accent, #5141c1);
   padding: 6px 12px;
   border-radius: 9px;
 }
 .problem-algorithms a:hover {
-  background: #e6e3ff;
+  background: var(--zt-accent-soft, #e6e3ff);
 }

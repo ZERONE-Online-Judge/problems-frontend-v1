@@ -44,7 +44,7 @@
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
-  background: var(--zoj-accent);
+  background: var(--zt-primary, var(--zoj-accent));
   color: white;
   word-break: keep-all;
   text-decoration: none;
@@ -59,7 +59,7 @@
   object-fit: cover;
   flex: none;
   border-radius: 3px;
-  background: white;
+  background: var(--zt-panel, white);
   box-shadow: 0 0 0 2px white;
 }
 .solved-contribute svg {
@@ -93,14 +93,14 @@
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background: #dcf8ec;
-  color: #07865a;
+  background: var(--zt-good-soft, #dcf8ec);
+  color: var(--zt-good, #07865a);
 }
 .solve-success-icon svg:first-child,
 .solve-success-icon svg:last-child {
   position: absolute;
   fill: currentColor;
-  color: #24ba84;
+  color: var(--zt-good, #24ba84);
 }
 .solve-success-icon svg:first-child {
   top: 1px;

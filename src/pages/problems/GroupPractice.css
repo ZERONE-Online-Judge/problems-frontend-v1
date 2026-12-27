@@ -1,11 +1,11 @@
 .group-practice-badge[data-state='running'] {
-  color: #166349;
-  background: #e7f5ed;
+  color: var(--zt-good, #166349);
+  background: var(--zt-inset, #e7f5ed);
 }
 
 .group-practice-badge[data-state='ended'] {
   color: var(--zoj-muted);
-  background: #eff1f5;
+  background: var(--zt-inset, #eff1f5);
 }
 
 .group-practice-row .practice-group-arrow {
@@ -85,7 +85,7 @@
 }
 
 .group-practice-standings td strong {
-  color: #166349;
+  color: var(--zt-good, #166349);
 }
 
 .group-practice-mobile-label {
@@ -105,7 +105,7 @@
 }
 
 .group-practice-form-error {
-  color: #ad293e;
+  color: var(--zt-danger, #ad293e);
   font-size: 13px;
 }
 

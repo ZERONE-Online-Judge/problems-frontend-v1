@@ -20,16 +20,16 @@
   background: transparent;
   font-size: 15px;
   font-weight: 590;
-  color: #56617b;
+  color: var(--zt-muted, #56617b);
   cursor: pointer;
 }
 .catalog-orders button:hover {
-  color: #5345bc;
-  background: #f6f5ff;
+  color: var(--zt-accent, #5345bc);
+  background: var(--zt-hover, #f6f5ff);
 }
 .catalog-orders button[aria-pressed='true'] {
-  background: #eeecff;
-  color: #5141c1;
+  background: var(--zt-accent-soft, #eeecff);
+  color: var(--zt-accent, #5141c1);
   font-weight: 680;
 }
 .catalog-queries {
@@ -43,15 +43,15 @@
 .catalog-queries .zoj-select {
   height: 46px;
   min-width: 0;
-  border: 1px solid #d9deec;
+  border: 1px solid var(--zt-info-edge, #d9deec);
   border-radius: 11px;
-  background-color: white;
-  color: #202641;
+  background-color: var(--zt-panel, white);
+  color: var(--zt-ink, #202641);
   font-size: 15px;
 }
 .catalog-queries .catalog-search-box:focus-within,
 .catalog-queries .zoj-select:focus-visible {
-  border-color: #796cd9;
+  border-color: var(--zt-accent, #796cd9);
   box-shadow: 0 0 0 3px #edeaff;
   outline: 0;
 }
@@ -67,12 +67,12 @@
   border: none;
   outline: 0;
   padding: 0 4px;
-  color: #212841;
+  color: var(--zt-ink, #212841);
   box-shadow: none;
   background: transparent;
 }
 .catalog-queries input::placeholder {
-  color: #79819a;
+  color: var(--zt-muted, #79819a);
 }
 .catalog-queries .zoj-select {
   width: 146px;
@@ -104,15 +104,15 @@
   flex: none;
   cursor: pointer;
   border-radius: 9px;
-  color: #74809a;
+  color: var(--zt-muted, #74809a);
 }
 .catalog-icon:hover {
-  background: #f3f4fa;
-  color: #4334aa;
+  background: var(--zt-hover, #f3f4fa);
+  color: var(--zt-accent, #4334aa);
 }
 .catalog-icon[aria-pressed='true'] {
-  color: #5441c5;
-  background: #eeecfc;
+  color: var(--zt-accent, #5441c5);
+  background: var(--zt-inset, #eeecfc);
 }
 .catalog-queries.with-state {
   grid-template-columns: minmax(258px, 1fr) auto auto auto;
@@ -136,7 +136,7 @@
     display: grid;
     grid-template-columns: 0.68fr 0.94fr 1.18fr 1.27fr 1.27fr 1.79fr;
     padding: 4px;
-    background: #edeff6;
+    background: var(--zt-inset, #edeff6);
     border-radius: 12px;
     gap: 2px;
   }
@@ -147,7 +147,7 @@
     letter-spacing: -0.03em;
   }
   .catalog-orders button[aria-pressed='true'] {
-    background: #fff;
+    background: var(--zt-panel, #fff);
     box-shadow: 0 1px 4px #1b27461a;
     border-radius: 9px;
   }
@@ -155,15 +155,15 @@
   .catalog-queries.with-state {
     grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
     gap: 0;
-    border: 1px solid #dfe3ef;
+    border: 1px solid var(--zt-line, #dfe3ef);
     border-radius: 13px;
-    background-color: white;
+    background-color: var(--zt-panel, white);
   }
   .catalog-queries .catalog-search-box {
     grid-column: 1/-1;
     height: 46px;
     border: 0;
-    border-bottom: 1px solid #eceef4;
+    border-bottom: 1px solid var(--zt-line, #eceef4);
     border-radius: 12px 12px 0 0;
   }
   .catalog-queries input {
@@ -172,7 +172,7 @@
   }
   .catalog-queries input::placeholder {
     font-size: 15px;
-    color: #747e95;
+    color: var(--zt-muted, #747e95);
   }
   .catalog-queries .zoj-select.zoj-select {
     --zoj-select-mobile-font-size: clamp(13px, 3vw, 15px);
@@ -185,13 +185,13 @@
     border-radius: 0 0 0 12px;
     background-position: right 10px center;
     background-color: transparent;
-    color: #424d69;
+    color: var(--zt-text, #424d69);
     font-weight: 550;
     letter-spacing: -0.025em;
     text-overflow: ellipsis;
   }
   .catalog-queries .zoj-select ~ .zoj-select {
-    border-left: 1px solid #eceef4;
+    border-left: 1px solid var(--zt-line, #eceef4);
     border-radius: 0 0 12px;
   }
   .catalog-queries.with-state {
@@ -237,28 +237,28 @@
   font-size: 14px;
   min-height: 34px;
   padding: 4px 10px;
-  color: #596983;
+  color: var(--zt-muted, #596983);
   border-radius: 8px;
 }
 .catalog-match {
-  background: #eff1f8;
+  background: var(--zt-inset, #eff1f8);
   padding: 3px;
   border-radius: 10px;
   gap: 2px;
 }
 .catalog-match button[aria-pressed='true'] {
-  background: white;
-  color: #4434b5;
+  background: var(--zt-panel, white);
+  color: var(--zt-accent, #4434b5);
   box-shadow: 0 1px 4px #1b27461a;
 }
 .catalog-algorithms .catalog-tag {
-  background: #efedff;
-  color: #5141c1;
+  background: var(--zt-accent-soft, #efedff);
+  color: var(--zt-accent, #5141c1);
   overflow-wrap: anywhere;
 }
 .catalog-algorithms button:hover {
-  color: #3d2bb9;
-  background: #e7e5ff;
+  color: var(--zt-accent, #3d2bb9);
+  background: var(--zt-accent-soft, #e7e5ff);
 }
 
 @media (max-width: 430px) {
@@ -270,7 +270,7 @@
   }
   .catalog-queries.with-state .catalog-algorithm-select.zoj-select {
     grid-column: 1 / -1;
-    border-bottom: 1px solid #eceef4;
+    border-bottom: 1px solid var(--zt-line, #eceef4);
     border-radius: 0;
   }
   .catalog-queries.with-state .zoj-select.zoj-select,

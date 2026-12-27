@@ -77,7 +77,7 @@
 
 .workbook-visibility[data-visibility='private'] {
   color: var(--practice-muted);
-  background: #eff1f5;
+  background: var(--zt-inset, #eff1f5);
 }
 
 .workbook-description {
@@ -154,7 +154,7 @@
 }
 
 .workbook-favorite[aria-pressed='true'] {
-  border-color: #bcb3f0;
+  border-color: var(--zt-accent-edge, #bcb3f0);
   color: var(--zoj-accent-hover);
   background: var(--zoj-surface-hover);
 }
@@ -167,7 +167,7 @@
 }
 
 .workbook-progress-summary strong {
-  color: #166349;
+  color: var(--zt-good, #166349);
 }
 
 .workbook-progress-summary progress {
@@ -211,7 +211,7 @@
 
 .workbook-picker-search .catalog-queries.with-state {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.35fr) minmax(0, 1fr);
-  border: 1px solid #dfe3ef;
+  border: 1px solid var(--zt-line, #dfe3ef);
   border-radius: 12px;
   gap: 0;
 }
@@ -219,7 +219,7 @@
 .workbook-picker-search .catalog-queries .catalog-search-box {
   grid-column: 1 / -1;
   border: 0;
-  border-bottom: 1px solid #eceef4;
+  border-bottom: 1px solid var(--zt-line, #eceef4);
   border-radius: 12px 12px 0 0;
   height: 44px;
 }
@@ -237,14 +237,14 @@
   background-size: 15px;
   border-radius: 0;
   background-color: transparent;
-  color: #424d69;
+  color: var(--zt-text, #424d69);
 }
 
 .workbook-picker-search
   .catalog-queries.with-state
   button.zoj-select
   + button.zoj-select {
-  border-left: 1px solid #eceef4;
+  border-left: 1px solid var(--zt-line, #eceef4);
 }
 
 .workbook-picker-search .catalog-algorithms {
@@ -259,7 +259,7 @@
     .catalog-queries.with-state
     button.zoj-select.catalog-algorithm-select {
     grid-column: 1 / -1;
-    border-bottom: 1px solid #eceef4;
+    border-bottom: 1px solid var(--zt-line, #eceef4);
   }
   .workbook-picker-search
     .catalog-queries.with-state

@@ -28,7 +28,7 @@
   min-width: 18px;
   padding: 1px 5px;
   border-radius: 5px;
-  background: #eeedfa;
+  background: var(--zt-inset, #eeedfa);
   color: var(--zoj-accent);
   text-align: center;
   font-size: 11px;
@@ -55,7 +55,7 @@
   padding: 7px 10px;
   border: 1px solid var(--zoj-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--zt-panel, #fff);
   color: var(--zoj-ink);
   font: inherit;
   font-size: 13px;

@@ -36,8 +36,8 @@
   height: 34px;
   place-items: center;
   border-radius: 8px;
-  background: #f0ebfe;
-  color: #5846b5;
+  background: var(--zt-accent-soft, #f0ebfe);
+  color: var(--zt-accent, #5846b5);
 }
 
 .practice-proposal-guide h3,

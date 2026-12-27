@@ -12,7 +12,7 @@
   position: relative;
   min-width: 0;
   overflow-x: auto;
-  background: white;
+  background: var(--zt-panel, white);
 }
 .practice-catalog-table {
   width: 100%;
@@ -22,7 +22,7 @@
   line-height: 1.45;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-  color: #3f4a63;
+  color: var(--zt-text, #3f4a63);
 }
 .practice-catalog-table :is(th, td) {
   padding: 11px clamp(7px, 0.75vw, 14px);
@@ -34,13 +34,13 @@
   white-space: nowrap;
 }
 .practice-catalog-table tbody tr {
-  border-top: 1px solid #e7eaf1;
+  border-top: 1px solid var(--zt-line, #e7eaf1);
 }
 .practice-catalog-table .col-number {
   width: clamp(76px, 6vw, 94px);
   white-space: nowrap;
   padding-left: 16px;
-  color: #65708a;
+  color: var(--zt-muted, #65708a);
 }
 .practice-catalog-table .col-stat {
   width: clamp(80px, 6.6vw, 120px);
@@ -76,7 +76,7 @@
   line-height: 1.4;
 }
 .practice-catalog-table .practice-solve-state[data-state='unsubmitted'] {
-  color: #67748c;
+  color: var(--zt-muted, #67748c);
   background: none;
   font-weight: 500;
 }
@@ -101,8 +101,8 @@
   margin-inline-start: 7px;
   padding: 3px 8px;
   border-radius: 6px;
-  color: #505d75;
-  background: #edf0f5;
+  color: var(--zt-muted, #505d75);
+  background: var(--zt-inset, #edf0f5);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
@@ -110,18 +110,18 @@
   vertical-align: middle;
 }
 .practice-catalog-heading .catalog-badge-score {
-  color: #5140c4;
-  background: #efedff;
+  color: var(--zt-accent, #5140c4);
+  background: var(--zt-accent-soft, #efedff);
 }
 .practice-catalog-heading .catalog-badge-interactive {
-  color: #087464;
-  background: #e0f7f0;
+  color: var(--zt-info, #087464);
+  background: var(--zt-good-soft, #e0f7f0);
 }
 .practice-catalog-title a {
   font-weight: 700;
   font-size: 16px;
   word-break: keep-all;
-  color: #20283f;
+  color: var(--zt-ink, #20283f);
   letter-spacing: -0.02em;
 }
 .practice-catalog-title a:is(:hover, :focus-visible) {
@@ -137,7 +137,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: #65708a;
+  color: var(--zt-muted, #65708a);
 }
 @media (max-width: 1000px) {
   .practice-catalog-table :is(th, td) {
@@ -173,7 +173,7 @@
     font-size: 13px;
     font-weight: 650;
     color: var(--practice-accent);
-    background: #eceafd;
+    background: var(--zt-accent-soft, #eceafd);
     padding: 2px 7px;
     line-height: 18px;
     border-radius: 7px;
@@ -187,7 +187,7 @@
   }
   .practice-catalog-header-actions .practice-button {
     min-height: 38px;
-    border-color: #dad6fa;
+    border-color: var(--zt-accent-edge, #dad6fa);
     border-radius: 10px;
     color: var(--practice-accent);
     gap: 6px;
@@ -264,9 +264,9 @@
     align-items: center;
     min-width: 0;
     padding: 13px var(--card-inset) 12px;
-    border: 1px solid #e3e6ef;
+    border: 1px solid var(--zt-line, #e3e6ef);
     border-radius: 15px;
-    background: white;
+    background: var(--zt-panel, white);
   }
   .practice-catalog-table tbody tr td {
     padding: 0;
@@ -293,7 +293,7 @@
     line-height: 1.45;
   }
   .practice-catalog-title a {
-    color: #171d34;
+    color: var(--zt-ink, #171d34);
     font-size: 18px;
     line-height: 1.45;
     letter-spacing: -0.035em;
@@ -342,14 +342,14 @@
     font-size: 12px;
   }
   .practice-catalog-table .practice-solve-state[data-state='unsubmitted'] {
-    background: #f1f3f8;
-    color: #616b81;
+    background: var(--zt-inset, #f1f3f8);
+    color: var(--zt-muted, #616b81);
     font-weight: 580;
   }
   .practice-catalog-source {
     font-size: 12px;
     font-weight: 510;
-    color: #616d85;
+    color: var(--zt-muted, #616d85);
     line-height: 23px;
     order: 4;
     min-width: 0;
@@ -359,7 +359,7 @@
   .practice-catalog-table tbody tr::after {
     order: 5;
     margin: 10px 0 9px;
-    border-top: 1px solid #eef0f6;
+    border-top: 1px solid var(--zt-line, #eef0f6);
   }
   .practice-catalog-table tbody tr td.col-stat:not(.col-limit) {
     flex: 0 0 25%;
@@ -367,7 +367,7 @@
     display: grid;
     order: 6;
     gap: 2px;
-    color: #36425d;
+    color: var(--zt-text, #36425d);
     font-size: 14px;
     font-weight: 640;
     text-align: center;
@@ -390,7 +390,7 @@
     content: attr(data-label);
     font-size: 12px;
     font-weight: 500;
-    color: #687590;
+    color: var(--zt-muted, #687590);
     white-space: nowrap;
   }
   .practice-catalog-table tbody tr td.col-stat.col-rate {
@@ -494,7 +494,7 @@
   display: block;
   height: 12px;
   border-radius: 4px;
-  background: #edf0f6;
+  background: var(--zt-inset, #edf0f6);
 }
 .catalog-skeleton i:nth-child(2) {
   width: 55%;

@@ -1,7 +1,7 @@
 .problems-home {
   --zh-art: url('./book.svg');
-  --zh-wash: #d2f6eb;
-  --zh-glow: #e8e4ff;
+  --zh-wash: var(--zt-good-soft, #d2f6eb);
+  --zh-glow: var(--zt-accent-soft, #e8e4ff);
 }
 .problems-home .zh-actions span {
   font-size: 0.88em;
@@ -24,17 +24,17 @@
 .home-workbooks li {
   --cover: #8d7de8;
   --light: #c6bfff;
-  --tint: #f6f5ff;
+  --tint: var(--zt-inset, #f6f5ff);
 }
 .home-workbooks li:nth-child(2) {
   --cover: #34a791;
   --light: #99e3c7;
-  --tint: #effbf7;
+  --tint: var(--zt-inset, #effbf7);
 }
 .home-workbooks li:nth-child(3) {
   --cover: #5383df;
   --light: #a7cbff;
-  --tint: #f2f7ff;
+  --tint: var(--zt-inset, #f2f7ff);
 }
 .home-workbook-card {
   display: grid;
@@ -46,7 +46,7 @@
   padding: clamp(16px, 2vw, 36px);
   border: 1px solid var(--zh-edge);
   border-radius: 18px;
-  background: linear-gradient(115deg, var(--tint), white);
+  background: linear-gradient(115deg, var(--tint), var(--zt-panel, white));
 }
 .home-workbook-card:hover {
   border-color: var(--cover);
@@ -103,7 +103,7 @@
   right: 15%;
   width: 17%;
   height: 31%;
-  background: #ffffffeb;
+  background: var(--zt-glass, #ffffffeb);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
 }
 .problems-home .zh-columns a {

@@ -46,7 +46,7 @@
   height: 42px;
   font-size: 14px;
   color: var(--practice-muted);
-  background: #f6f7fb;
+  background: var(--zt-inset, #f6f7fb);
   font-weight: 650;
 }
 .tier-ladder tbody tr {

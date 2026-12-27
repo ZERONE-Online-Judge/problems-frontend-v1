@@ -17,7 +17,7 @@
   color: var(--zoj-ink);
 }
 .solver-activity-head h3 svg {
-  color: #df6920;
+  color: var(--zt-warn, #df6920);
   fill: #ffdd94;
 }
 .solver-activity-head h3 strong {
@@ -101,16 +101,16 @@
   outline-offset: 1px;
 }
 .solver-heat .solver-future {
-  border: 1px solid #eef0f5;
+  border: 1px solid var(--zt-line, #eef0f5);
 }
 .solver-activity [data-level='0'] {
-  background: #edf0f5;
+  background: var(--zt-inset, #edf0f5);
 }
 .solver-activity [data-level='attempt'] {
-  background: #bfcdf0;
+  background: var(--zt-info-soft, #bfcdf0);
 }
 .solver-activity [data-level='1'] {
-  background: #99e4bf;
+  background: var(--zt-good-soft, #99e4bf);
 }
 .solver-activity [data-level='2'] {
   background: #51c799;

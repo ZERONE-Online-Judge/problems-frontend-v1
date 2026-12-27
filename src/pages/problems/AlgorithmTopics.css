@@ -11,7 +11,7 @@
   background: var(--zoj-surface-raised);
 }
 .topic-search:focus-within {
-  border-color: #796cd9;
+  border-color: var(--zt-accent, #796cd9);
   box-shadow: 0 0 0 3px #edeaff;
 }
 .topic-search input {
@@ -69,7 +69,7 @@
 }
 .topic-link:hover,
 .topic-link:focus-visible {
-  background: #fafaff;
+  background: var(--zt-hover, #fafaff);
   outline-offset: -3px;
 }
 .topic-link:hover strong,
@@ -113,7 +113,7 @@
 .topic-count[data-complete='true'],
 .topic-count[data-complete='true'] b,
 .topic-count[data-complete='true'] ~ progress {
-  color: #087c5d;
+  color: var(--zt-good, #087c5d);
 }
 @media (max-width: 1120px) {
   .topic-section ul {

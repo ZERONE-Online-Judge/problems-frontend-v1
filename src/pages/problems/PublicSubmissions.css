@@ -112,9 +112,9 @@
   min-width: 0;
   min-height: 40px;
   padding: 6px 10px;
-  border: 1px solid #d6dae6;
+  border: 1px solid var(--zt-line, #d6dae6);
   border-radius: 8px;
-  background: #fff;
+  background: var(--zt-panel, #fff);
   color: var(--zoj-ink);
   font-size: 14px;
 }

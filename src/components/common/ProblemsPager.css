@@ -51,7 +51,7 @@
 
 .practice-pager__number[aria-current='page'] {
   border-color: var(--practice-accent, var(--zoj-accent));
-  background: var(--practice-tint, #f0edff);
+  background: var(--practice-tint, var(--zt-accent-soft, #f0edff));
   color: var(--practice-accent, var(--zoj-accent));
   opacity: 1;
   font-weight: 750;

@@ -90,7 +90,7 @@
 
 .practice-group-badge[data-visibility='private'],
 .practice-group-title .practice-chip[data-visibility='private'] {
-  background: #f0f1f5;
+  background: var(--zt-inset, #f0f1f5);
   color: var(--zoj-muted);
 }
 
@@ -141,7 +141,7 @@
   align-items: flex-end;
   gap: 16px 18px;
   padding: clamp(16px, 4vw, 30px);
-  background: linear-gradient(120deg, var(--zoj-surface-raised) 40%, #f5f2fc);
+  background: linear-gradient(120deg, var(--zoj-surface-raised) 40%, var(--zt-inset, #f5f2fc));
 }
 
 .practice-group-hero-heading {
@@ -267,7 +267,7 @@
 }
 
 .practice-group-progress-table td strong {
-  color: #166349;
+  color: var(--zt-good, #166349);
 }
 
 @media (max-width: 540px) {
@@ -337,14 +337,14 @@
   border: 0;
   border-radius: 6px;
   overflow: hidden;
-  accent-color: var(--practice-accent);
-  background: #edf0f7;
+  accent-color: var(--zt-primary, var(--practice-accent));
+  background: var(--zt-inset, #edf0f7);
 }
 .group-workbook-progress progress::-webkit-progress-bar {
-  background: #edf0f7;
+  background: var(--zt-inset, #edf0f7);
 }
 .group-workbook-progress progress::-webkit-progress-value {
-  background: var(--practice-accent);
+  background: var(--zt-primary, var(--practice-accent));
 }
 
 .practice-group-inbox {
@@ -382,7 +382,7 @@
 .group-copy-dialog {
   --practice-border: var(--zoj-border);
   --practice-muted: var(--zoj-muted);
-  --practice-accent: #4f46c9;
+  --practice-accent: var(--zt-accent, #4f46c9);
   --practice-tint: var(--zoj-surface-hover);
 }
 .group-copy-dialog .practice-search label,
@@ -430,7 +430,7 @@
   flex-shrink: 0;
   width: 17px;
   height: 17px;
-  accent-color: var(--practice-accent);
+  accent-color: var(--zt-primary, var(--practice-accent));
 }
 .group-copy-options span {
   display: grid;
@@ -524,8 +524,8 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #eef0fb;
-  color: #5046c9;
+  background: var(--zt-inset, #eef0fb);
+  color: var(--zt-accent, #5046c9);
   font-size: 19px;
   font-weight: 650;
 }
@@ -551,19 +551,19 @@
 .invitation-state {
   padding: 5px 9px;
   border-radius: 7px;
-  color: #596279;
-  background: #eef1f5;
+  color: var(--zt-muted, #596279);
+  background: var(--zt-inset, #eef1f5);
   font-weight: 650;
   font-size: 12px;
   white-space: nowrap;
 }
 .invitation-state[data-status='pending'] {
-  color: #5144bf;
-  background: #efeeff;
+  color: var(--zt-accent, #5144bf);
+  background: var(--zt-accent-soft, #efeeff);
 }
 .invitation-state[data-status='accepted'] {
-  color: #07744b;
-  background: #e2f6ed;
+  color: var(--zt-good, #07744b);
+  background: var(--zt-good-soft, #e2f6ed);
 }
 .sent-invitations-list .practice-button {
   min-height: 36px;

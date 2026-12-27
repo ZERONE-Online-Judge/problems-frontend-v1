@@ -87,7 +87,7 @@
   font-weight: 650;
 }
 .practice-view-guide dd {
-  color: #475569;
+  color: var(--zt-text, #475569);
   font-size: 14px;
   letter-spacing: -0.02em;
 }
@@ -98,23 +98,23 @@
   height: 32px;
   padding: 3px;
   border-radius: 6px;
-  border: 1px solid #c5c3f8;
-  background: #f3f3ff;
+  border: 1px solid var(--zt-accent-edge, #c5c3f8);
+  background: var(--zt-inset, #f3f3ff);
 }
 .practice-view-diagram > span {
   flex: 1;
   background:
     linear-gradient(#928af0 0 0) 3px 5px / calc(100% - 6px) 2px no-repeat,
-    linear-gradient(#b4b0f5 0 0) 3px 10px / calc(100% - 6px) 2px no-repeat,
-    linear-gradient(#b4b0f5 0 0) 3px 15px / 44% 2px no-repeat,
-    white;
+    linear-gradient(var(--zt-accent-soft, #b4b0f5) 0 0) 3px 10px / calc(100% - 6px) 2px no-repeat,
+    linear-gradient(var(--zt-accent-soft, #b4b0f5) 0 0) 3px 15px / 44% 2px no-repeat,
+    var(--zt-panel, white);
   border-radius: 3px;
 }
 .practice-view-diagram > .practice-view-code {
   display: grid;
   place-items: center;
   color: white;
-  background: var(--zoj-accent);
+  background: var(--zt-primary, var(--zoj-accent));
   font: 600 10px/1 monospace;
 }
 .practice-view-guide p {
@@ -122,7 +122,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  color: #52637a;
+  color: var(--zt-muted, #52637a);
   font-size: 13px;
 }
 .practice-view-guide p svg {
@@ -163,7 +163,7 @@
   width: 14px;
   height: 14px;
   transform: translateX(-50%) rotate(45deg);
-  background: white;
+  background: var(--zt-panel, white);
 }
 .practice-view-ring[data-side='below']::after {
   top: calc(100% + 11px);
@@ -181,7 +181,7 @@
   display: block;
 }
 .practice-submission-guide > div + div {
-  border-top: 1px solid var(--zoj-border, #e2e8f0);
+  border-top: 1px solid var(--zoj-border, var(--zt-line, #e2e8f0));
 }
 .practice-view-guide .practice-submission-guide dt {
   width: auto;
@@ -221,6 +221,6 @@
   .practice-submission-guide > div + div {
     padding-left: 16px;
     border-top: none;
-    border-left: 1px solid var(--zoj-border, #e2e8f0);
+    border-left: 1px solid var(--zoj-border, var(--zt-line, #e2e8f0));
   }
 }

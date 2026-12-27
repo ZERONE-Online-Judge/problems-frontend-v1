@@ -14,12 +14,12 @@
   gap: 5px;
   padding: 5px;
   border-radius: 12px;
-  background: #eceff6;
+  background: var(--zt-inset, #eceff6);
 }
 .learning-filters button {
   flex: 1 0 auto;
   padding: 9px 10px;
-  color: #53617d;
+  color: var(--zt-muted, #53617d);
   font-weight: 620;
   font-size: 15px;
   border-radius: 9px;
@@ -29,7 +29,7 @@
   color: var(--practice-accent);
 }
 .learning-filters [aria-pressed='true'] {
-  background: #fff;
+  background: var(--zt-panel, #fff);
   color: var(--practice-accent);
   box-shadow: 0 1px 5px #1b27461a;
 }
@@ -61,11 +61,11 @@
   overflow: hidden;
   width: 124px;
   height: 6px;
-  background: #e8ebf5;
+  background: var(--zt-hover, #e8ebf5);
   color: var(--practice-accent);
 }
 .learning-path progress::-webkit-progress-bar {
-  background: #e8ebf5;
+  background: var(--zt-hover, #e8ebf5);
 }
 .learning-path progress::-webkit-progress-value {
   background: currentColor;
@@ -79,7 +79,7 @@
 .learning-chapter header {
   padding: 17px 56px 17px 23px;
   color: var(--practice-accent);
-  background: #f7f8fc;
+  background: var(--zt-inset, #f7f8fc);
   border-bottom: 1px solid var(--practice-border);
 }
 .learning-chapter h2 {
@@ -115,13 +115,13 @@
   outline-offset: -3px;
 }
 .learning-step:hover {
-  background: #fafaff;
+  background: var(--zt-hover, #fafaff);
 }
 .learning-step:hover strong {
   color: var(--practice-accent);
 }
 .learning-step > svg {
-  color: #8995ae;
+  color: var(--zt-muted, #8995ae);
 }
 .step-number {
   margin: 0;
@@ -161,7 +161,7 @@
 }
 .step-result[data-complete='true'],
 .step-result[data-complete='true'] :is(b, progress) {
-  color: #087c5d;
+  color: var(--zt-good, #087c5d);
 }
 @media (max-width: 840px) {
   .learning-filters {
@@ -265,17 +265,17 @@
 }
 .learning-overview thead th {
   font-weight: 600;
-  background: #f7f8fc;
+  background: var(--zt-inset, #f7f8fc);
   padding-block: 14px;
 }
 .learning-overview tbody tr {
   border-top: 1px solid var(--practice-border);
 }
 .learning-overview tr[data-current='true'] {
-  background: #fafaff;
+  background: var(--zt-inset, #fafaff);
 }
 .learning-overview tbody tr:is(:hover, :focus-within) {
-  background: #f4f4ff;
+  background: var(--zt-hover, #f4f4ff);
 }
 .learning-overview a {
   display: flex;
@@ -302,7 +302,7 @@
 .learning-overview td:last-child {
   width: 32px;
   padding-left: 0;
-  color: #8995ae;
+  color: var(--zt-muted, #8995ae);
 }
 .learning-overview td:last-child svg {
   display: block;
@@ -316,7 +316,7 @@
   font-weight: 650;
 }
 .chapter-progress[data-done='true'] {
-  color: #087c5d;
+  color: var(--zt-good, #087c5d);
 }
 .chapter-progress progress {
   flex: 1;

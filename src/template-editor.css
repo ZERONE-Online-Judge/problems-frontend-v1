@@ -12,5 +12,5 @@ body {
 #root [role='alert'] {
   margin-top: 6px;
   font-size: 13px;
-  color: #b42344;
+  color: var(--zt-danger, #b42344);
 }

@@ -68,7 +68,7 @@
 .solver-track {
   overflow: hidden;
   height: 7px;
-  background: #e1e4ef;
+  background: var(--zt-hover, #e1e4ef);
   border-radius: 100px;
   margin-top: 7px;
 }
@@ -76,7 +76,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--zoj-accent);
+  background: var(--zt-primary, var(--zoj-accent));
 }
 .solver-rating-more > summary {
   cursor: pointer;
@@ -214,9 +214,9 @@
   transform: translate(-50%, -50%);
   width: 10px;
   height: 10px;
-  border: 2px solid white;
+  border: 2px solid var(--zt-line, white);
   border-radius: 50%;
-  background: var(--zoj-accent);
+  background: var(--zt-primary, var(--zoj-accent));
   box-shadow: 0 0 0 1px var(--zoj-accent);
 }
 .solver-dates {

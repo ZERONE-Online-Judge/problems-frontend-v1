@@ -17,8 +17,8 @@
 }
 
 .practice-submission-result .zoj-runtime-trigger {
-  color: #9a2540;
-  background: #fae9ed;
+  color: var(--zt-danger, #9a2540);
+  background: var(--zt-danger-soft, #fae9ed);
 }
 
 .practice-submission-result__elapsed,
@@ -37,6 +37,6 @@
 }
 
 .practice-submission-result .practice-verdict[data-tone='partial'] {
-  color: #1d55b5;
-  background: #e8f1ff;
+  color: var(--zt-info, #1d55b5);
+  background: var(--zt-info-soft, #e8f1ff);
 }

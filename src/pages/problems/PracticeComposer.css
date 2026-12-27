@@ -16,7 +16,7 @@
   font-size: 15px;
 }
 .practice-composer :is(input, textarea)::placeholder {
-  color: #8790a6;
+  color: var(--zt-muted, #8790a6);
   font-weight: 400;
 }
 .practice-composer .practice-field {
@@ -70,7 +70,7 @@
   padding: 16px 20px;
   border: 1px solid var(--practice-border);
   border-radius: 12px;
-  color: #414b66;
+  color: var(--zt-text, #414b66);
   cursor: pointer;
 }
 .group-access-choice > svg {
@@ -87,21 +87,21 @@
   display: block;
   margin-top: 4px;
   font-size: 14px;
-  color: #606b83;
+  color: var(--zt-muted, #606b83);
   word-break: keep-all;
 }
 .group-access-choice input {
   width: 18px;
   height: 18px;
-  accent-color: var(--practice-accent);
+  accent-color: var(--zt-primary, var(--practice-accent));
 }
 .group-access-choice:hover {
-  border-color: #b5b1e9;
+  border-color: var(--zt-accent-edge, #b5b1e9);
 }
 .group-access-choice:has(:checked) {
-  background: #f6f5ff;
+  background: var(--zt-inset, #f6f5ff);
   color: var(--practice-accent);
-  border-color: #8176de;
+  border-color: var(--zt-accent, #8176de);
 }
 .post-options,
 .post-options .practice-field {
@@ -118,14 +118,14 @@
 .post-options .practice-field :is(select, button).zoj-select {
   width: auto;
   padding-inline-end: 36px;
-  background-color: white;
+  background-color: var(--zt-panel, white);
 }
 .post-category {
   display: flex;
   border-radius: 11px;
   padding: 4px;
   gap: 4px;
-  background: #eff0f7;
+  background: var(--zt-inset, #eff0f7);
 }
 .post-category label {
   display: inline-flex;
@@ -135,13 +135,13 @@
   border-radius: 8px;
   min-height: 38px;
   padding: 5px 18px;
-  color: #565f79;
+  color: var(--zt-muted, #565f79);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
 .post-category label:has(:checked) {
-  background: white;
+  background: var(--zt-panel, white);
   color: var(--practice-accent);
   box-shadow: 0 1px 4px #2c37541a;
 }
@@ -168,7 +168,7 @@
   border-bottom: 1px solid var(--practice-border);
 }
 .post-fields input::placeholder {
-  color: #69738b;
+  color: var(--zt-muted, #69738b);
   font-weight: 550;
 }
 .post-fields textarea {

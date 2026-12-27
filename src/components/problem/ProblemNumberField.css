@@ -23,7 +23,7 @@
   inset: 1px 1px 1px auto;
   border-radius: 8px;
   width: 38px;
-  color: #596581;
+  color: var(--zt-muted, #596581);
   cursor: pointer;
 }
 .problem-number-entry button:hover {

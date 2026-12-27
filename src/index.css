@@ -24,7 +24,7 @@
   body {
     min-width: 280px;
     min-height: 100vh;
-    background: #f8f9fb;
+    background: var(--zt-page, #f8f9fb);
     color: var(--zoj-ink);
     font-family: var(--font-sans);
   }
@@ -46,15 +46,50 @@
   justify-items: center;
   gap: 12px;
   min-height: 90dvh;
-  color: #5a657e;
+  color: var(--zt-muted, #5a657e);
   font-size: 14px;
 }
 .practice-entry button {
-  background: #eceafd;
+  background: var(--zt-accent-soft, #eceafd);
   border: 0;
   border-radius: 9px;
   padding: 10px 16px;
-  color: #5042c6;
+  color: var(--zt-accent, #5042c6);
   font: inherit;
   cursor: pointer;
+}
+
+/* Keep utility foregrounds separate from fills such as white labels on primary buttons. */
+@theme inline {
+  --background-color-white: var(--zt-panel, white);
+  --text-color-slate-400: var(--zt-muted, var(--color-slate-400));
+  --text-color-slate-500: var(--zt-muted, var(--color-slate-500));
+  --text-color-slate-600: var(--zt-text, var(--color-slate-600));
+  --text-color-slate-700: var(--zt-text, var(--color-slate-700));
+  --text-color-slate-800: var(--zt-ink, var(--color-slate-800));
+  --text-color-slate-900: var(--zt-ink, var(--color-slate-900));
+  --background-color-slate-50: var(--zt-inset, var(--color-slate-50));
+  --background-color-slate-100: var(--zt-hover, var(--color-slate-100));
+  --border-color-slate-200: var(--zt-line, var(--color-slate-200));
+  --text-color-indigo-600: var(--zt-accent, var(--color-indigo-600));
+  --text-color-indigo-700: var(--zt-accent, var(--color-indigo-700));
+  --text-color-indigo-800: var(--zt-accent, var(--color-indigo-800));
+  --text-color-indigo-900: var(--zt-accent, var(--color-indigo-900));
+  --background-color-indigo-50: var(--zt-accent-soft, var(--color-indigo-50));
+  --border-color-indigo-100: var(--zt-accent-edge, var(--color-indigo-100));
+  --border-color-violet-200: var(--zt-accent-edge, var(--color-violet-200));
+  --text-color-red-600: var(--zt-danger, var(--color-red-600));
+  --text-color-red-800: var(--zt-danger, var(--color-red-800));
+  --background-color-red-50: var(--zt-danger-soft, var(--color-red-50));
+  --border-color-red-200: var(--zt-danger-edge, var(--color-red-200));
+  --text-color-rose-700: var(--zt-danger, var(--color-rose-700));
+  --text-color-amber-700: var(--zt-warn, var(--color-amber-700));
+  --background-color-amber-50: var(--zt-warn-soft, var(--color-amber-50));
+  --border-color-amber-200: var(--zt-warn-edge, var(--color-amber-200));
+  --text-color-sky-800: var(--zt-info, var(--color-sky-800));
+  --background-color-sky-50: var(--zt-info-soft, var(--color-sky-50));
+  --border-color-sky-200: var(--zt-info-edge, var(--color-sky-200));
+  --text-color-emerald-800: var(--zt-good, var(--color-emerald-800));
+  --background-color-emerald-50: var(--zt-good-soft, var(--color-emerald-50));
+  --border-color-emerald-200: var(--zt-good-edge, var(--color-emerald-200));
 }

@@ -21,7 +21,7 @@
 }
 
 .practice-source-action:disabled {
-  color: #7e899b;
+  color: var(--zt-muted, #7e899b);
   cursor: not-allowed;
 }
 
