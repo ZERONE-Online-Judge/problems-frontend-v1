@@ -8,20 +8,23 @@
   gap: 4px 16px;
 }
 .solved-origin {
-  display: grid;
-  gap: 4px;
-  color: var(--zoj-muted);
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--zoj-ink);
+  font-size: 14px;
+  font-weight: 680;
   overflow-wrap: anywhere;
 }
 .solved-origin img {
   flex: none;
+  width: 30px;
+  height: 18px;
   object-fit: cover;
 }
-.solved-origin strong {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--zoj-ink);
-  font-size: 14px;
+.solved-origin[data-linked='false'] {
+  font-size: 13px;
+  color: var(--zoj-muted);
+  font-weight: 560;
 }

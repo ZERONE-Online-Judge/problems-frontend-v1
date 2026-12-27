@@ -1186,7 +1186,13 @@ test('locked codes never fetch source; unlocked public codes open a read-only mo
   await flush();
   await click(document.querySelector('.practice-source-action'));
   assert.ok(document.querySelector('dialog').open);
-  assert.equal(document.querySelector('dialog textarea').disabled, true);
+  const viewer = document.querySelector(
+    'dialog .zoj-modal-shell[data-size="xl"]',
+  );
+  assert.match(viewer.querySelector('h2').textContent, /제출 #1 코드/);
+  assert.equal(viewer.querySelector('.zoj-modal-body textarea').disabled, true);
+  await click(viewer.querySelector('.zoj-modal-close'));
+  assert.equal(document.querySelector('dialog'), null);
   assert.equal(location(), '/problems/101?view=status');
   assert.equal(calls.filter(([kind]) => kind === 'source').length, 1);
 });
@@ -2450,7 +2456,13 @@ test('profile and submission timestamp open without changing location', async ()
       '/problems/84',
     );
     const tabs = dialog.querySelectorAll('.solver-tabs button');
-    await click(tabs[1]);
+    assert.deepEqual(
+      [...tabs].map((t) => t.textContent),
+      ['개요', '언어', '대회'],
+    );
+    assert.ok(dialog.querySelector('.solver-overview + .solver-top'));
+    assert.match(dialog.querySelector('.solved-origin').textContent, /미연동/);
+    await click(dialog.querySelector('.solver-rating-more > summary'));
     assert.match(dialog.textContent, /상위 문제 435점/);
     assert.equal(
       dialog.querySelector('.solver-badges a').getAttribute('href'),
@@ -2459,7 +2471,7 @@ test('profile and submission timestamp open without changing location', async ()
     await click(dialog.querySelector('.solver-periods button'));
     assert.equal(dialog.querySelector('.solver-plot input').max, '89');
     assert.match(dialog.textContent, /2026.01.01 450점/);
-    await click(tabs[2]);
+    await click(tabs[1]);
     assert.match(dialog.textContent, /92.9%/);
     assert.equal(
       dialog.querySelector('.solver-languages a').getAttribute('href'),
@@ -2529,10 +2541,13 @@ test('a new solver has no rank, calendar history or invented rating', async () =
     assert.equal(dialog.querySelectorAll('.solver-heat button').length, 60);
     assert.equal(dialog.querySelector('.solver-counts dd').textContent, '—');
     const tabs = dialog.querySelectorAll('.solver-tabs button');
-    await click(tabs[1]);
+    assert.match(
+      dialog.querySelector('.solver-top').textContent,
+      /난이도가 있는 문제/,
+    );
     assert.equal(dialog.querySelector('.solver-plot'), null);
     assert.match(dialog.textContent, /첫 문제를 풀면/);
-    await click(tabs[2]);
+    await click(tabs[1]);
     assert.match(dialog.textContent, /아직 제출 기록이 없습니다/);
   } finally {
     apiMocks.requestProblems = original;
@@ -3466,10 +3481,98 @@ test('a first solve without linking points at account settings and permits escap
   await flush();
   const dialog = document.querySelector('dialog[open]');
   assert.ok(dialog);
-  assert.equal(new window.URL(dialog.querySelector('a').href).hash, '#solved-ac');
+  assert.equal(
+    new window.URL(dialog.querySelector('a').href).hash,
+    '#solved-ac',
+  );
   await act(async () =>
     dialog.dispatchEvent(new window.Event('cancel', { cancelable: true })),
   );
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(document.querySelector('.solve-invite'));
+});
+
+test('a linked profile puts the hardest solves under the streak and omits the verification time', async () => {
+  submissions = [
+    {
+      id: 'a1',
+      author_handle: 'author',
+      language: 'cpp17',
+      status: 'accepted',
+      problem_id: '101',
+      created_at: new Date().toISOString(),
+    },
+  ];
+  const original = apiMocks.requestProblems;
+  apiMocks.requestProblems = async (path, opts) =>
+    path.startsWith('/public/profiles/author?')
+      ? {
+          handle: 'author',
+          rank: 1,
+          solved_count: 105,
+          problems: [],
+          unsolved_count: 0,
+          unsolved_problems: [],
+          submission_count: 105,
+          verdict_counts: { accepted: 105 },
+          languages: [],
+          activity: [],
+          today: '2026-12-27',
+          streak: { current: 1, longest: 1 },
+          solved_ac: {
+            handle: 'linked_user',
+            tier: '실버 III',
+            score: 458,
+            checked: 1798362000,
+          },
+          rating: {
+            tier: '브론즈 I',
+            score: 125,
+            top_problems: Array.from({ length: 100 }, (_, i) => ({
+              id: String(110 - i),
+              title: '문제 ' + i,
+              difficulty: '실버 III',
+              difficulty_provisional: i === 0,
+            })),
+          },
+        }
+      : original(path, opts);
+  try {
+    await mount(signedIn, '/problems/101?view=status');
+    await click(document.querySelector('.practice-table-handle'));
+    await flush();
+    const dialog = document.querySelector('dialog .solver-profile');
+    assert.equal(
+      dialog.querySelector('.solved-origin bdi').textContent,
+      '@linked_user',
+    );
+    assert.doesNotMatch(
+      dialog.querySelector('.solver-rating').textContent,
+      /확인|2026/,
+    );
+    assert.equal(dialog.querySelector('.solver-rating-more'), null);
+    assert.equal(
+      dialog.querySelectorAll('.solver-overview + .solver-top .solver-badges a')
+        .length,
+      100,
+    );
+    assert.ok(
+      dialog.querySelector('.solver-badges a:first-child .zoj-tier-clock'),
+    );
+    assert.equal(
+      dialog.querySelector('.solver-selected').getAttribute('href'),
+      '/problems/110',
+    );
+    await act(async () =>
+      dialog.querySelector('.solver-badges a:last-child').focus(),
+    );
+    assert.equal(
+      dialog.querySelector('.solver-selected').getAttribute('href'),
+      '/problems/11',
+    );
+    await click(dialog.querySelector('.solver-selected'));
+    assert.equal(location(), '/problems/11');
+  } finally {
+    apiMocks.requestProblems = original;
+  }
 });

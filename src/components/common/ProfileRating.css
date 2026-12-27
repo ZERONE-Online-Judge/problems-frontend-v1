@@ -78,7 +78,14 @@
   border-radius: inherit;
   background: var(--zoj-accent);
 }
+.solver-rating-more > summary {
+  cursor: pointer;
+  color: var(--zoj-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
 .solver-rating-details {
+  margin-top: 12px;
   display: grid;
   gap: 20px;
 }
@@ -106,6 +113,10 @@
 }
 .solver-formula b {
   margin-left: 3px;
+}
+.solver-top {
+  border-bottom: 1px solid var(--zoj-border);
+  padding-bottom: 18px;
 }
 .solver-badges {
   display: grid;
@@ -241,6 +252,7 @@
 @media (max-width: 680px) {
   .solver-rating {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 14px;
   }

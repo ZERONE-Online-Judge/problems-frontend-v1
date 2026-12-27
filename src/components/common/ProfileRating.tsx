@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SolvedAccountStatus } from './SolvedAccount';
 import { UserTier } from './UserTier';
 import {
   ProblemTier,
@@ -52,6 +53,7 @@ export function RatingSummary({ rating: r }: { rating: Rating }) {
           <span style={{ width: progress + '%' }} />
         </div>
       </div>
+      <SolvedAccountStatus />
     </section>
   );
 }
@@ -198,11 +200,9 @@ function RatingHistory({
 
 export function TopProblems({
   problems,
-  linked = false,
   close,
 }: {
   problems: SolvedProblem[];
-  linked?: boolean;
   close: () => void;
 }) {
   const [selected, setSelected] = useState(0);
@@ -211,14 +211,13 @@ export function TopProblems({
     formatProblemNumber(p.id) +
     ' ' +
     p.title +
-    ' (' +
-    ProblemTierLabel({ problem: p }) +
-    ')';
+    ' · ' +
+    ProblemTierLabel({ problem: p });
   return (
     <section className="solver-top">
       <div className="solver-section-title">
         <h3>해결한 상위 100문제</h3>
-        <span>{linked ? 'ZOJ 기준' : problems.length + '개 반영'}</span>
+        <span>난이도순 · {problems.length}개</span>
       </div>
       {active ? (
         <>
@@ -258,11 +257,9 @@ export function TopProblems({
 export function ProfileRating({
   rating,
   today,
-  close,
 }: {
   rating: Rating;
   today: string;
-  close: () => void;
 }) {
   return (
     <div className="solver-rating-details">
@@ -291,7 +288,6 @@ export function ProfileRating({
           </p>
         </details>
       </div>
-      <TopProblems problems={rating.top_problems} close={close} />
       <RatingHistory history={rating.history} today={today} />
     </div>
   );

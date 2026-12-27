@@ -10,7 +10,7 @@ import {
 } from '@/domains/practice/api';
 import { sourceAccessLabel } from '@/domains/practice/problemWorkspace';
 import { submissionLanguageLabel } from '@/domains/submissionScoreboard/languageLabel';
-import Modal from '@/shared/ui/Modal';
+import ModalDialog from '@/shared/ui/ModalDialog';
 import CodeEditor from '@/shared/ui/CodeEditor';
 import { sourceLengthLabel } from '@/domains/practice/submissionDisplay';
 import { ProblemsError, ProblemsLoading } from '@/pages/problems/parts';
@@ -116,54 +116,47 @@ export function SubmissionSourceModal({
     placeholderData: undefined,
   });
   return (
-    <Modal aria-label="제출 코드 보기" onClose={onClose}>
-      <section className="practice-source-modal">
-        <header>
-          <div>
-            <h2>제출 #{submission.submission_number ?? '—'} 코드</h2>
-            <p>
-              {submission.author_handle && (
-                <>
-                  <AccountHandle
-                    user={submission}
-                    handle={submission.author_handle}
-                  >
-                    @{submission.author_handle}
-                  </AccountHandle>{' '}
-                  ·{' '}
-                </>
-              )}
-              {submissionLanguageLabel(submission)}
-              {' · 코드 길이 '}
-              {sourceLengthLabel(
-                query.data?.source_length_bytes ??
-                  submission.source_length_bytes,
-              )}
-            </p>
-          </div>
-          <button type="button" className="practice-button" onClick={onClose}>
-            닫기
-          </button>
-        </header>
-        {(query.isPending || query.isFetching) && (
-          <ProblemsLoading>코드 열람 권한을 확인하고 있습니다.</ProblemsLoading>
-        )}
-        {query.isError && (
-          <ProblemsError
-            error={query.error}
-            message="이 코드를 볼 수 없습니다"
-          />
-        )}
-        {!query.isFetching && !query.isError && query.data && (
-          <CodeEditor
-            value={query.data.source_code}
-            language={query.data.language}
-            height="min(65dvh, 640px)"
-            onChange={() => {}}
-            disabled
-          />
-        )}
-      </section>
-    </Modal>
+    <ModalDialog
+      aria-label="제출 코드 보기"
+      title={<>제출 #{submission.submission_number ?? '—'} 코드</>}
+      size="xl"
+      onClose={onClose}
+      description={
+        <>
+          {submission.author_handle && (
+            <>
+              <AccountHandle
+                user={submission}
+                handle={submission.author_handle}
+              >
+                @{submission.author_handle}
+              </AccountHandle>{' '}
+              ·{' '}
+            </>
+          )}
+          {submissionLanguageLabel(submission)}
+          {' · 코드 길이 '}
+          {sourceLengthLabel(
+            query.data?.source_length_bytes ?? submission.source_length_bytes,
+          )}
+        </>
+      }
+    >
+      {(query.isPending || query.isFetching) && (
+        <ProblemsLoading>코드 열람 권한을 확인하고 있습니다.</ProblemsLoading>
+      )}
+      {query.isError && (
+        <ProblemsError error={query.error} message="이 코드를 볼 수 없습니다" />
+      )}
+      {!query.isFetching && !query.isError && query.data && (
+        <CodeEditor
+          value={query.data.source_code}
+          language={query.data.language}
+          height="min(65dvh, 640px)"
+          onChange={() => {}}
+          disabled
+        />
+      )}
+    </ModalDialog>
   );
 }

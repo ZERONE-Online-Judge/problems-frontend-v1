@@ -222,7 +222,7 @@ function ProblemLists({
   );
 }
 
-const sections = ['개요', '레이팅', '언어', '대회'] as const;
+const sections = ['개요', '언어', '대회'] as const;
 
 export function ProfileStatistics({
   profile: p,
@@ -287,6 +287,13 @@ export function ProfileStatistics({
               />
               <Verdicts profile={p} />
             </div>
+            <TopProblems problems={p.rating.top_problems} close={close} />
+            {!p.solved_ac && (
+              <details className="solver-rating-more">
+                <summary>ZOJ 레이팅 계산과 변화</summary>
+                <ProfileRating rating={p.rating} today={p.today} />
+              </details>
+            )}
             <ProblemLists profile={p} close={close} />
             <p className="solver-note">
               공개 문제에서 채점이 끝난 제출만 집계합니다. 푼 문제 수가 같으면
@@ -294,22 +301,6 @@ export function ProfileStatistics({
             </p>
           </>
         )}
-        {section === '레이팅' &&
-          (p.solved_ac ? (
-            <div className="solver-rating-details">
-              <p className="solver-note">
-                레이팅은 solved.ac에서 계산합니다. 아래 목록은 ZOJ에서 해결한
-                문제를 ZOJ 난이도순으로 보여줍니다.
-              </p>
-              <TopProblems
-                problems={p.rating.top_problems}
-                close={close}
-                linked
-              />
-            </div>
-          ) : (
-            <ProfileRating rating={p.rating} today={p.today} close={close} />
-          ))}
         {section === '대회' && <ProfileContests handle={p.handle} />}
         {section === '언어' && <Languages profile={p} close={close} />}
       </div>

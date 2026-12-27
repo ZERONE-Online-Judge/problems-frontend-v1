@@ -508,8 +508,12 @@
 }
 
 /* The shared resize handle separates the panes within one frame. */
+.solve-invite:has(+ .practice-detail-workspace[data-mode='combined']),
 .practice-detail-workspace[data-mode='combined'] {
   margin-inline: clamp(-16px, -1.5vw, -8px);
+}
+
+.practice-detail-workspace[data-mode='combined'] {
   align-items: stretch;
   overflow: clip;
   border: 1px solid var(--zoj-border);
@@ -600,39 +604,11 @@
   color: #0b7658;
 }
 
-.practice-source-modal {
-  display: grid;
-  gap: 17px;
-  width: min(100%, 1000px);
-  max-height: calc(100dvh - 40px);
-  overflow: auto;
-  padding: 22px;
-  border: 1px solid var(--zoj-border);
-  border-radius: 14px;
-  background: var(--zoj-surface-raised);
-  box-shadow: 0 15px 50px #17243b22;
-}
-
-.practice-source-modal > header,
 .practice-problem-submission-filters {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.practice-source-modal h2 {
-  font-size: 18px;
-  font-weight: 650;
-}
-.practice-source-modal p {
-  margin-top: 5px;
-  color: var(--zoj-muted);
-  font-size: 12px;
-}
-.practice-problem-submission-filters {
-  justify-content: flex-start;
   margin: 0 0 16px;
 }
 .practice-problem-submission-filters label {
@@ -721,9 +697,6 @@
   .practice-detail-toolbar .zoj-workspace-views > button {
     flex: 1;
     padding-inline: 6px;
-  }
-  .practice-source-modal {
-    padding: 16px;
   }
 }
 

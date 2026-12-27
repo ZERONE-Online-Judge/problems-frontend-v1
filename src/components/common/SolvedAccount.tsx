@@ -18,19 +18,20 @@ export function SolvedRatingSummary({ data }: { data: SolvedRating }) {
           </span>
         </div>
       </div>
-      <div className="solved-origin">
-        <strong>
-          {solvedLogo ? (
-            <img src={solvedLogo} alt="solved.ac" width={30} height={18} />
-          ) : (
-            'solved.ac'
-          )}
-          <bdi>@{data.handle}</bdi>
-        </strong>
-        <span>
-          {new Date(data.checked * 1000).toLocaleString('ko-KR')} 확인
-        </span>
-      </div>
+      <SolvedAccountStatus handle={data.handle} />
     </section>
+  );
+}
+
+export function SolvedAccountStatus({ handle }: { handle?: string }) {
+  return (
+    <strong className="solved-origin" data-linked={Boolean(handle)}>
+      {solvedLogo ? (
+        <img src={solvedLogo} alt="solved.ac" width={30} height={18} />
+      ) : (
+        'solved.ac'
+      )}
+      <bdi>{handle ? '@' + handle : '미연동'}</bdi>
+    </strong>
   );
 }
