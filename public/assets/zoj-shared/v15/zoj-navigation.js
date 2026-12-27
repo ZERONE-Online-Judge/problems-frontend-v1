@@ -23,6 +23,7 @@ const sections = {
     ['알고리즘별로 풀기', '/problems/algorithms', '문제 풀이'],
     ['문제셋', '/problems/workbooks', '문제 풀이'],
     ['제출 현황', '/problems/status', '활동'],
+    ['랭킹', '/problems/rankings', '활동'],
     ['그룹', '/problems/groups', '활동'],
     ['커뮤니티', '/problems/community', '활동'],
     ['문제 제안', '/problems/publish', '활동'],

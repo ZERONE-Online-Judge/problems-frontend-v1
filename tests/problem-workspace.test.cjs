@@ -109,6 +109,7 @@ const apiMocks = {
     calls.push(['submit', ...args]);
     return { id: 'new', problem_id: problem.id };
   },
+  getCommunityGuide: async () => ({ accepted: true, version: 1 }),
   listCommunityPosts: async (...args) => {
     calls.push(['questions', ...args]);
     return {
@@ -1363,12 +1364,39 @@ test('accepted-only sharing is account scoped and transmitted only while public 
   assert.equal(submitted[6], true);
 });
 
+test('only writers see the guide and only an admin can choose to pin', async (t) => {
+  const original = apiMocks.getCommunityGuide;
+  let accepted = false;
+  apiMocks.getCommunityGuide = async () => ({ accepted, version: 1 });
+  apiMocks.acceptCommunityGuide = async (token, version) => {
+    assert.equal(token, signedIn.token);
+    assert.equal(version, 1);
+    accepted = true;
+    return { accepted, version };
+  };
+  t.after(() => {
+    apiMocks.getCommunityGuide = original;
+    delete apiMocks.acceptCommunityGuide;
+  });
+  await mount(
+    { ...signedIn, profile: { ...signedIn.profile, is_service_master: true } },
+    '/problems/101?view=questions&compose=1',
+  );
+  assert.equal(document.querySelector('.practice-form'), null);
+  assert.ok(button('동의하고 작성하기').disabled);
+  await click(document.querySelector('.community-guide input'));
+  await click(button('동의하고 작성하기'));
+  assert.ok(accepted);
+  assert.ok(document.querySelector('.board-pin-check input'));
+});
+
 test('a problem question chooses a type without a redundant problem field', async () => {
   await mount(signedIn, '/problems/101?view=questions&compose=1');
   assert.doesNotMatch(
     document.querySelector('.practice-form').textContent,
     /관련 문제 번호/,
   );
+  assert.equal(document.querySelector('.board-pin-check'), null);
   const type = document.querySelector('.practice-form select');
   assert.ok(type);
   await act(async () => {
@@ -3303,7 +3331,7 @@ test('catalog overlaps profile and settings lookup but waits for both before loa
   );
 });
 
-test('problem questions reuse relative time and only fetch replies on expansion', async (t) => {
+test('problem questions reuse relative time and show replies by default', async (t) => {
   const get = apiMocks.getCommunityPost;
   const base = await get('question-one');
   const photo =
@@ -3360,7 +3388,8 @@ test('problem questions reuse relative time and only fetch replies on expansion'
     { ...signedIn, profile: { ...signedIn.profile, avatar_url: photo } },
     '/problems/101?view=questions&post_id=question-one',
   );
-  assert.equal(loaded, 0);
+  await flush();
+  assert.equal(loaded, 1);
   const author = document.querySelector('.board-author .board-avatar');
   assert.equal(author.querySelector('img').src, photo);
   assert.equal(
@@ -3381,8 +3410,7 @@ test('problem questions reuse relative time and only fetch replies on expansion'
   );
   await click(document.querySelector('.board-comment .practice-submitted-at'));
   assert.match(document.querySelector('[role="tooltip"]').textContent, /KST/);
-  await click(button('답글 1개'));
-  assert.equal(loaded, 1);
+  assert.ok(button('답글 1개 접기'));
   assert.equal(
     document.querySelector('.board-replies .board-avatar img').src,
     photo,

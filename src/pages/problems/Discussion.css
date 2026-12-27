@@ -491,3 +491,119 @@
     min-height: 34px;
   }
 }
+
+.community-guide {
+  --practice-accent: var(--zoj-accent);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.community-guide ol {
+  list-style: decimal;
+  padding-left: 1.3em;
+  margin: 0 0 18px;
+}
+.community-guide li + li {
+  margin-top: 15px;
+}
+.community-guide li::marker {
+  color: var(--zoj-accent);
+  font-weight: 700;
+}
+.community-guide strong {
+  color: var(--zoj-ink);
+  font-size: 15px;
+}
+.community-guide p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--zt-muted, #56637a);
+  margin-top: 4px;
+}
+.community-guide-footer {
+  width: 100%;
+  display: grid;
+  gap: 14px;
+}
+.community-guide-footer div,
+.community-guide-footer label,
+.post-editor .board-pin-check,
+.board-pin,
+.board-pin-actions,
+.board-pin-actions button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.community-guide-footer div {
+  justify-content: flex-end;
+}
+.community-guide-footer label,
+.post-editor .board-pin-check {
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  flex-direction: row;
+}
+.community-guide input,
+.post-editor .board-pin-check input[type='checkbox'] {
+  accent-color: var(--zoj-accent);
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  flex-shrink: 0;
+}
+.practice-post-row.is-pinned {
+  background: color-mix(
+    in srgb,
+    var(--zoj-accent) 7%,
+    var(--zoj-surface-raised)
+  );
+}
+.practice-post-row.is-pinned:is(:hover, :focus-within) {
+  background: color-mix(
+    in srgb,
+    var(--zoj-accent) 11%,
+    var(--zoj-surface-raised)
+  );
+}
+.board-pin {
+  font-weight: 750;
+  color: var(--zoj-accent);
+  font-size: 13px;
+  gap: 4px;
+}
+.board-pin-actions {
+  justify-self: end;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.board-pin-actions button {
+  min-height: 34px;
+  min-width: 34px;
+  justify-content: center;
+  padding: 4px 8px;
+  background: var(--zoj-surface-raised);
+  border: 1px solid var(--zoj-border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--zoj-ink);
+  font-weight: 600;
+}
+.board-pin-actions button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.board-pin-actions button:enabled:hover {
+  border-color: var(--zoj-accent);
+  color: var(--zoj-accent);
+}
+@media (min-width: 720px) {
+  .practice-post-row:has(.board-pin-actions) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .board-pin-actions {
+    grid-column: 2;
+    grid-row: 1/3;
+    align-self: center;
+  }
+}

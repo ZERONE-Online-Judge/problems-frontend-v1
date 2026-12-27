@@ -1,3 +1,4 @@
+import CommunityGuide from './CommunityGuide';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -200,76 +201,93 @@ function Editor({
     },
   });
   const disabled = mutation.isPending;
-  return (
-    <form
-      className="board-editor"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!disabled && body.trim() && (!isPost || title.trim()))
-          mutation.mutate();
-      }}
-    >
-      {target && (
-        <span className="board-target">@{target.author_handle}님에게 답글</span>
-      )}
-      {isPost && (
-        <input
-          required
-          aria-label="제목"
-          disabled={disabled}
-          maxLength={150}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
+  if (!active)
+    return (
+      <div className="board-editor">
+        <textarea
+          aria-label="댓글 작성"
+          rows={1}
+          placeholder="댓글을 남겨 보세요"
+          readOnly
+          onFocus={() => setActive(true)}
         />
-      )}
-      <textarea
-        autoFocus={!!target || !!edit}
-        disabled={disabled}
-        required
-        aria-label={isPost ? '본문' : target ? '답글 작성' : '댓글 작성'}
-        placeholder={target ? '답글을 남겨 보세요' : '댓글을 남겨 보세요'}
-        rows={isPost ? 6 : active ? 2 : 1}
-        maxLength={isPost ? 10000 : 4000}
-        onFocus={() => setActive(true)}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-      />
-      {active && (
-        <>
-          <Media
-            items={retained}
+      </div>
+    );
+  return (
+    <CommunityGuide token={actions.token!} leave={cancel}>
+      <form
+        className="board-editor"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!disabled && body.trim() && (!isPost || title.trim()))
+            mutation.mutate();
+        }}
+      >
+        {target && (
+          <span className="board-target">
+            @{target.author_handle}님에게 답글
+          </span>
+        )}
+        {isPost && (
+          <input
+            required
+            aria-label="제목"
             disabled={disabled}
-            remove={(id) => setRemoved([...removed, id])}
+            maxLength={150}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
           />
-          <div className="board-editor-bottom">
-            <FilePicker
-              files={files}
-              setFiles={setFiles}
-              retained={retained}
+        )}
+        <textarea
+          autoFocus
+          disabled={disabled}
+          required
+          aria-label={isPost ? '본문' : target ? '답글 작성' : '댓글 작성'}
+          placeholder={target ? '답글을 남겨 보세요' : '댓글을 남겨 보세요'}
+          rows={isPost ? 6 : active ? 2 : 1}
+          maxLength={isPost ? 10000 : 4000}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        {active && (
+          <>
+            <Media
+              items={retained}
               disabled={disabled}
+              remove={(id) => setRemoved([...removed, id])}
             />
-            <div className="board-editor-actions">
-              <button type="button" disabled={disabled} onClick={cancel}>
-                취소
-              </button>
-              <button
-                type="submit"
-                className="practice-button practice-button--primary"
-                disabled={disabled || !body.trim() || (isPost && !title.trim())}
-              >
-                {disabled ? '저장 중' : label}
-              </button>
+            <div className="board-editor-bottom">
+              <FilePicker
+                files={files}
+                setFiles={setFiles}
+                retained={retained}
+                disabled={disabled}
+              />
+              <div className="board-editor-actions">
+                <button type="button" disabled={disabled} onClick={cancel}>
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  className="practice-button practice-button--primary"
+                  disabled={
+                    disabled || !body.trim() || (isPost && !title.trim())
+                  }
+                >
+                  {disabled ? '저장 중' : label}
+                </button>
+              </div>
             </div>
-          </div>
-          {mutation.isError && (
-            <ProblemsError
-              error={mutation.error}
-              message="저장하지 못했습니다"
-            />
-          )}
-        </>
-      )}
-    </form>
+            {mutation.isError && (
+              <ProblemsError
+                error={mutation.error}
+                message="저장하지 못했습니다"
+              />
+            )}
+          </>
+        )}
+      </form>
+    </CommunityGuide>
   );
 }
 
@@ -359,7 +377,7 @@ function Branch({
   root: CommunityComment;
   actions: Actions;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [page, setPage] = useState(0);
   const count = root.reply_count || 0;
   const current = Math.min(page, Math.max(0, Math.ceil(count / replySize) - 1));

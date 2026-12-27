@@ -10,6 +10,7 @@ export const problemsPages = {
   algorithms: { path: '/problems/algorithms', title: '알고리즘별로 풀기' },
   tiers: { path: '/problems/tiers', title: '티어 안내' },
   publish: { path: '/problems/publish', title: '문제 제안' },
+  rankings: { path: '/problems/rankings', title: '랭킹' },
   status: { path: '/problems/status', title: '제출 현황' },
   groups: { path: '/problems/groups', title: '그룹' },
   groupCreate: { path: '/problems/groups/new', title: '그룹 만들기' },

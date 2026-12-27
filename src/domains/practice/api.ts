@@ -189,6 +189,9 @@ type EntryInfo = AvatarFields & {
   like_count: number;
 };
 export type CommunityPost = EntryInfo & {
+  pinned?: boolean;
+  can_move_up?: boolean;
+  can_move_down?: boolean;
   bookmarked: boolean;
   attachment_count: number;
   post_id: string;
@@ -562,6 +565,28 @@ export function getPracticeSubmission(
 }
 
 const postsPath = '/community/posts';
+type GuideStatus = { version: number; accepted: boolean };
+export function getCommunityGuide(token: string, signal: AbortSignal) {
+  return request<GuideStatus>('/community/guide', { token, signal });
+}
+export function acceptCommunityGuide(token: string, version: number) {
+  return request<GuideStatus>('/community/guide', {
+    token,
+    method: 'PUT',
+    body: { version, accepted: true },
+  });
+}
+export type PinAction = 'pin' | 'unpin' | 'up' | 'down';
+export function changeCommunityPin(
+  token: string,
+  id: string,
+  action: PinAction,
+) {
+  return request<{ pinned: boolean }>(
+    postsPath + '/' + encodeURIComponent(id) + '/pin',
+    { token, method: 'PUT', body: { action } },
+  );
+}
 
 export function postPath(id: string) {
   return '/problems/community/' + encodeURIComponent(id);
@@ -648,7 +673,7 @@ export function addCommunityPost(
   token: string,
   body: Pick<
     CommunityPost,
-    'title' | 'body' | 'category' | 'problem_id' | 'question_type'
+    'title' | 'body' | 'category' | 'problem_id' | 'question_type' | 'pinned'
   >,
   files: File[] = [],
 ) {

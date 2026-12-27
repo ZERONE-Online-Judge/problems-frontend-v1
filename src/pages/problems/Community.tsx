@@ -1,3 +1,4 @@
+import CommunityGuide from './CommunityGuide';
 import AccountHandle from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -11,6 +12,8 @@ import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   addCommunityPost,
+  changeCommunityPin,
+  type PinAction,
   getCommunityPost,
   listCommunityPosts,
   postPath,
@@ -23,6 +26,10 @@ import {
 } from '@/domains/practice/api';
 import {
   MessageSquareText,
+  Pin,
+  PinOff,
+  ArrowUp,
+  ArrowDown,
   CircleHelp,
   ArrowUpRight,
   MessageCircle,
@@ -108,6 +115,12 @@ function Topic({
 }) {
   return (
     <div className="board-topic">
+      {post.pinned && (
+        <span className="board-pin">
+          <Pin size={14} aria-hidden />
+          상단 고정
+        </span>
+      )}
       <span className="board-category">
         {post.category === 'question'
           ? questionLabel(post)
@@ -202,6 +215,7 @@ export function ProblemQuestions({
           <h2>질문 작성</h2>
         </header>
         <PostForm
+          admin={Boolean(access.profile?.is_service_master)}
           token={access.token!}
           linkedProblem={problemId}
           fromProblem
@@ -257,6 +271,21 @@ function PostList({
         scope,
       ),
     staleTime: 0,
+  });
+  const client = useQueryClient();
+  const admin =
+    access.profile?.is_service_master && access.profile.handle && access.token;
+  const reorder = scope === 'all' && !activeCategory && !keyword;
+  const pin = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: PinAction }) =>
+      changeCommunityPin(access.token!, id, action),
+    onSuccess: async (_, { id, action }) => {
+      if (action === 'pin') setPage(0);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['practice', 'community'] }),
+        client.invalidateQueries({ queryKey: ['practice', 'thread', id] }),
+      ]);
+    },
   });
   const rows = query.data?.items ?? [];
   const items = problemId
@@ -351,7 +380,12 @@ function PostList({
           {items.length ? (
             <ul className="practice-post-list">
               {items.map((post) => (
-                <li className="practice-post-row" key={post.post_id}>
+                <li
+                  className={
+                    'practice-post-row' + (post.pinned ? ' is-pinned' : '')
+                  }
+                  key={post.post_id}
+                >
                   <Topic post={post} embedded={Boolean(problemId)} />
                   <div className="practice-post-link solver-link-card">
                     <Link
@@ -399,6 +433,65 @@ function PostList({
                       </span>
                     </div>
                   </div>
+                  {admin && (
+                    <div
+                      className="board-pin-actions"
+                      role="group"
+                      aria-label={post.title + ' 고정 관리'}
+                    >
+                      {post.pinned && reorder && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label="위로 이동"
+                            title="위로 이동"
+                            disabled={!post.can_move_up || pin.isPending}
+                            onClick={() =>
+                              pin.mutate({ id: post.post_id, action: 'up' })
+                            }
+                          >
+                            <ArrowUp size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="아래로 이동"
+                            title="아래로 이동"
+                            disabled={!post.can_move_down || pin.isPending}
+                            onClick={() =>
+                              pin.mutate({ id: post.post_id, action: 'down' })
+                            }
+                          >
+                            <ArrowDown size={16} />
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        disabled={pin.isPending}
+                        onClick={() =>
+                          pin.mutate({
+                            id: post.post_id,
+                            action: post.pinned ? 'unpin' : 'pin',
+                          })
+                        }
+                      >
+                        {post.pinned ? (
+                          <>
+                            <PinOff size={15} />
+                            고정 해제
+                          </>
+                        ) : (
+                          <>
+                            <Pin size={15} />
+                            상단 고정
+                          </>
+                        )}
+                      </button>
+                      {pin.isError && pin.variables.id === post.post_id && (
+                        <span role="alert">변경하지 못했습니다.</span>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -451,6 +544,7 @@ export function CommunityCompose({ access }: { access: ProblemsAccess }) {
         <ProblemsGate access={access} action={title}>
           {(token) => (
             <PostForm
+              admin={Boolean(access.profile?.is_service_master)}
               key={JSON.stringify([
                 tokenQueryIdentity(token),
                 linkedProblem,
@@ -468,7 +562,20 @@ export function CommunityCompose({ access }: { access: ProblemsAccess }) {
   );
 }
 
-function PostForm({
+function PostForm(props: Parameters<typeof PostFieldsForm>[0]) {
+  const navigate = useNavigate();
+  return (
+    <CommunityGuide
+      token={props.token}
+      leave={() => navigate(props.back, { replace: true })}
+    >
+      <PostFieldsForm {...props} />
+    </CommunityGuide>
+  );
+}
+
+function PostFieldsForm({
+  admin,
   token,
   linkedProblem,
   fromProblem,
@@ -479,6 +586,7 @@ function PostForm({
   linkedProblem: string;
   fromProblem: boolean;
   back: string;
+  admin: boolean;
   onSaved?: (post: CommunityPost) => void;
 }) {
   const [category, setCategory] = useState<CommunityCategory>(
@@ -486,6 +594,7 @@ function PostForm({
   );
   const [problemId, setProblemId] = useState(linkedProblem);
   const [questionType, setQuestionType] = useState<QuestionType>('question');
+  const [pinned, setPinned] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -496,6 +605,7 @@ function PostForm({
       addCommunityPost(
         token,
         {
+          pinned: admin && pinned,
           body: body.trim(),
           title: title.trim(),
           category,
@@ -530,6 +640,17 @@ function PostForm({
           mutation.mutate();
       }}
     >
+      {admin && (
+        <label className="board-pin-check">
+          <input
+            type="checkbox"
+            checked={pinned}
+            disabled={mutation.isPending}
+            onChange={(e) => setPinned(e.target.checked)}
+          />{' '}
+          커뮤니티 상단에 고정
+        </label>
+      )}
       <div className="post-options">
         {!fromProblem && (
           <fieldset className="post-category" disabled={mutation.isPending}>

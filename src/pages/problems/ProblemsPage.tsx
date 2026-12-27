@@ -53,6 +53,7 @@ const WorkbookEditor = lazy(() =>
 const WorkbookIndex = lazy(() =>
   import('../workbooks/Workbooks').then((m) => ({ default: m.WorkbookIndex })),
 );
+const Rankings = lazy(() => import('./Rankings'));
 const CommunityCompose = lazy(() =>
   import('./Community').then((m) => ({ default: m.CommunityCompose })),
 );
@@ -129,7 +130,7 @@ export default function ProblemsPage() {
   }, [registeredToken]);
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(steps|algorithms|tiers|workbooks|community|account|groups|status|submissions|publish|review)(?:\/|$)/.test(
+    !/^\/problems\/(steps|algorithms|tiers|workbooks|community|account|groups|rankings|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
@@ -432,6 +433,10 @@ export default function ProblemsPage() {
                   element={<ProblemProposal access={access} />}
                 />
                 <Route
+                  path={problemsPages.rankings.path}
+                  element={<Rankings handle={access.profile?.handle} />}
+                />
+                <Route
                   path={problemsPages.status.path}
                   element={<PublicSubmissions key={identity} access={access} />}
                 />
@@ -588,6 +593,13 @@ function ProblemsNavigation({
       </Link>
       <NavLink
         className={className}
+        to={problemsPages.rankings.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.rankings.title}
+      </NavLink>
+      <NavLink
+        className={className}
         to={problemsPages.groups.path}
         onClick={onNavigate}
       >
@@ -737,7 +749,8 @@ function ProblemsAccount({
             </div>
             {access.profile.solved_available && linkUrl && (
               <a className="practice-button" href={linkUrl}>
-                solved.ac 연동 관리 <InterfaceIcon name="arrowRight" size={16} />
+                solved.ac 연동 관리{' '}
+                <InterfaceIcon name="arrowRight" size={16} />
               </a>
             )}
           </div>
