@@ -6,10 +6,20 @@
   gap: 5px 7px;
 }
 
+.practice-submission-result:lang(en) {
+  --verdict-min-width: 152px;
+}
+
+.practice-submission-result:lang(ja) {
+  --verdict-min-width: 112px;
+}
+
 .practice-submission-result
   :is(.practice-submission-result__verdict, .zoj-problem-result) {
   box-sizing: border-box;
-  width: 96px;
+  flex-shrink: 0;
+  width: max-content;
+  min-width: var(--verdict-min-width, 96px);
   height: 26px;
   padding: 0 6px;
   justify-content: center;
