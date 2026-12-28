@@ -2735,7 +2735,8 @@ test('profile and submission timestamp open without changing location', async ()
     );
     assert.ok(dialog.querySelector('.solver-overview + .solver-top'));
     assert.match(dialog.querySelector('.solved-origin').textContent, /미연동/);
-    await click(dialog.querySelector('.solver-rating-more > summary'));
+    assert.ok(dialog.querySelector('.solver-history'));
+    assert.equal(dialog.querySelector('.solver-history').closest('details'), null);
     assert.match(dialog.textContent, /상위 문제 435점/);
     assert.equal(
       dialog.querySelector('.solver-badges a').getAttribute('href'),
@@ -3852,7 +3853,7 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
       dialog.querySelector('.solver-rating').textContent,
       /확인|2026/,
     );
-    assert.ok(dialog.querySelector('.solver-rating-more'));
+    assert.ok(dialog.querySelector('.solver-rating-details'));
     assert.equal(
       document.querySelector('.solver-card .solver-tier-icon').title,
       'ZOJ 티어 브론즈 I',

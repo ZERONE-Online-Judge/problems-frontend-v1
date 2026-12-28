@@ -94,12 +94,6 @@
   border-radius: inherit;
   background: var(--zt-primary, var(--zoj-accent));
 }
-.solver-rating-more > summary {
-  cursor: pointer;
-  color: var(--zoj-muted);
-  font-size: 13px;
-  font-weight: 600;
-}
 .solver-rating-details {
   margin-top: 12px;
   display: grid;

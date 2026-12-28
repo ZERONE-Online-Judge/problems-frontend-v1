@@ -292,10 +292,7 @@ export function ProfileStatistics({
               <Verdicts profile={p} />
             </div>
             <TopProblems problems={p.rating.top_problems} close={close} />
-            <details className="solver-rating-more">
-              <summary>ZOJ 레이팅 계산과 변화</summary>
-              <ProfileRating rating={p.rating} today={p.today} />
-            </details>
+            <ProfileRating rating={p.rating} today={p.today} />
             <ProblemLists profile={p} close={close} />
             <p className="solver-note">
               공개 문제에서 채점이 끝난 제출만 집계합니다. 푼 문제 수가 같으면

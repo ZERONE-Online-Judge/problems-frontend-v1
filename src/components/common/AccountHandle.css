@@ -19,8 +19,7 @@ button.solver-handle:focus-visible {
   text-underline-offset: 3px;
 }
 .zoj-modal-shell.solver-profile[data-size='xl'] {
-  max-width: 62rem;
-  height: min(54rem, var(--zoj-modal-height));
+  height: var(--zoj-modal-height);
   font-variant-numeric: tabular-nums;
 }
 .solver-profile .zoj-modal-header {
