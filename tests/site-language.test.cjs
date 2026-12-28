@@ -107,3 +107,20 @@ test('only the verdict diagram can translate examples inside code blocks', (t) =
   w.dispatchEvent(new w.Event('focus'));
   assert.equal(section.querySelector('span').textContent, '테스트 01');
 });
+
+test('judge selector groups switch language while the option value stays intact', (t) => {
+  const w = page();
+  t.after(() => w.close());
+  const doc = w.document;
+  const select = doc.createElement('select');
+  select.innerHTML = '<optgroup label="현재 실행 환경"><option value="cpp17">C++17</option></optgroup>';
+  doc.body.append(select);
+  const messages = require('../src/guideMessages.json');
+  w.zojRegisterTranslations((label) => messages[label]?.[0]);
+  for (const [lang, group] of [['en', 'Current environment'], ['ko', '현재 실행 환경']]) {
+    doc.cookie = 'zoj_language=' + lang + '; Domain=zoj.kr; Path=/';
+    w.dispatchEvent(new w.Event('focus'));
+    assert.equal(select.firstChild.label, group);
+    assert.equal(select.value, 'cpp17');
+  }
+});
