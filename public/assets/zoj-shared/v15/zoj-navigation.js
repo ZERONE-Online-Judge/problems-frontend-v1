@@ -157,6 +157,7 @@ class SiteNavigation extends HTMLElement {
     <div class="zs-tools"><nav class="zs-support" aria-label="지원"></nav>
       <button type="button" aria-label="검색" aria-haspopup="dialog">${icon('M19 10.5a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M16.4 16.4 L21 21')}</button>
       <zoj-theme-toggle></zoj-theme-toggle>
+      <zoj-language></zoj-language>
       <button type="button" class="zs-toggle" aria-label="메뉴" aria-haspopup="dialog" aria-expanded="false">${icon('M3 6h18M3 12h18M3 18h18')}</button>
     </div>
     <nav class="zs-tabs" aria-label="서비스 메뉴"></nav>
@@ -280,7 +281,11 @@ class SiteNavigation extends HTMLElement {
         for (const [title, path] of sections[id])
           items.push([label + ' / ' + title, url(id, path)]);
       const filtered = items
-        .filter(([label]) => label.toLowerCase().includes(q))
+        .filter(
+          ([label]) =>
+            label.toLowerCase().includes(q) ||
+            window.zojTranslate?.(label).toLowerCase().includes(q),
+        )
         .map((item) => link(item));
       if (q)
         filtered.unshift(
@@ -314,7 +319,7 @@ class SiteNavigation extends HTMLElement {
       mobile.setAttribute('aria-expanded', 'false');
       search.setAttribute('aria-expanded', 'false');
     };
-    const narrow = window.matchMedia?.('(max-width: 865px)');
+    const narrow = window.matchMedia?.('(max-width: 940px)');
     narrow?.addEventListener?.(
       'change',
       () => {

@@ -4002,10 +4002,10 @@ test('rankings feature my result only outside the current page', async (t) => {
     ),
   );
   await flush();
-  assert.match(
-    document.querySelector('.ranking-self').textContent,
-    /45위@reader내 순위연습 중.*0문제.*0점/,
-  );
+  const self = document.querySelector('.ranking-self');
+  assert.equal(self.querySelector('.ranking-place').textContent, '45위');
+  assert.equal(self.querySelector('.solver-avatar').textContent, 'R');
+  assert.match(self.textContent, /@reader내 순위연습 중.*0문제.*0점/);
   assert.equal(document.querySelectorAll('.ranking-row').length, 2);
   await click(button('문제 풀이'));
   await flush();

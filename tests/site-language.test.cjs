@@ -1,0 +1,85 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+function page() {
+  const { window } = new JSDOM(
+    '<zoj-language></zoj-language><div id="labels">문제 목록</div>' +
+    '<input value="로그인" placeholder="검색"><pre>홈</pre>' +
+    '<div translate="no">문제</div><div class="practice-user-text">홈</div>',
+    { url: 'https://problems.zoj.kr/', runScripts: 'outside-only' },
+  );
+  const source = (file) => fs.readFileSync(
+    path.join(__dirname, '../public/assets/zoj-shared', file), 'utf8',
+  ).replace(/^import .*$/gm, '').replace(/^export /gm, '')
+   .replaceAll('import.meta.url', '"https://problems.zoj.kr/assets/zoj-shared/v19/zoj-language.js"');
+  window.eval([
+    'v18/zoj-select.js',
+    'v19/messages.js',
+    'v19/zoj-language.js',
+  ].map(source).join('\n'));
+  return window;
+}
+
+test('language changes preserve existing form values, code and user text', async (t) => {
+  const w = page();
+  t.after(() => w.close());
+  const doc = w.document;
+  const label = doc.querySelector('#labels');
+  const input = doc.querySelector('input');
+  const root = doc.querySelector('zoj-language').shadowRoot;
+  const select = root.querySelector('select');
+  const choose = (code) => {
+    select.value = code;
+    select.dispatchEvent(new w.Event('change'));
+    assert.equal(doc.documentElement.lang, code);
+    assert.equal(doc.cookie, 'zoj_language=' + code);
+    assert.equal(w.localStorage.getItem('zoj_language'), code);
+    assert.equal(input.value, '로그인');
+    assert.equal(doc.querySelector('pre').textContent, '홈');
+    assert.equal(doc.querySelector('[translate=no]').textContent, '문제');
+    assert.equal(doc.querySelector('.practice-user-text').textContent, '홈');
+  };
+  assert.equal(doc.documentElement.lang, 'ko');
+  assert.equal(root.querySelectorAll('[role=option]').length, 4);
+  choose('en');
+  assert.equal(label.textContent, 'Problem list');
+  assert.equal(input.placeholder, 'Search');
+  assert.equal(w.zojTranslate('문제집 / 랭킹'), 'Problems / Rankings');
+  assert.equal(w.zojTranslate('15분 전'), '15 minutes ago');
+  assert.equal(w.zojTranslate('2문제'), '2 problems');
+  assert.equal(w.zojTranslate('동국대학교'), '동국대학교');
+  label.firstChild.data = '랭킹';
+  await new Promise((resolve) => w.setTimeout(resolve, 0));
+  assert.equal(label.textContent, 'Rankings');
+  choose('ja');
+  assert.equal(label.textContent, 'ランキング');
+  choose('zh-CN');
+  assert.equal(label.textContent, '排行榜');
+  choose('ko');
+  assert.equal(label.textContent, '랭킹');
+  assert.equal(input.placeholder, '검색');
+});
+
+test('a delayed dialog and shadow root get the current language', async (t) => {
+  const w = page();
+  t.after(() => w.close());
+  const doc = w.document;
+  doc.cookie = 'zoj_language=en; Domain=zoj.kr; Path=/';
+  w.dispatchEvent(new w.Event('focus'));
+  const dialog = doc.createElement('dialog');
+  dialog.className = 'zoj-agreement';
+  dialog.innerHTML = '<div class="zoj-agreement-kicker">문제집 이용 서약</div>';
+  const host = doc.createElement('div');
+  host.attachShadow({ mode: 'open' }).innerHTML = '<button>홈</button>';
+  doc.body.append(dialog, host);
+  await new Promise((resolve) => w.setTimeout(resolve, 0));
+  assert.equal(host.shadowRoot.textContent, 'Home');
+  assert.equal(dialog.innerText || dialog.textContent, 'Practice pledge');
+  assert.equal(dialog.querySelector('zoj-language').shadowRoot.querySelector('select').value, 'en');
+  doc.cookie = 'zoj_language=invalid; Domain=zoj.kr; Path=/';
+  w.dispatchEvent(new w.Event('focus'));
+  assert.equal(host.shadowRoot.textContent, '홈');
+});
