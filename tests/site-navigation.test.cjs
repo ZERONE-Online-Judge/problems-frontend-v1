@@ -338,3 +338,25 @@ test('signed in header loads the photo before a click and shares the pending sho
   assert.ok(!photo.querySelector('img') && !photo.textContent.includes('🦊'));
   assert.ok(host.querySelector('.zoj-header__account-trigger').hidden);
 });
+
+test('account summary opens My Profile and preserves the account management target', (t) => {
+  const { window } = new JSDOM(
+    '<zoj-header-account state="signed-in" href="#profile"></zoj-header-account>',
+    { url: 'https://sso.zoj.kr/account?client=home#password', runScripts: 'outside-only' },
+  );
+  t.after(() => window.close());
+  installHeader(window);
+  const host = window.document.querySelector('zoj-header-account');
+  const summary = host.querySelector('a.zoj-header__account-summary');
+  const edit = host.querySelector('a.zoj-header__account-edit');
+  assert.equal(summary.href, 'https://sso.zoj.kr/account?client=home#overview');
+  assert.equal(edit.hash, '#profile');
+  assert.ok(summary.contains(host.querySelector('.zoj-header__account-avatar')));
+  assert.ok(summary.contains(host.querySelector('.zoj-header__account-identity')));
+  const account = 'https://sso.zoj.kr/account?client=problems&next=%2Fproblems%23rows';
+  host.setAttribute('href', account);
+  assert.equal(summary.href, account + '#overview');
+  assert.equal(edit.href, account);
+  host.setAttribute('state', 'signed-out');
+  assert.equal(summary.hasAttribute('href'), false);
+});
