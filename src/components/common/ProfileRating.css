@@ -105,22 +105,6 @@
   font-size: 13px;
   color: var(--zoj-muted);
 }
-.solver-formula details {
-  margin-left: auto;
-}
-.solver-formula details[open] {
-  width: 100%;
-}
-.solver-formula summary,
-.solver-selected {
-  color: var(--zoj-accent);
-  font-weight: 620;
-  cursor: pointer;
-}
-.solver-formula details p {
-  margin: 6px 0 0;
-  word-break: keep-all;
-}
 .solver-formula b {
   margin-left: 3px;
 }
@@ -150,6 +134,9 @@
 }
 .solver-selected {
   font-size: 13px;
+  color: var(--zoj-accent);
+  font-weight: 620;
+  cursor: pointer;
 }
 .solver-selected:hover {
   text-decoration: underline;

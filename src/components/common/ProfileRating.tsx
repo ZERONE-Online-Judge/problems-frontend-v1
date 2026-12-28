@@ -283,22 +283,6 @@ export function ProfileRating({
         <span>
           해결 수 보너스 <b>{rating.bonus}점</b>
         </span>
-        <details>
-          <summary>계산 방법</summary>
-          <p>
-            공개 문제를 처음 맞히면 한 번만 집계합니다. 부분점수 문제는 만점을
-            받아야 합니다.
-          </p>
-          <p>
-            브론즈 V는 1점, 실버 V는 6점, 마스터 I은 35점입니다. 한 단계마다
-            1점씩 올라가며, 임시 티어를 포함해 가장 높은 100개의 점수를
-            더합니다. 난이도 미정 문제는 해결 수에만 포함합니다.
-          </p>
-          <p>
-            해결 수 보너스는 250 × (1 − 0.9975<sup>해결 수</sup>)를 반올림한
-            값입니다. 첫 점수부터 새싹, 30점부터 브론즈 V입니다.
-          </p>
-        </details>
       </div>
       <RatingHistory history={rating.history} today={today} />
     </div>

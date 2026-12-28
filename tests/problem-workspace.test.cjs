@@ -2739,7 +2739,10 @@ test('profile and photo previews keep the current tab and submission filters', a
     assert.match(dialog.querySelector('.solved-origin').textContent, /미연동/);
     assert.ok(dialog.querySelector('.solver-history'));
     assert.equal(dialog.querySelector('.solver-history').closest('details'), null);
-    assert.match(dialog.textContent, /상위 문제 435점/);
+    assert.equal(
+      dialog.querySelector('.solver-formula').textContent,
+      '상위 문제 435점 + 해결 수 보너스 15점',
+    );
     assert.equal(
       dialog.querySelector('.solver-badges a').getAttribute('href'),
       '/problems/45',
