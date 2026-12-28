@@ -76,6 +76,7 @@
 }
 
 .practice-detail-toolbar {
+  min-width: 0;
   align-items: flex-end;
   border-bottom: 1px solid var(--zoj-border);
 }
