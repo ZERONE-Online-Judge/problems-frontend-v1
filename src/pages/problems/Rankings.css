@@ -11,6 +11,37 @@
   display: grid;
   gap: 16px;
 }
+.ranking-month {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.ranking-month strong {
+  min-width: 6em;
+  text-align: center;
+}
+.ranking-month button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--practice-border);
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 0 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--practice-accent);
+}
+.ranking-month button:enabled:hover {
+  background: var(--practice-tint);
+}
+.ranking-month button:disabled {
+  color: var(--practice-muted);
+  opacity: 0.45;
+  cursor: default;
+}
 .ranking-controls p,
 .rankings small {
   font-size: 14px;
@@ -136,7 +167,7 @@
   border-left: 1px solid var(--practice-border);
   padding-left: 20px;
 }
-.ranking-numbers span + span strong {
+.ranking-numbers span:last-child strong {
   color: var(--practice-accent);
 }
 @media (max-width: 860px) {

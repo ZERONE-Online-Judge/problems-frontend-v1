@@ -3604,3 +3604,66 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
     apiMocks.requestProblems = original;
   }
 });
+
+test('ranking separates ZOJ and solved.ac ratings and pages across the KST year boundary', async (t) => {
+  const Rankings = source('pages/problems/Rankings.tsx').default;
+  const requests = [];
+  t.mock.method(apiMocks, 'requestProblems', async (url) => {
+    const search = new window.URL(url, window.location.href).searchParams;
+    requests.push(search);
+    const month = search.get('month') ?? '2026-01';
+    return {
+      total: 1,
+      schools: [],
+      current_month: '2026-01',
+      month,
+      has_previous_month: month === '2026-01',
+      items: [
+        {
+          handle: 'reader',
+          rank: 1,
+          schools: [],
+          zoj_tier: '실버 III',
+          zoj_score: 452,
+          solved_ac_score: 2490,
+          solved_ac_tier: '다이아 III',
+          solved: 42,
+          monthly_solved: month === '2026-01' ? 8 : 4,
+        },
+      ],
+    };
+  });
+  await act(async () =>
+    root.render(
+      h(
+        QueryClientProvider,
+        { client },
+        h(
+          MemoryRouter,
+          { initialEntries: ['/problems/rankings?order=zoj'] },
+          h(Rankings),
+          h(Location),
+        ),
+      ),
+    ),
+  );
+  await flush();
+  const row = () => document.querySelector('.ranking-row').textContent;
+  assert.equal(requests.at(-1).get('order'), 'overall');
+  assert.equal(button('전체 랭킹').getAttribute('aria-current'), 'page');
+  assert.equal(button('ZOJ 티어'), undefined);
+  assert.match(row(), /실버 III.*ZOJ 레이팅452점/);
+  assert.doesNotMatch(row(), /순위 합|solved.ac/);
+  await click(button('solved.ac 티어'));
+  assert.match(row(), /다이아 III.*solved.ac 레이팅2,490점/);
+  await click(button('월간 랭킹'));
+  assert.match(row(), /누적 해결42문제.*월간 해결8문제/);
+  assert.ok(document.querySelector('[aria-label="다음 달"]').disabled);
+  await click(document.querySelector('[aria-label="이전 달"]'));
+  assert.equal(requests.at(-1).get('month'), '2025-12');
+  assert.match(row(), /월간 해결4문제/);
+  assert.ok(document.querySelector('[aria-label="이전 달"]').disabled);
+  await click(button('이번 달'));
+  assert.doesNotMatch(location(), /month=/);
+  assert.match(row(), /월간 해결8문제/);
+});
