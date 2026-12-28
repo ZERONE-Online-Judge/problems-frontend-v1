@@ -10,6 +10,21 @@ export function translatePage(label: string, language: string) {
   if (column < 0) return;
   const t = (key: string) => labels[key]?.[column];
   if (Object.hasOwn(labels, label)) return t(label);
+  const separator = label.indexOf(': ');
+  if (separator > 0) {
+    const prefix = label.slice(0, separator);
+    if (
+      prefix.endsWith('불러오지 못했습니다') &&
+      Object.hasOwn(labels, prefix)
+    ) {
+      const reason = label.slice(separator + 2);
+      return (
+        t(prefix) +
+        (column === 0 ? ': ' : '：') +
+        (Object.hasOwn(labels, reason) ? t(reason) : reason)
+      );
+    }
+  }
   const publicCode = '로그인한 뒤 이 문제를 맞히면 공개 코드를 볼 수 있습니다.';
   if (label.endsWith(' ' + publicCode))
     return label.slice(0, -publicCode.length) + t(publicCode);

@@ -101,14 +101,14 @@
   ],
   "내 공개 요청": ["My publication requests", "自分の公開申請", "我的公开申请"],
   "계정 정보를 불러오지 못했습니다": [
-    "Could not load account details",
-    "アカウント情報を取得できませんでした",
+    "Could not load your account information",
+    "アカウント情報を読み込めませんでした",
     "无法加载账号信息"
   ],
   "아이디 정보를 불러오지 못했습니다": [
-    "Could not load ID details",
-    "ID 情報を取得できませんでした",
-    "无法加载 ID 信息"
+    "Could not load the user ID",
+    "ユーザー IDを読み込めませんでした",
+    "无法加载用户 ID"
   ],
   "제출한 코드의 채점 결과를 확인합니다.": [
     "Check verdicts for your submissions.",
@@ -932,5 +932,196 @@
     "Loading page…",
     "ページを読み込んでいます…",
     "正在加载页面…"
-  ]
+  ],
+  "게시글을 불러오지 못했습니다": [
+    "Could not load the post",
+    "投稿を読み込めませんでした",
+    "无法加载帖子"
+  ],
+  "공개 문제를 불러오지 못했습니다": [
+    "Could not load public problems",
+    "公開問題を読み込めませんでした",
+    "无法加载公开题目"
+  ],
+  "공개 문제셋을 불러오지 못했습니다": [
+    "Could not load public problem sets",
+    "公開問題セットを読み込めませんでした",
+    "无法加载公开题单"
+  ],
+  "공개 요청을 불러오지 못했습니다": [
+    "Could not load publication requests",
+    "公開申請を読み込めませんでした",
+    "无法加载公开申请"
+  ],
+  "그룹 게시글을 불러오지 못했습니다": [
+    "Could not load group posts",
+    "グループの投稿を読み込めませんでした",
+    "无法加载小组帖子"
+  ],
+  "그룹 목록을 불러오지 못했습니다": [
+    "Could not load the group list",
+    "グループ一覧を読み込めませんでした",
+    "无法加载小组列表"
+  ],
+  "그룹을 불러오지 못했습니다": [
+    "Could not load the group",
+    "グループを読み込めませんでした",
+    "无法加载小组"
+  ],
+  "단계별 문제를 불러오지 못했습니다": [
+    "Could not load problems by step",
+    "ステップ別の問題を読み込めませんでした",
+    "无法加载分步练习题"
+  ],
+  "답글을 불러오지 못했습니다": [
+    "Could not load replies",
+    "返信を読み込めませんでした",
+    "无法加载回复"
+  ],
+  "댓글을 불러오지 못했습니다": [
+    "Could not load comments",
+    "コメントを読み込めませんでした",
+    "无法加载评论"
+  ],
+  "랭킹을 불러오지 못했습니다": [
+    "Could not load the rankings",
+    "ランキングを読み込めませんでした",
+    "无法加载排行榜"
+  ],
+  "문제 목록을 불러오지 못했습니다": [
+    "Could not load the problem list",
+    "問題一覧を読み込めませんでした",
+    "无法加载题目列表"
+  ],
+  "문제를 불러오지 못했습니다": [
+    "Could not load the problem",
+    "問題を読み込めませんでした",
+    "无法加载题目"
+  ],
+  "문제셋 목록을 불러오지 못했습니다": [
+    "Could not load the list of problem sets",
+    "問題セット一覧を読み込めませんでした",
+    "无法加载题单列表"
+  ],
+  "문제셋을 불러오지 못했습니다": [
+    "Could not load the problem set",
+    "問題セットを読み込めませんでした",
+    "无法加载题单"
+  ],
+  "받은 초대를 불러오지 못했습니다": [
+    "Could not load your invitations",
+    "届いた招待を読み込めませんでした",
+    "无法加载收到的邀请"
+  ],
+  "선택한 문제를 불러오지 못했습니다": [
+    "Could not load the selected problems",
+    "選択した問題を読み込めませんでした",
+    "无法加载所选题目"
+  ],
+  "알고리즘 주제를 불러오지 못했습니다": [
+    "Could not load algorithm topics",
+    "アルゴリズムの分類を読み込めませんでした",
+    "无法加载算法分类"
+  ],
+  "연습 목록을 불러오지 못했습니다": [
+    "Could not load the practice list",
+    "練習一覧を読み込めませんでした",
+    "无法加载练习列表"
+  ],
+  "연습을 불러오지 못했습니다": [
+    "Could not load the practice session",
+    "練習を読み込めませんでした",
+    "无法加载练习"
+  ],
+  "제출 현황을 불러오지 못했습니다": [
+    "Could not load submission status",
+    "提出状況を読み込めませんでした",
+    "无法加载提交状态"
+  ],
+  "제한 목록을 불러오지 못했습니다": [
+    "Could not load the list of restrictions",
+    "制限一覧を読み込めませんでした",
+    "无法加载限制列表"
+  ],
+  "지문을 불러오지 못했습니다": [
+    "Could not load the problem statement",
+    "問題文を読み込めませんでした",
+    "无法加载题面"
+  ],
+  "진행 현황을 불러오지 못했습니다": [
+    "Could not load progress",
+    "進捗状況を読み込めませんでした",
+    "无法加载进度"
+  ],
+  "최신 채점 결과를 불러오지 못했습니다": [
+    "Could not load the latest judging results",
+    "最新の採点結果を読み込めませんでした",
+    "无法加载最新评测结果"
+  ],
+  "풀이 기록을 불러오지 못했습니다": [
+    "Could not load your solution history",
+    "解答履歴を読み込めませんでした",
+    "无法加载解题记录"
+  ],
+  "게시글을 찾을 수 없습니다.": [
+    "Post not found.",
+    "投稿が見つかりません。",
+    "找不到帖子。"
+  ],
+  "입력한 값을 다시 확인해 주세요.": [
+    "Check the values you entered.",
+    "入力内容を確認してください。",
+    "请检查输入的内容。"
+  ],
+  "요청한 정보를 찾을 수 없습니다.": [
+    "The requested information could not be found.",
+    "指定された情報が見つかりません。",
+    "找不到请求的信息。"
+  ],
+  "로그인 상태 또는 접근 권한을 확인해 주세요.": [
+    "Make sure you are signed in and have access.",
+    "ログイン状態とアクセス権を確認してください。",
+    "请检查登录状态和访问权限。"
+  ],
+  "로그인이 필요합니다.": [
+    "Please sign in.",
+    "ログインしてください。",
+    "请先登录。"
+  ],
+  "이 작업을 수행할 권한이 없습니다.": [
+    "You do not have permission to do this.",
+    "この操作を行う権限がありません。",
+    "你没有执行此操作的权限。"
+  ],
+  "인증 정보가 올바르지 않습니다. 다시 확인해 주세요.": [
+    "Check your sign-in details and try again.",
+    "認証情報を確認して再度お試しください。",
+    "请检查登录信息后重试。"
+  ],
+  "이미 처리된 정보이거나 현재 상태와 충돌합니다.": [
+    "The request was already processed or conflicts with the current state.",
+    "処理済みか、現在の状態と競合しています。",
+    "此请求已处理或与当前状态冲突。"
+  ],
+  "더 이상 사용할 수 없는 요청입니다. 화면을 새로고침한 뒤 다시 시도해 주세요.": [
+    "This request has expired. Refresh the page and try again.",
+    "リクエストの有効期限が切れました。ページを更新して再度お試しください。",
+    "请求已失效，请刷新页面后重试。"
+  ],
+  "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.": [
+    "Too many requests. Try again later.",
+    "リクエストが多すぎます。しばらくしてから再度お試しください。",
+    "请求过多，请稍后重试。"
+  ],
+  "서버 응답이 원활하지 않습니다. 잠시 후 다시 시도해 주세요.": [
+    "The server is slow to respond. Try again later.",
+    "サーバーの応答が遅れています。しばらくしてから再度お試しください。",
+    "服务器响应缓慢，请稍后重试。"
+  ],
+  "페이지를 찾을 수 없습니다.": [
+    "Page not found.",
+    "ページが見つかりません。",
+    "找不到页面。"
+  ],
+  "홈으로 이동": ["Go home", "ホームへ戻る", "返回首页"]
 }
