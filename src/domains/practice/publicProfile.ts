@@ -28,7 +28,13 @@ export type Pages = {
   unsolved_count: number;
   unsolved_problems: SolvedProblem[];
 };
+export type Affiliation = {
+  id: string;
+  name: string;
+  kind: 'company' | 'school' | 'organization';
+};
 export type SolvedRating = {
+  affiliations?: Affiliation[];
   handle: string;
   tier: string;
   score: number;

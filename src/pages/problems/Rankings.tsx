@@ -1,17 +1,22 @@
+import { useState } from 'react';
+import ModalDialog from '@/shared/ui/ModalDialog';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  GraduationCap,
+  Info,
   Trophy,
 } from 'lucide-react';
 import AccountHandle, {
   StatusMessage,
+  AffiliationIcon,
+  Affiliations,
 } from '@/components/common/AccountHandle';
+import type { Affiliation } from '@/domains/practice/publicProfile';
 import { UserTier } from '@/components/common/UserTier';
-import { requestProblems } from '@/domains/practice/api';
+import { requestPublicProblems } from '@/domains/practice/api';
 import Select from '@/shared/ui/Select';
 import {
   ProblemsError,
@@ -21,7 +26,6 @@ import {
 } from './parts';
 import './Rankings.css';
 
-type School = { id: string; name: string };
 const periods = {
   daily: {
     unit: 'day',
@@ -51,7 +55,7 @@ const periods = {
 type Period = (typeof periods)[keyof typeof periods];
 type Unit = Period['unit'];
 type Result = { rank: number; solved: number } & (
-  | (School & { members: number })
+  | (Affiliation & { members: number })
   | ({
       handle: string;
       status_message?: string;
@@ -61,12 +65,14 @@ type Result = { rank: number; solved: number } & (
       solved_ac_tier: string | null;
       solved_ac_score: number | null;
       schools: string[];
+      affiliations?: Affiliation[];
     } & Partial<Record<Period['metric'], number>>)
 );
 type RankingPage = {
   items: Result[];
+  mine?: Extract<Result, { handle: string }>;
   total: number;
-  schools: School[];
+  schools: Affiliation[];
 } & Partial<Record<Unit | `current_${Unit}`, string>> &
   Partial<Record<`has_previous_${Unit}`, boolean>>;
 const modes = [
@@ -102,8 +108,8 @@ const modes = [
   ],
   [
     'schools',
-    '학교별',
-    'solved.ac에 학교를 공개한 연동 회원의 ZOJ 해결 수를 학교별로 합산합니다. 학교를 선택하면 회원별 순위를 볼 수 있습니다.',
+    '학교/회사별',
+    '각 학교와 회사에 소속된 회원이 ZOJ에서 해결한 공개 문제 수를 합산합니다. solved.ac에 여러 학교나 회사를 공개한 회원은 각 소속에 한 번씩 집계됩니다. 소속을 선택하면 회원별 순위를 볼 수 있습니다.',
   ],
 ] as const;
 const size = 30;
@@ -172,9 +178,16 @@ function PeriodNavigation({
   );
 }
 
-export default function Rankings({ handle }: { handle?: string | null }) {
+export default function Rankings({
+  handle,
+  token,
+}: {
+  handle?: string | null;
+  token?: string;
+}) {
+  const [info, setInfo] = useState<(typeof modes)[number] | null>(null);
   const [params, setParams] = useSearchParams();
-  const [order, , description] =
+  const [order] =
     modes.find(([key]) => key === params.get('order')) ?? modes[0];
   const grouped = order === 'schools';
   const period =
@@ -198,9 +211,18 @@ export default function Rankings({ handle }: { handle?: string | null }) {
     setParams(next);
   }
   const query = useQuery({
-    queryKey: ['practice', 'rankings', order, selected, school, q, page],
+    queryKey: [
+      'practice',
+      'rankings',
+      order,
+      selected,
+      school,
+      q,
+      page,
+      handle,
+    ],
     queryFn: ({ signal }) =>
-      requestProblems<RankingPage>(
+      requestPublicProblems<RankingPage>(
         '/rankings?' +
           new URLSearchParams({
             order,
@@ -210,12 +232,112 @@ export default function Rankings({ handle }: { handle?: string | null }) {
             offset: String(page * size),
             limit: String(size),
           }),
-        { signal },
+        { signal, token },
       ),
     staleTime: 0,
   });
   const data = query.data;
   const byRating = order === 'overall' || order === 'solved_ac';
+  const featured =
+    !grouped &&
+    data?.mine &&
+    data.mine.handle === handle &&
+    !data.items.some((row) => 'handle' in row && row.handle === handle)
+      ? data.mine
+      : null;
+  function renderRow(row: Result, featured = false) {
+    const person = 'handle' in row;
+    const periodSolved = person && period ? row[period.metric] : undefined;
+    const ac = order === 'solved_ac';
+    const tier = person ? (ac ? row.solved_ac_tier : row.zoj_tier) : null;
+    const rating = person ? (ac ? row.solved_ac_score : row.zoj_score) : null;
+    const mine = person && row.handle === handle;
+    return (
+      <li
+        className="ranking-row"
+        data-me={mine || undefined}
+        key={person ? row.handle : row.id}
+      >
+        <strong className="ranking-place" data-place={row.rank}>
+          {row.rank <= 3 && <Trophy size={17} aria-hidden />}
+          {number(row.rank)}위
+        </strong>
+        {person ? (
+          <>
+            <div className="ranking-user">
+              <AccountHandle handle={row.handle} user={row}>
+                @{row.handle}
+              </AccountHandle>
+              {mine && <b>{featured ? '내 순위' : '나'}</b>}
+              <StatusMessage message={row.status_message} />
+              <Affiliations
+                items={
+                  row.affiliations ??
+                  row.schools.map((name, index) => ({
+                    id: String(index),
+                    name,
+                    kind: 'school',
+                  }))
+                }
+              />
+            </div>
+            <div className="ranking-tier">
+              <UserTier tier={tier} source={ac ? 'solved.ac' : undefined} />
+              <span>
+                <strong>{tier}</strong>
+                <small>{ac ? 'solved.ac' : 'ZOJ'} 티어</small>
+              </span>
+            </div>
+            <div className="ranking-numbers">
+              <span>
+                <small>누적 해결</small>
+                <strong>{number(row.solved)}문제</strong>
+              </span>
+              {byRating && (
+                <span>
+                  <small>{ac ? 'solved.ac' : 'ZOJ'} 레이팅</small>
+                  <strong>{number(rating ?? 0)}점</strong>
+                </span>
+              )}
+              {period && periodSolved !== undefined && (
+                <span>
+                  <small>{period.label}</small>
+                  <strong>{number(periodSolved)}문제</strong>
+                </span>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <button
+              className="ranking-school"
+              onClick={() =>
+                change({
+                  order: 'solved',
+                  school: row.id,
+                  q: '',
+                })
+              }
+            >
+              <AffiliationIcon kind={row.kind} size={20} />
+              {row.name}
+              <ArrowRight size={15} aria-hidden />
+            </button>
+            <div className="ranking-numbers">
+              <span>
+                <small>연동 회원</small>
+                <strong>{number(row.members)}명</strong>
+              </span>
+              <span>
+                <small>해결 수 합계</small>
+                <strong>{number(row.solved)}문제</strong>
+              </span>
+            </div>
+          </>
+        )}
+      </li>
+    );
+  }
   return (
     <>
       <header className="practice-page-heading">
@@ -224,26 +346,48 @@ export default function Rankings({ handle }: { handle?: string | null }) {
       </header>
       <section className="practice-card rankings">
         <nav className="practice-inner-nav" aria-label="랭킹 기준">
-          {modes.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-current={order === value ? 'page' : undefined}
-              onClick={() =>
-                change({
-                  order: value,
-                  day: '',
-                  week: '',
-                  month: '',
-                  school: value === 'schools' ? '' : school,
-                  q: grouped || value === 'schools' ? '' : q,
-                })
-              }
-            >
-              {label}
-            </button>
-          ))}
+          {modes.map((mode) => {
+            const [value, label] = mode;
+            return (
+              <span key={value} className="ranking-mode">
+                <button
+                  type="button"
+                  aria-current={order === value ? 'page' : undefined}
+                  onClick={() =>
+                    change({
+                      order: value,
+                      day: '',
+                      week: '',
+                      month: '',
+                      school: value === 'schools' ? '' : school,
+                      q: grouped || value === 'schools' ? '' : q,
+                    })
+                  }
+                >
+                  {label}
+                </button>
+                <button
+                  type="button"
+                  className="ranking-info"
+                  aria-label={label + ' 산정 기준'}
+                  aria-haspopup="dialog"
+                  onClick={() => setInfo(mode)}
+                >
+                  <Info size={15} aria-hidden />
+                </button>
+              </span>
+            );
+          })}
         </nav>
+        {info && (
+          <ModalDialog
+            size="sm"
+            title={info[1] + ' 산정 기준'}
+            onClose={() => setInfo(null)}
+          >
+            <p className="ranking-explanation">{info[2]}</p>
+          </ModalDialog>
+        )}
         <div className="ranking-controls">
           {period && data && (
             <PeriodNavigation
@@ -252,22 +396,21 @@ export default function Rankings({ handle }: { handle?: string | null }) {
               onChange={(value) => change({ [period.unit]: value })}
             />
           )}
-          <p>{description}</p>
           <div className="ranking-tools">
             <strong aria-live="polite">
               {data
-                ? '총 ' + number(data.total) + (grouped ? '개 학교' : '명')
+                ? '총 ' + number(data.total) + (grouped ? '개 소속' : '명')
                 : ''}
             </strong>
             {!grouped && (
               <Select
-                aria-label="학교 필터"
+                aria-label="학교/회사 필터"
                 value={school}
                 onChange={(e) => change({ school: e.target.value })}
               >
-                <option value="">모든 학교</option>
+                <option value="">모든 학교/회사</option>
                 {school && !data?.schools.some((s) => s.id === school) && (
-                  <option value={school}>선택한 학교</option>
+                  <option value={school}>선택한 학교/회사</option>
                 )}
                 {data?.schools.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -278,7 +421,7 @@ export default function Rankings({ handle }: { handle?: string | null }) {
             )}
             <ProblemsSearch
               key={String(grouped) + q}
-              label={grouped ? '학교 이름 검색' : 'ZOJ 아이디 검색'}
+              label={grouped ? '학교/회사 이름 검색' : 'ZOJ 아이디 검색'}
               initialValue={q}
               onSearch={(value) => change({ q: value })}
             />
@@ -304,108 +447,14 @@ export default function Rankings({ handle }: { handle?: string | null }) {
         ) : (
           data && (
             <>
+              {featured && (
+                <ol className="ranking-list ranking-self" aria-label="내 순위">
+                  {renderRow(featured, true)}
+                </ol>
+              )}
               {data.items.length ? (
                 <ol className="ranking-list">
-                  {data.items.map((row) => {
-                    const person = 'handle' in row;
-                    const periodSolved =
-                      person && period ? row[period.metric] : undefined;
-                    const ac = order === 'solved_ac';
-                    const tier = person
-                      ? ac
-                        ? row.solved_ac_tier
-                        : row.zoj_tier
-                      : null;
-                    const rating = person
-                      ? ac
-                        ? row.solved_ac_score
-                        : row.zoj_score
-                      : null;
-                    const mine = person && row.handle === handle;
-                    return (
-                      <li
-                        className="ranking-row"
-                        data-me={mine || undefined}
-                        key={person ? row.handle : row.id}
-                      >
-                        <strong className="ranking-place" data-place={row.rank}>
-                          {row.rank <= 3 && <Trophy size={17} aria-hidden />}
-                          {number(row.rank)}위
-                        </strong>
-                        {person ? (
-                          <>
-                            <div className="ranking-user">
-                              <AccountHandle handle={row.handle} user={row}>
-                                @{row.handle}
-                              </AccountHandle>
-                              {mine && <b>나</b>}
-                              <StatusMessage message={row.status_message} />
-                              {row.schools.length > 0 && (
-                                <small>{row.schools.join(' · ')}</small>
-                              )}
-                            </div>
-                            <div className="ranking-tier">
-                              <UserTier
-                                tier={tier}
-                                source={ac ? 'solved.ac' : undefined}
-                              />
-                              <span>
-                                <strong>{tier}</strong>
-                                <small>{ac ? 'solved.ac' : 'ZOJ'} 티어</small>
-                              </span>
-                            </div>
-                            <div className="ranking-numbers">
-                              <span>
-                                <small>누적 해결</small>
-                                <strong>{number(row.solved)}문제</strong>
-                              </span>
-                              {byRating && (
-                                <span>
-                                  <small>
-                                    {ac ? 'solved.ac' : 'ZOJ'} 레이팅
-                                  </small>
-                                  <strong>{number(rating ?? 0)}점</strong>
-                                </span>
-                              )}
-                              {period && periodSolved !== undefined && (
-                                <span>
-                                  <small>{period.label}</small>
-                                  <strong>{number(periodSolved)}문제</strong>
-                                </span>
-                              )}
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              className="ranking-school"
-                              onClick={() =>
-                                change({
-                                  order: 'solved',
-                                  school: row.id,
-                                  q: '',
-                                })
-                              }
-                            >
-                              <GraduationCap size={20} aria-hidden />
-                              {row.name}
-                              <ArrowRight size={15} aria-hidden />
-                            </button>
-                            <div className="ranking-numbers">
-                              <span>
-                                <small>연동 회원</small>
-                                <strong>{number(row.members)}명</strong>
-                              </span>
-                              <span>
-                                <small>해결 수 합계</small>
-                                <strong>{number(row.solved)}문제</strong>
-                              </span>
-                            </div>
-                          </>
-                        )}
-                      </li>
-                    );
-                  })}
+                  {data.items.map((row) => renderRow(row))}
                 </ol>
               ) : (
                 <div className="practice-state" role="status">

@@ -667,6 +667,17 @@ a.practice-verdict:hover {
   }
 }
 
+.community-new {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 5px;
+  border-radius: 5px;
+  padding: 3px 5px;
+  font: 800 10px/1.1 var(--font-sans, sans-serif);
+  letter-spacing: 0.02em;
+  background: #c02e53;
+  color: white;
+}
 .group-nav-count {
   display: inline-flex;
   align-items: center;

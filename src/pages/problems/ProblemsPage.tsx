@@ -1,4 +1,5 @@
 import PageBoundary from './PageBoundary';
+import { useCommunityBadge } from '@/domains/practice/communitySeen';
 import { getGroupCounts, type GroupCounts } from '@/domains/practice/groups';
 import AccountHandle from '@/components/common/AccountHandle';
 import { importPreviousWorkspace } from '@/domains/practice/previousWorkspace';
@@ -112,6 +113,7 @@ export default function ProblemsPage() {
     retry: () => void (token ? query.refetch() : session.refresh()),
   };
   const registeredToken = access.profile?.handle ? token : undefined;
+  const communityNew = useCommunityBadge(token, !session.pending);
   const countsQuery = useQuery({
     queryKey: ['practice', 'groups', 'counts', identity],
     queryFn: ({ signal }) => getGroupCounts(registeredToken!, signal),
@@ -210,6 +212,7 @@ export default function ProblemsPage() {
             >
               <ProblemsNavigation
                 counts={counts}
+                communityNew={communityNew}
                 catalog={catalog}
                 onNavigate={closeMobileMenu}
               />
@@ -238,7 +241,11 @@ export default function ProblemsPage() {
           </div>
           <nav className="zoj-header__nav" aria-label="ZOJ 문제집 메뉴">
             <div className="zoj-header__list">
-              <ProblemsNavigation counts={counts} catalog={catalog} />
+              <ProblemsNavigation
+                counts={counts}
+                catalog={catalog}
+                communityNew={communityNew}
+              />
             </div>
           </nav>
           {createElement('zoj-site-nav', {
@@ -434,7 +441,12 @@ export default function ProblemsPage() {
                 />
                 <Route
                   path={problemsPages.rankings.path}
-                  element={<Rankings handle={access.profile?.handle} />}
+                  element={
+                    <Rankings
+                      handle={access.profile?.handle}
+                      token={registeredToken}
+                    />
+                  }
                 />
                 <Route
                   path={problemsPages.status.path}
@@ -540,10 +552,12 @@ function LegacyBookmarks() {
 
 function ProblemsNavigation({
   counts,
+  communityNew,
   catalog,
   onNavigate,
 }: {
   counts?: GroupCounts;
+  communityNew: boolean;
   catalog: boolean;
   onNavigate?: () => void;
 }) {
@@ -628,6 +642,11 @@ function ProblemsNavigation({
         onClick={onNavigate}
       >
         {problemsPages.community.title}
+        {communityNew && (
+          <span className="community-new" aria-label="새 글 있음">
+            NEW
+          </span>
+        )}
       </NavLink>
       <NavLink
         className={className}

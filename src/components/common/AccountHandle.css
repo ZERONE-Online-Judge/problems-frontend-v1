@@ -128,6 +128,29 @@ button.solver-handle:focus-visible {
   min-width: 0;
   gap: 4px;
 }
+.solver-affiliations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  width: 100%;
+  min-width: 0;
+  color: var(--zoj-muted);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.55;
+  letter-spacing: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.solver-affiliation {
+  display: inline-flex;
+  min-width: 0;
+  gap: 5px;
+}
+.solver-affiliation svg {
+  flex: none;
+  margin-top: 0.2em;
+}
 .solver-status-message {
   width: 100%;
   min-width: 0;

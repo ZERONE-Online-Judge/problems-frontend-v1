@@ -1,4 +1,5 @@
 import CommunityGuide from './CommunityGuide';
+import { useSeenPosts } from '@/domains/practice/communitySeen';
 import AccountHandle from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -272,6 +273,12 @@ function PostList({
       ),
     staleTime: 0,
   });
+  useSeenPosts(
+    access.token,
+    !problemId && !query.isError
+      ? (query.data?.items.map((post) => post.post_id) ?? [])
+      : [],
+  );
   const client = useQueryClient();
   const admin =
     access.profile?.is_service_master && access.profile.handle && access.token;
@@ -779,6 +786,12 @@ function ThreadContent({
     placeholderData: undefined,
   });
   const linkedProblem = query.data?.post.problem_id;
+  useSeenPosts(
+    access.token,
+    !embeddedProblemId && !query.isError && query.data
+      ? [query.data.post.post_id]
+      : [],
+  );
   const fromProblem = Boolean(
     linkedProblem &&
     query.data?.post.category === 'question' &&

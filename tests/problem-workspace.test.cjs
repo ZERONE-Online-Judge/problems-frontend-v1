@@ -3627,7 +3627,7 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
 test('ranking separates ZOJ and solved.ac ratings and pages across the KST year boundary', async (t) => {
   const Rankings = source('pages/problems/Rankings.tsx').default;
   const requests = [];
-  t.mock.method(apiMocks, 'requestProblems', async (url) => {
+  t.mock.method(apiMocks, 'requestPublicProblems', async (url) => {
     const search = new window.URL(url, window.location.href).searchParams;
     requests.push(search);
     const month = search.get('month') ?? '2026-01';
@@ -3648,7 +3648,12 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
           handle: 'reader',
           rank: 1,
           status_message: '매일 한 문제',
-          schools: [],
+          schools: ['ZOJ대학교', 'ZOJ고등학교', 'ZOJ'],
+          affiliations: [
+            { id: '1', kind: 'school', name: 'ZOJ대학교' },
+            { id: '2', kind: 'school', name: 'ZOJ고등학교' },
+            { id: '3', kind: 'company', name: 'ZOJ' },
+          ],
           zoj_tier: '실버 III',
           zoj_score: 452,
           solved_ac_score: 2490,
@@ -3684,6 +3689,21 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
     document.querySelector('.ranking-user .solver-status-message').textContent,
     '매일 한 문제',
   );
+  assert.equal(
+    document.querySelectorAll('.solver-affiliation .lucide-graduation-cap')
+      .length,
+    2,
+  );
+  assert.equal(
+    document.querySelectorAll('.solver-affiliation .lucide-building-2').length,
+    1,
+  );
+  assert.ok(button('학교/회사별'));
+  assert.doesNotMatch(document.body.textContent, /높은 100문제/);
+  await click(document.querySelector('[aria-label="전체 랭킹 산정 기준"]'));
+  assert.match(document.querySelector('dialog').textContent, /높은 100문제/);
+  await click(document.querySelector('dialog button'));
+  assert.equal(document.querySelector('dialog'), null);
   assert.match(row(), /실버 III.*ZOJ 레이팅452점/);
   assert.doesNotMatch(row(), /순위 합|solved.ac/);
   await click(button('solved.ac 티어'));
@@ -3722,4 +3742,46 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
   await click(document.querySelector('[aria-label="다음 주"]'));
   assert.doesNotMatch(location(), /week=/);
   assert.equal(period(), '2025. 12. 29. ~ 2026. 1. 4.');
+});
+
+test('rankings feature my result only outside the current page', async (t) => {
+  const Rankings = source('pages/problems/Rankings.tsx').default;
+  const mine = {
+    handle: 'reader',
+    rank: 45,
+    zoj_tier: '브론즈 III',
+    zoj_score: 70,
+    solved: 10,
+    schools: [],
+    status_message: '연습 중',
+  };
+  const other = { ...mine, handle: 'another', rank: 1, status_message: '' };
+  t.mock.method(apiMocks, 'requestPublicProblems', async (url, options) => {
+    assert.equal(options.token, 'reader-token');
+    const first = url.includes('order=overall');
+    return { schools: [], mine, total: 45, items: [first ? other : mine] };
+  });
+  await act(async () =>
+    root.render(
+      h(
+        QueryClientProvider,
+        { client },
+        h(
+          MemoryRouter,
+          { initialEntries: ['/problems/rankings'] },
+          h(Rankings, { handle: 'reader', token: 'reader-token' }),
+        ),
+      ),
+    ),
+  );
+  await flush();
+  assert.match(
+    document.querySelector('.ranking-self').textContent,
+    /45위@reader내 순위연습 중/,
+  );
+  assert.equal(document.querySelectorAll('.ranking-row').length, 2);
+  await click(button('문제 풀이'));
+  await flush();
+  assert.equal(document.querySelector('.ranking-self'), null);
+  assert.equal(document.querySelectorAll('.ranking-row[data-me]').length, 1);
 });

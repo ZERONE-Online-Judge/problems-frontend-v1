@@ -6,6 +6,34 @@
   overflow-x: auto;
   white-space: nowrap;
 }
+.ranking-mode {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.ranking-mode:has([aria-current]) {
+  background: var(--practice-tint);
+}
+.rankings .ranking-mode button:first-child {
+  padding-right: 2px;
+}
+.rankings .ranking-mode .ranking-info {
+  padding: 0 8px 0 5px;
+  justify-content: center;
+  min-width: 31px;
+}
+.rankings .ranking-mode .ranking-info:hover,
+.rankings .ranking-mode:has([aria-current]) .ranking-info {
+  color: var(--practice-accent);
+}
+.ranking-explanation {
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ranking-self {
+  border-bottom: 4px solid var(--practice-border);
+}
 .ranking-controls {
   padding: 20px clamp(14px, 2vw, 24px);
   display: grid;
@@ -46,7 +74,6 @@
   opacity: 0.45;
   cursor: default;
 }
-.ranking-controls p,
 .rankings small {
   font-size: 14px;
   color: var(--practice-muted);
@@ -137,8 +164,8 @@
   font-size: 13px;
   color: var(--practice-accent);
 }
-.ranking-user small {
-  width: 100%;
+.ranking-user .solver-affiliations {
+  color: var(--practice-muted);
 }
 .rankings small {
   display: block;

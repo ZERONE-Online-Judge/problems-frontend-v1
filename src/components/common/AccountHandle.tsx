@@ -5,7 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import ModalDialog from '@/shared/ui/ModalDialog';
 import { requestProblems } from '@/domains/practice/api';
 import { ProfileStatistics } from './ProfileStatistics';
-import { profilePath, type Profile } from '@/domains/practice/publicProfile';
+import { Building2, GraduationCap, Users } from 'lucide-react';
+import {
+  profilePath,
+  type Profile,
+  type Affiliation,
+} from '@/domains/practice/publicProfile';
 import { UserTier } from './UserTier';
 import './AccountHandle.css';
 
@@ -43,6 +48,36 @@ export function StatusMessage({ message }: { message?: string }) {
       {message}
     </span>
   ) : null;
+}
+
+export function AffiliationIcon({
+  kind,
+  size = 15,
+}: {
+  kind?: Affiliation['kind'];
+  size?: number;
+}) {
+  const Icon =
+    kind === 'company'
+      ? Building2
+      : kind === 'organization'
+        ? Users
+        : GraduationCap;
+  return <Icon size={size} aria-hidden />;
+}
+
+export function Affiliations({ items }: { items?: Affiliation[] }) {
+  if (!items?.length) return null;
+  return (
+    <span className="solver-affiliations">
+      {items.map((item) => (
+        <span className="solver-affiliation" key={item.id}>
+          <AffiliationIcon kind={item.kind} />
+          <bdi>{item.name}</bdi>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export function ProfileDialog({
@@ -90,6 +125,7 @@ export function ProfileDialog({
                 @{profile.handle}
               </BadgeName>
               <StatusMessage message={profile.status_message} />
+              <Affiliations items={profile.solved_ac?.affiliations} />
             </span>
           </span>
         ) : (
