@@ -245,7 +245,7 @@ function Editor({
       >
         {target && (
           <span className="board-target">
-            @{target.author_handle}님에게 답글
+            {`@${target.author_handle}님에게 답글`}
           </span>
         )}
         {isPost && (
@@ -455,7 +455,7 @@ function Branch({
             onClick={() => setOpen(!open)}
           >
             <ChevronDown size={17} aria-hidden />
-            답글 {count}개{open ? ' 접기' : ''}
+            {`답글 ${count}개${open ? ' 접기' : ''}`}
           </button>
           {open && (
             <MediaAccess token={root.hidden ? actions.token : undefined}>

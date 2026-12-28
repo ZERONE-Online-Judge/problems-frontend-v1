@@ -10,6 +10,42 @@ export function translatePage(label: string, language: string) {
   if (column < 0) return;
   const t = (key: string) => labels[key]?.[column];
   if (Object.hasOwn(labels, label)) return t(label);
+  const handle =
+    /^@([a-zA-Z0-9_.-]+)(?: 님의 | 글쓰기 제한 해제|님에게 답글)/.exec(label);
+  if (handle) {
+    const key = '@{user}' + label.slice(handle[1].length + 1);
+    if (Object.hasOwn(labels, key)) return t(key).replace('{user}', handle[1]);
+  }
+  const count = /^(답글|좋아요|댓글) (\d+)개( 접기)?$/.exec(label);
+  if (count) {
+    const [, kind, n, collapse] = count;
+    const noun =
+      kind === '답글'
+        ? n === '1'
+          ? 'reply'
+          : 'replies'
+        : (kind === '댓글' ? 'comment' : 'like') + (n === '1' ? '' : 's');
+    return [
+      (collapse ? 'Hide ' : '') + n + ' ' + noun,
+      (kind === '답글' ? '返信' : kind === '댓글' ? 'コメント' : 'いいね') +
+        ' ' +
+        n +
+        ' 件' +
+        (collapse ? 'を折りたたむ' : ''),
+      (collapse ? '收起' : '') +
+        n +
+        (kind === '답글' ? ' 条回复' : kind === '댓글' ? ' 条评论' : ' 个赞'),
+    ][column];
+  }
+  for (const [suffix, en, ja, zh] of [
+    [' 고정 관리', 'Manage pin for ', 'の固定を管理', '管理置顶 '],
+    [' 첨부 취소', 'Remove attachment ', 'の添付を取り消す', '移除附件 '],
+  ]) {
+    if (label.endsWith(suffix)) {
+      const text = label.slice(0, -suffix.length);
+      return [en + text, text + ja, zh + text][column];
+    }
+  }
   const separator = label.indexOf(': ');
   if (separator > 0) {
     const prefix = label.slice(0, separator);

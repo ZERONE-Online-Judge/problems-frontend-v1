@@ -1039,7 +1039,7 @@
     "无法加载提交状态"
   ],
   "제한 목록을 불러오지 못했습니다": [
-    "Could not load the list of restrictions",
+    "Could not load restrictions",
     "制限一覧を読み込めませんでした",
     "无法加载限制列表"
   ],
@@ -1123,5 +1123,405 @@
     "ページが見つかりません。",
     "找不到页面。"
   ],
-  "홈으로 이동": ["Go home", "ホームへ戻る", "返回首页"]
+  "홈으로 이동": ["Go home", "ホームへ戻る", "返回首页"],
+  "지문 오류": ["Statement error", "問題文の誤り", "题面错误"],
+  "채점 오류": ["Judging error", "採点エラー", "评测错误"],
+  "번역 오류": ["Translation error", "翻訳の誤り", "翻译错误"],
+  "비공개 글": ["Private posts", "非公開の投稿", "非公开帖子"],
+  "이 문제의 질문": [
+    "Questions about this problem",
+    "この問題への質問",
+    "本题提问"
+  ],
+  "로그인한 뒤 질문을 작성할 수 있습니다.": [
+    "Sign in to ask a question.",
+    "ログインすると質問できます。",
+    "登录后即可提问。"
+  ],
+  "질문 검색": ["Search questions", "質問を検索", "搜索问题"],
+  "질문을 불러오는 중입니다.": [
+    "Loading questions…",
+    "質問を読み込んでいます…",
+    "正在加载提问…"
+  ],
+  "질문을 불러오지 못했습니다": [
+    "Could not load questions",
+    "質問を読み込めませんでした",
+    "无法加载提问"
+  ],
+  "북마크한 글": ["Bookmarked post", "ブックマークした投稿", "已收藏的帖子"],
+  "첨부파일 있음": ["Has attachments", "添付ファイルあり", "含附件"],
+  "변경하지 못했습니다.": [
+    "Could not apply changes.",
+    "変更できませんでした。",
+    "无法应用更改。"
+  ],
+  "이 문제에 등록된 질문이 없습니다.": [
+    "No questions about this problem yet.",
+    "この問題への質問はまだありません。",
+    "本题暂无提问。"
+  ],
+  "작성한 글이 없습니다.": [
+    "You haven’t posted yet.",
+    "まだ投稿していません。",
+    "你还没有发帖。"
+  ],
+  "댓글을 단 글이 없습니다.": [
+    "You haven’t commented on any posts yet.",
+    "コメントした投稿はまだありません。",
+    "你还没有评论过帖子。"
+  ],
+  "북마크한 글이 없습니다.": [
+    "No bookmarked posts.",
+    "ブックマークした投稿はありません。",
+    "暂无收藏的帖子。"
+  ],
+  "비공개 글이 없습니다.": [
+    "No private posts.",
+    "非公開の投稿はありません。",
+    "暂无非公开帖子。"
+  ],
+  "아직 게시글이 없습니다.": [
+    "No posts yet.",
+    "まだ投稿はありません。",
+    "暂无帖子。"
+  ],
+  "커뮤니티 상단에 고정": [
+    "Pin to the top of the community",
+    "コミュニティの先頭に固定",
+    "在社区置顶"
+  ],
+  "게시글을 등록하지 못했습니다": [
+    "Could not publish the post",
+    "投稿できませんでした",
+    "无法发布帖子"
+  ],
+  "등록하기": ["Publish", "投稿する", "发布"],
+  "댓글을 찾고 있습니다.": [
+    "Finding the comment…",
+    "コメントを探しています…",
+    "正在查找评论…"
+  ],
+  "이 문제에 등록된 질문이 아닙니다.": [
+    "This question belongs to a different problem.",
+    "この問題に対する質問ではありません。",
+    "此提问不属于本题。"
+  ],
+  "질문 목록으로 돌아가기": [
+    "Back to questions",
+    "質問一覧に戻る",
+    "返回提问列表"
+  ],
+  "질문 목록": ["Questions", "質問一覧", "提问列表"],
+  "글쓰기 제한": ["Restrict posting", "投稿を制限", "限制发帖"],
+  "제한하기": ["Restrict", "制限する", "限制"],
+  "글쓰기 관리": ["Manage posting", "投稿制限の管理", "发帖管理"],
+  "아이디로 직접 등록하면 게시글 작성과 수정만 제한합니다.": [
+    "Adding a user by handle only restricts creating and editing posts.",
+    "ID で直接追加すると、投稿の作成と編集のみが制限されます。",
+    "直接输入用户 ID 添加时，只限制发帖和编辑帖子。"
+  ],
+  "제한할 ZOJ 아이디": [
+    "ZOJ handle to restrict",
+    "制限する ZOJ ID",
+    "要限制的 ZOJ 用户名"
+  ],
+  "제한 목록을 불러오고 있습니다.": [
+    "Loading restrictions…",
+    "制限一覧を読み込んでいます…",
+    "正在加载限制列表…"
+  ],
+  "게시글·댓글·답글": [
+    "Posts, comments and replies",
+    "投稿・コメント・返信",
+    "帖子、评论和回复"
+  ],
+  "제한 시각": ["Restricted on", "制限日時", "限制时间"],
+  "글쓰기 제한 해제": [
+    "Lift posting restriction",
+    "投稿制限を解除",
+    "解除发帖限制"
+  ],
+  "해제": ["Lift restriction", "解除", "解除限制"],
+  "글쓰기가 제한된 사용자가 없습니다.": [
+    "No users have posting restrictions.",
+    "投稿が制限されているユーザーはいません。",
+    "暂无发帖受限的用户。"
+  ],
+  "다시 공개": ["Make public again", "再公開", "重新公开"],
+  "작성자 글쓰기 제한됨": ["Author restricted", "投稿者は制限中", "作者已受限"],
+  "작성자 글쓰기 제한": [
+    "Restrict author",
+    "投稿者の書き込みを制限",
+    "限制作者发言"
+  ],
+  "신고를 접수했습니다": [
+    "Report received",
+    "通報を受け付けました",
+    "已收到举报"
+  ],
+  "운영자가 신고 내용을 확인한 후 처리합니다.": [
+    "A moderator will review your report and take appropriate action.",
+    "管理者が通報内容を確認し、対応します。",
+    "管理员会核实并处理你的举报。"
+  ],
+  "신고 사유": ["Reason for reporting", "通報理由", "举报原因"],
+  "어떤 점이 커뮤니티 가이드에 어긋나는지 알려 주세요.": [
+    "Explain how this violates the community guidelines.",
+    "ガイドラインに違反している点を教えてください。",
+    "请说明违反社区准则的具体情况。"
+  ],
+  "신고를 접수하지 못했습니다": [
+    "Could not submit report",
+    "通報できませんでした",
+    "无法提交举报"
+  ],
+  "북마크됨": ["Bookmarked", "ブックマーク済み", "已收藏"],
+  "답글 작성": ["Write a reply", "返信を書く", "写回复"],
+  "저장하지 못했습니다": ["Could not save", "保存できませんでした", "无法保存"],
+  "답글을 불러오는 중입니다.": [
+    "Loading replies…",
+    "返信を読み込んでいます…",
+    "正在加载回复…"
+  ],
+  "답글 페이지 이동": ["Reply pages", "返信のページ移動", "回复翻页"],
+  "게시글과 모든 댓글, 첨부파일을 삭제할까요?": [
+    "Delete this post, all comments and attachments?",
+    "投稿とすべてのコメント、添付ファイルを削除しますか？",
+    "删除此帖子、所有评论和附件吗？"
+  ],
+  "댓글을 삭제할까요? 이미 달린 답글은 남습니다.": [
+    "Delete this comment? Existing replies will remain.",
+    "このコメントを削除しますか？既存の返信は残ります。",
+    "删除这条评论吗？现有回复将保留。"
+  ],
+  "답글을 삭제할까요?": [
+    "Delete this reply?",
+    "この返信を削除しますか？",
+    "删除这条回复吗？"
+  ],
+  "댓글을 삭제할까요?": [
+    "Delete this comment?",
+    "このコメントを削除しますか？",
+    "删除这条评论吗？"
+  ],
+  "삭제하지 못했습니다": [
+    "Could not delete",
+    "削除できませんでした",
+    "无法删除"
+  ],
+  "댓글 정렬": ["Sort comments", "コメントの並べ替え", "评论排序"],
+  "최대 5개, 합계 200MB까지 첨부할 수 있습니다.": [
+    "Attach up to 5 files totaling 200 MB or less.",
+    "添付できるのは最大 5 件、合計 200 MB までです。",
+    "最多可附加 5 个文件，总计不超过 200 MB。"
+  ],
+  "빈 파일은 첨부할 수 없습니다.": [
+    "Empty files cannot be attached.",
+    "空のファイルは添付できません。",
+    "不能添加空文件。"
+  ],
+  "이미지 · 영상 · 문서 · 코드 · ZIP · 최대 5개, 합계 200MB": [
+    "Images, videos, documents, code or ZIP · Up to 5 files, 200 MB total",
+    "画像・動画・文書・コード・ZIP・最大 5 件、合計 200 MB まで",
+    "图片、视频、文档、代码和 ZIP · 最多 5 个，共 200 MB"
+  ],
+  "첨부파일 보기": ["View attachments", "添付ファイルを見る", "查看附件"],
+  "첨부파일을 불러오지 못했습니다.": [
+    "Could not load attachments.",
+    "添付ファイルを読み込めませんでした。",
+    "无法加载附件。"
+  ],
+  "서로를 존중해 주세요": [
+    "Respect one another",
+    "お互いを尊重しましょう",
+    "相互尊重"
+  ],
+  "풀이에 대한 의견이 다를 때는 코드와 근거를 중심으로 이야기해 주세요. 욕설, 혐오 표현, 괴롭힘과 위협은 금지합니다.": [
+    "When you disagree about a solution, focus on the code and evidence. Abusive language, hate speech, harassment and threats are prohibited.",
+    "解法について意見が異なるときはコードと根拠を中心に話しましょう。暴言、差別的な発言、嫌がらせ、脅迫は禁止です。",
+    "对解法有不同意见时，请围绕代码和依据讨论。禁止辱骂、仇恨言论、骚扰和威胁。"
+  ],
+  "스스로 풀 기회를 지켜 주세요": [
+    "Give others a chance to solve it",
+    "自分で解く機会を守りましょう",
+    "给他人独立解题的机会"
+  ],
+  "질문에는 시도한 방법과 막힌 지점을 적어 주세요. 제목에는 정답이나 핵심 아이디어를 쓰지 말고, 풀이를 공개할 때는 본문 첫머리에 스포일러를 표시해 주세요.": [
+    "Explain what you tried and where you got stuck. Keep answers and key ideas out of the title. Add a spoiler warning at the start of any post that reveals a solution.",
+    "質問には試した方法と行き詰まった点を書いてください。タイトルに答えや重要な発想を含めず、解法を載せる場合は本文の冒頭でネタバレを明示してください。",
+    "提问时请说明尝试过的方法和遇到的困难。标题中不要写答案或关键思路，公开解法时请在正文开头标明剧透。"
+  ],
+  "공정하게 참여해 주세요": ["Play fair", "公正に参加しましょう", "公平参与"],
+  "진행 중인 대회나 시험의 문제와 풀이, 비공개 테스트 데이터를 공유하지 마세요. 대리 풀이 요청과 다른 사람의 코드나 글을 무단으로 올리는 행위도 금지합니다.": [
+    "Do not share problems or solutions from ongoing contests or exams, or private test data. Do not request solutions on your behalf or repost other people’s code or writing without permission.",
+    "開催中のコンテストや試験の問題・解法、非公開のテストデータを共有しないでください。解答の代行依頼や他人のコード・文章の無断転載も禁止です。",
+    "请勿分享正在进行的比赛或考试的题目和解法，以及非公开测试数据。禁止要求他人代答或未经许可转载他人的代码或文章。"
+  ],
+  "개인정보를 보호해 주세요": [
+    "Protect personal information",
+    "個人情報を守りましょう",
+    "保护个人信息"
+  ],
+  "코드와 화면 캡처에 이름, 연락처, 이메일, 비밀번호나 인증 키가 포함되지 않았는지 확인해 주세요.": [
+    "Check that code and screenshots contain no names, contact details, email addresses, passwords or authentication keys.",
+    "コードやスクリーンショットに氏名、連絡先、メールアドレス、パスワード、認証キーが含まれていないか確認してください。",
+    "请确认代码和截图中不包含姓名、联系方式、邮箱、密码或认证密钥。"
+  ],
+  "안전한 자료만 공유해 주세요": [
+    "Share only safe material",
+    "安全な資料だけを共有しましょう",
+    "只分享安全的内容"
+  ],
+  "도배와 광고, 사칭, 유해 콘텐츠, 피싱 링크나 악성 파일은 올리지 마세요. 이 가이드는 댓글과 첨부파일에도 적용됩니다.": [
+    "Do not spam, advertise, impersonate others or share harmful content, phishing links or malicious files. These guidelines also apply to comments and attachments.",
+    "連投、広告、なりすまし、有害な内容、フィッシングリンク、悪意のあるファイルの投稿は禁止です。コメントと添付ファイルにもこのガイドラインが適用されます。",
+    "禁止刷屏、广告、冒充他人以及发布有害内容、钓鱼链接或恶意文件。本准则也适用于评论和附件。"
+  ],
+  "커뮤니티 이용 동의를 확인하지 못했습니다": [
+    "Could not check your acceptance of the guidelines",
+    "ガイドラインへの同意を確認できませんでした",
+    "无法确认社区准则同意状态"
+  ],
+  "커뮤니티 이용 동의를 확인하고 있습니다.": [
+    "Checking your acceptance of the guidelines…",
+    "ガイドラインへの同意を確認しています…",
+    "正在确认社区准则同意状态…"
+  ],
+  "운영자가 게시글과 댓글, 답글 작성 및 수정을 제한했습니다.": [
+    "A moderator has restricted you from creating or editing posts, comments and replies.",
+    "管理者により投稿・コメント・返信の作成と編集が制限されています。",
+    "管理员已限制你发布和编辑帖子、评论及回复。"
+  ],
+  "운영자가 게시글 작성을 제한했습니다. 글 읽기와 댓글 작성은 가능합니다.": [
+    "A moderator has restricted posting. You can still read posts and comment.",
+    "管理者により投稿が制限されています。閲覧とコメントは引き続き可能です。",
+    "管理员已限制你发帖，仍可阅读和评论。"
+  ],
+  "커뮤니티 가이드": [
+    "Community guidelines",
+    "コミュニティガイドライン",
+    "社区准则"
+  ],
+  "작성 취소": ["Cancel writing", "作成をキャンセル", "取消撰写"],
+  "질문과 풀이를 나누기 전에 다음 내용을 확인해 주세요.": [
+    "Read these guidelines before sharing questions and solutions.",
+    "質問や解法を共有する前に以下を確認してください。",
+    "分享问题和解法前，请阅读以下内容。"
+  ],
+  "커뮤니티 가이드를 읽고 동의합니다.": [
+    "I have read and agree to the community guidelines.",
+    "コミュニティガイドラインを読み、同意します。",
+    "我已阅读并同意社区准则。"
+  ],
+  "동의를 저장하지 못했습니다. 새로고침 후 다시 시도해 주세요.": [
+    "Could not save your agreement. Refresh and try again.",
+    "同意を保存できませんでした。再読み込みしてやり直してください。",
+    "无法保存同意状态。请刷新后重试。"
+  ],
+  "동의하고 작성하기": ["Agree and continue", "同意して作成", "同意并继续"],
+  "가이드를 위반한 게시물은 삭제되거나 이용이 제한될 수 있습니다. 문제가 있는 글은 ZOJ 문의로 알려 주세요.": [
+    "Posts that violate the guidelines may be removed or access may be restricted. Please report problematic posts through ZOJ support.",
+    "ガイドライン違反の投稿は削除されたり、利用が制限されたりする場合があります。問題のある投稿は ZOJ のお問い合わせからお知らせください。",
+    "违反准则的帖子可能会被删除，相关用户也可能受到限制。请通过 ZOJ 客服反馈有问题的帖子。"
+  ],
+  "제목을 입력하세요": [
+    "Enter a title",
+    "タイトルを入力してください",
+    "请输入标题"
+  ],
+  "내용을 입력하세요": [
+    "Write your post",
+    "本文を入力してください",
+    "请输入正文"
+  ],
+  "비공개로 전환": ["Make private", "非公開にする", "设为非公开"],
+  "신고하기": ["Report", "通報する", "举报"],
+  "신고 접수됨": ["Reported", "通報済み", "已举报"],
+  "신고 접수": ["Submit report", "通報を送信", "提交举报"],
+  "접수 중": ["Submitting…", "送信中…", "正在提交…"],
+  "비공개 글 보기": [
+    "View private posts",
+    "非公開の投稿を見る",
+    "查看非公开帖子"
+  ],
+  "북마크 처리 실패": [
+    "Could not update bookmark",
+    "ブックマークを更新できませんでした",
+    "无法更新收藏"
+  ],
+  "좋아요 처리 실패": [
+    "Could not update like",
+    "いいねを更新できませんでした",
+    "无法更新点赞"
+  ],
+  "@{user} 님의 커뮤니티 게시글과 댓글, 답글 작성 및 수정을 제한할까요?": [
+    "Prevent @{user} from creating or editing posts, comments and replies?",
+    "@{user} さんの投稿・コメント・返信の作成と編集を制限しますか？",
+    "限制 @{user} 发布和编辑帖子、评论和回复吗？"
+  ],
+  "@{user} 님의 게시글 작성과 수정을 제한할까요? 글 읽기와 댓글 작성은 계속 가능합니다.": [
+    "Prevent @{user} from creating and editing posts? They can still read and comment.",
+    "@{user} さんの投稿の作成と編集を制限しますか？閲覧とコメントは引き続き可能です。",
+    "限制 @{user} 发布和编辑帖子吗？仍可阅读和评论。"
+  ],
+  "@{user} 글쓰기 제한 해제": [
+    "Lift posting restriction for @{user}",
+    "@{user} さんの投稿制限を解除",
+    "解除 @{user} 的发帖限制"
+  ],
+  "@{user}님에게 답글": [
+    "Replying to @{user}",
+    "@{user} さんへの返信",
+    "回复 @{user}"
+  ],
+  "게시글 더보기": ["Post options", "投稿の操作", "帖子选项"],
+  "댓글 더보기": ["Comment options", "コメントの操作", "评论选项"],
+  "답글 더보기": ["Reply options", "返信の操作", "回复选项"],
+  "게시글 공개 설정": ["Post visibility", "投稿の公開設定", "帖子可见性"],
+  "댓글 공개 설정": ["Comment visibility", "コメントの公開設定", "评论可见性"],
+  "답글 공개 설정": ["Reply visibility", "返信の公開設定", "回复可见性"],
+  "게시글 신고": ["Report post", "投稿を通報", "举报帖子"],
+  "댓글 신고": ["Report comment", "コメントを通報", "举报评论"],
+  "답글 신고": ["Report reply", "返信を通報", "举报回复"],
+  "게시글과 댓글, 첨부파일을 커뮤니티 관리자만 볼 수 있도록 변경할까요?": [
+    "Restrict this post, its comments and attachments to community moderators?",
+    "投稿とコメント、添付ファイルをコミュニティ管理者だけに表示しますか？",
+    "将此帖子、评论和附件设为仅社区管理员可见吗？"
+  ],
+  "게시글과 댓글, 첨부파일을 다시 공개할까요? 따로 비공개로 설정한 항목은 그대로 유지됩니다.": [
+    "Make this post, its comments and attachments public again? Items hidden separately will stay private.",
+    "投稿とコメント、添付ファイルを再公開しますか？個別に非公開にした項目はそのままです。",
+    "重新公开此帖子、评论和附件吗？单独设为非公开的内容将保持原状。"
+  ],
+  "이 댓글과 답글, 첨부파일을 커뮤니티 관리자만 볼 수 있도록 변경할까요?": [
+    "Restrict this comment, its replies and attachments to community moderators?",
+    "このコメントと返信、添付ファイルをコミュニティ管理者だけに表示しますか？",
+    "将此评论、回复和附件设为仅社区管理员可见吗？"
+  ],
+  "이 댓글과 답글, 첨부파일을 다시 공개할까요? 따로 비공개로 설정한 항목은 그대로 유지됩니다.": [
+    "Make this comment, its replies and attachments public again? Items hidden separately will stay private.",
+    "このコメントと返信、添付ファイルを再公開しますか？個別に非公開にした項目はそのままです。",
+    "重新公开此评论、回复和附件吗？单独设为非公开的内容将保持原状。"
+  ],
+  "이 댓글과 첨부파일을 커뮤니티 관리자만 볼 수 있도록 변경할까요?": [
+    "Restrict this comment and its attachments to community moderators?",
+    "このコメントと添付ファイルをコミュニティ管理者だけに表示しますか？",
+    "将此评论及附件设为仅社区管理员可见吗？"
+  ],
+  "이 댓글과 첨부파일을 다시 공개할까요? 따로 비공개로 설정한 항목은 그대로 유지됩니다.": [
+    "Make this comment and its attachments public again? Items hidden separately will stay private.",
+    "このコメントと添付ファイルを再公開しますか？個別に非公開にした項目はそのままです。",
+    "重新公开此评论及附件吗？单独设为非公开的内容将保持原状。"
+  ],
+  "이 답글과 첨부파일을 커뮤니티 관리자만 볼 수 있도록 변경할까요?": [
+    "Restrict this reply and its attachments to community moderators?",
+    "この返信と添付ファイルをコミュニティ管理者だけに表示しますか？",
+    "将此回复及附件设为仅社区管理员可见吗？"
+  ],
+  "이 답글과 첨부파일을 다시 공개할까요? 원 댓글이나 게시글이 비공개이면 답글도 계속 숨겨집니다.": [
+    "Make this reply and its attachments public again? Replies stay hidden if the parent comment or post is private.",
+    "この返信と添付ファイルを再公開しますか？元のコメントや投稿が非公開なら返信も非公開のままです。",
+    "重新公开此回复及附件吗？若原评论或帖子未公开，回复也将继续隐藏。"
+  ]
 }

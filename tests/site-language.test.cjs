@@ -124,3 +124,26 @@ test('judge selector groups switch language while the option value stays intact'
     assert.equal(select.value, 'cpp17');
   }
 });
+
+test('community moderator and signed-in states have complete translations', (t) => {
+  const w = page();
+  t.after(() => w.close());
+  const messages = require('../src/pageMessages.json');
+  w.zojRegisterTranslations((text, lang) => messages[text]?.[['en', 'ja', 'zh-CN'].indexOf(lang)]);
+  const labels = ['글쓰기 관리', '비공개 글', '북마크한 글이 없습니다.', '비공개 글이 없습니다.',
+    '댓글을 단 글이 없습니다.', '작성한 글이 없습니다.', '글쓰기가 제한된 사용자가 없습니다.',
+    '커뮤니티 가이드를 읽고 동의합니다.', '게시글 공개 설정', '댓글 신고', '답글 더보기'];
+  const panel = w.document.createElement('section');
+  for (const label of labels) {
+    const button = w.document.createElement('button');
+    button.textContent = label;
+    panel.append(button);
+  }
+  w.document.body.append(panel);
+  for (const lang of ['en', 'ja', 'zh-CN', 'ko']) {
+    w.document.cookie = 'zoj_language=' + lang + '; Domain=zoj.kr; Path=/';
+    w.dispatchEvent(new w.Event('focus'));
+    if (lang === 'ko') assert.equal(panel.textContent, labels.join(''));
+    else assert.doesNotMatch(panel.textContent, /[가-힣]/);
+  }
+});
