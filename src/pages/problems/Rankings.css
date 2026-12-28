@@ -11,8 +11,15 @@
   align-items: center;
   border-radius: 8px;
 }
-.ranking-mode:has([aria-current]) {
+.ranking-mode:is(:hover, :focus-within, :has([aria-current])) {
   background: var(--practice-tint);
+  color: var(--practice-accent);
+}
+.rankings .practice-inner-nav .ranking-mode button {
+  background: transparent;
+}
+.rankings .ranking-mode:is(:hover, :focus-within, :has([aria-current])) button {
+  color: inherit;
 }
 .rankings .ranking-mode button:first-child {
   padding-right: 2px;
@@ -21,10 +28,6 @@
   padding: 0 8px 0 5px;
   justify-content: center;
   min-width: 31px;
-}
-.rankings .ranking-mode .ranking-info:hover,
-.rankings .ranking-mode:has([aria-current]) .ranking-info {
-  color: var(--practice-accent);
 }
 .ranking-explanation {
   line-height: 1.75;
