@@ -33,6 +33,11 @@
     "ZOJ の初期設定は暫定です。未割り当ての問題は未定と表示されます。",
     "ZOJ 初始分配的等级均为临时等级，未分配的题目标为未定级。"
   ],
+  "solved.ac에서 문제 보기": [
+    "View problem on solved.ac",
+    "solved.ac で問題を見る",
+    "在 solved.ac 查看题目"
+  ],
   "solved.ac에서 기여하기": [
     "Contribute on solved.ac",
     "solved.ac で提案",

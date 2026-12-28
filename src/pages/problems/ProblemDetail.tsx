@@ -1,4 +1,8 @@
-import { usePersonalEditor } from '@/domains/practice/accountProfile';
+import { ArrowUpRight } from 'lucide-react';
+import {
+  solvedLogo,
+  usePersonalEditor,
+} from '@/domains/practice/accountProfile';
 import SolveFeedback from './SolveFeedback';
 import EditorEditButton from '@/components/problem/EditorEditButton';
 import { BadgeName } from '@/components/common/AccountHandle';
@@ -15,7 +19,10 @@ import {
   ProblemTier,
   ProblemTierLabel,
 } from '@/components/problem/ProblemTier';
-import { formatProblemNumber } from '@/domains/practice/problemNumber';
+import {
+  formatProblemNumber,
+  solvedProblemUrl,
+} from '@/domains/practice/problemNumber';
 import WorkspaceViewGuide from './WorkspaceViewGuide';
 import { ProblemBackLink } from './ProblemNavigation';
 import { Mark } from './CatalogViews';
@@ -215,6 +222,7 @@ function ProblemWorkspace({
     canJudge || viewingSource ? selectedLayout : 'statement';
   const workspaceMode =
     layout === 'full' ? 'combined' : layout === 'code' ? 'submit' : 'problem';
+  const solvedUrl = solvedProblemUrl(problem.solved_ac_problem_id);
   const problemQuery = '?problem_id=' + encodeURIComponent(problem.id);
   const defaultLanguage = problem.default_language || 'ko';
   const versions = problem.statement_translations ?? {};
@@ -277,6 +285,20 @@ function ProblemWorkspace({
             <span role="alert">북마크를 처리하지 못했습니다.</span>
           )}
           {authenticated && <ProblemSolveState problem={problem} />}
+          {solvedUrl && (
+            <a
+              className="practice-detail-solved-link"
+              href={solvedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {solvedLogo && (
+                <img src={solvedLogo} alt="" width={24} height={14} />
+              )}
+              solved.ac에서 문제 보기
+              <ArrowUpRight size={14} aria-hidden />
+            </a>
+          )}
         </div>
         <h1 className="practice-detail-title" lang={language}>
           <ProblemTier problem={problem} />

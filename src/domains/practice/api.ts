@@ -91,6 +91,7 @@ export type PracticeProblem = ProblemSummary & {
   can_edit_source?: boolean;
   revision?: number;
   first_solved_submission_id?: string | null;
+  solved_ac_problem_id?: number;
   solved_contribution?: {
     contributed?: boolean;
     checking?: boolean;

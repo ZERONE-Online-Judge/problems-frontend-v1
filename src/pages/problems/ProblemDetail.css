@@ -58,6 +58,32 @@
   overflow-wrap: anywhere;
 }
 
+.practice-detail-solved-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid var(--zoj-border);
+  border-radius: 7px;
+  color: var(--zt-text, #475569);
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.practice-detail-solved-link img {
+  width: 24px;
+  height: 14px;
+  object-fit: cover;
+}
+
+.practice-detail-solved-link:is(:hover, :focus-visible) {
+  background: var(--zoj-surface-hover);
+  color: var(--zoj-accent);
+}
+
 .practice-detail-title {
   display: flex;
   align-items: flex-start;
@@ -652,6 +678,13 @@
 }
 
 @media (max-width: 640px) {
+  .practice-detail-status-line {
+    gap: 4px 6px;
+  }
+  .practice-detail-solved-link {
+    gap: 4px;
+    padding-inline: 6px;
+  }
   .practice-detail-settings-content {
     width: calc(100vw - 32px);
   }

@@ -2,7 +2,10 @@ import { CircleCheck, ExternalLink, Sparkle, X } from 'lucide-react';
 import { zojSsoAccountUrl } from '@/auth/session';
 import { solvedLogo } from '@/domains/practice/accountProfile';
 import { problemPath, type PracticeProblem } from '@/domains/practice/api';
-import { formatProblemNumber } from '@/domains/practice/problemNumber';
+import {
+  formatProblemNumber,
+  solvedProblemUrl,
+} from '@/domains/practice/problemNumber';
 import Modal from '@/shared/ui/Modal';
 import './SolveFeedback.css';
 
@@ -18,18 +21,15 @@ function ContributionLink({
   onOpen?: () => void;
 }) {
   const { linked, problem_id: number } = destination;
-  if (linked && !number)
+  const problemUrl = solvedProblemUrl(number);
+  if (linked && !problemUrl)
     return <span className="practice-muted">solved.ac에 문제 등록 중</span>;
   const account = !linked && zojSsoAccountUrl(returnTo);
   if (!linked && !account) return null;
   return (
     <a
       className="solved-contribute"
-      href={
-        linked
-          ? `https://solved.ac/ko/p/${number}/contributions`
-          : `${account}#solved-ac`
-      }
+      href={linked ? `${problemUrl}/contributions` : `${account}#solved-ac`}
       target="_blank"
       rel="noopener noreferrer"
       onClick={onOpen}

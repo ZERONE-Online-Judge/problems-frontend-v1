@@ -3131,6 +3131,19 @@ test('분류 검색은 영문 별칭을 찾고 Enter 키로 표준 ID만 선택�
   assert.equal(document.querySelector('.zoj-select-search'), null);
 });
 
+test('guests can open the mapped solved.ac problem before solving it', async () => {
+  problem = { ...problem, solved_ac_problem_id: 330777 };
+  await mount(guest, '/problems/101');
+  const link = document.querySelector(
+    '.practice-detail-status-line .practice-detail-solved-link',
+  );
+  assert.equal(link.textContent, 'solved.ac에서 문제 보기');
+  assert.equal(link.href, 'https://solved.ac/ko/p/330777');
+  assert.equal(link.target, '_blank');
+  assert.equal(link.rel, 'noopener noreferrer');
+  assert.equal(document.querySelector('.solved-contribute'), null);
+});
+
 test('an earlier solve links directly to the actual contribution tab on first render', async () => {
   problem = {
     ...problem,
@@ -3171,6 +3184,7 @@ test('no guessed link until solved.ac supplies the problem number', async () => 
   };
   await mount(signedIn, '/problems/101');
   assert.equal(document.querySelector('.solved-contribute'), null);
+  assert.equal(document.querySelector('.practice-detail-solved-link'), null);
   assert.match(document.body.textContent, /solved.ac에 문제 등록 중/);
 });
 
