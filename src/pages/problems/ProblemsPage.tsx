@@ -55,6 +55,7 @@ const WorkbookIndex = lazy(() =>
   import('../workbooks/Workbooks').then((m) => ({ default: m.WorkbookIndex })),
 );
 const Rankings = lazy(() => import('./Rankings'));
+const EditorSettings = lazy(() => import('./EditorSettings'));
 const CommunityCompose = lazy(() =>
   import('./Community').then((m) => ({ default: m.CommunityCompose })),
 );
@@ -132,7 +133,7 @@ export default function ProblemsPage() {
   }, [registeredToken]);
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(steps|algorithms|tiers|workbooks|community|account|groups|rankings|status|submissions|publish|review)(?:\/|$)/.test(
+    !/^\/problems\/(steps|algorithms|tiers|workbooks|community|editor|account|groups|rankings|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
@@ -251,6 +252,7 @@ export default function ProblemsPage() {
           {createElement('zoj-site-nav', {
             product: 'problems',
             key: pathname,
+            'data-community-new': communityNew ? 'true' : undefined,
             'data-group-count': counts?.mine,
             'data-invitation-count': counts?.invitations,
           })}
@@ -485,6 +487,16 @@ export default function ProblemsPage() {
                   element={<CommunityIndex access={access} />}
                 />
                 <Route
+                  path={problemsPages.editor.path}
+                  element={
+                    <EditorSettings
+                      access={access}
+                      owner={identity}
+                      key={identity}
+                    />
+                  }
+                />
+                <Route
                   path={problemsPages.communityCompose.path}
                   element={<CommunityCompose access={access} />}
                 />
@@ -647,6 +659,13 @@ function ProblemsNavigation({
             NEW
           </span>
         )}
+      </NavLink>
+      <NavLink
+        className={className}
+        to={problemsPages.editor.path}
+        onClick={onNavigate}
+      >
+        {problemsPages.editor.title}
       </NavLink>
       <NavLink
         className={className}

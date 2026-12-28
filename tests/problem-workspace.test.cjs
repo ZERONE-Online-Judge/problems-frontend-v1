@@ -3785,3 +3785,48 @@ test('rankings feature my result only outside the current page', async (t) => {
   assert.equal(document.querySelector('.ranking-self'), null);
   assert.equal(document.querySelectorAll('.ranking-row[data-me]').length, 1);
 });
+
+test('editor settings keep saved templates, append new languages and sort favorites separately', () => {
+  const { editorDraft, moveLanguage, prepareEditorSave } = source(
+    'domains/practice/editorSettings.ts',
+  );
+  const basic = { id: 'basic', label: '기본', code: 'int main(){}' };
+  const catalog = ['c99', 'cpp17', 'c11', 'java'].map((id) => ({
+    id,
+    templates: [basic],
+  }));
+  const state = {
+    account_id: 'me',
+    revision: 3,
+    theme: 'ocean-blue',
+    favorites: ['c11', 'cpp17'],
+    order: ['cpp17', 'c99', 'c11'],
+    templates: {
+      cpp17: [{ ...basic, label: '내 코드' }],
+      c11: [],
+      c99: [{ ...basic }],
+    },
+  };
+  const draft = editorDraft(state, catalog);
+  assert.deepEqual(draft.order, ['cpp17', 'c99', 'c11', 'java']);
+  draft.order = moveLanguage(draft.order, 'c11', 'cpp17');
+  const result = prepareEditorSave(draft, catalog);
+  assert.deepEqual(result.data, {
+    ...state,
+    order: ['c11', 'c99', 'cpp17', 'java'],
+    templates: { cpp17: state.templates.cpp17, c11: [] },
+  });
+  assert.equal(state.order[0], 'cpp17');
+  for (const item of [
+    { ...basic, label: ' 내 코드 ' },
+    { ...basic, code: ' ' },
+    { ...basic, code: 'x'.repeat(32769) },
+  ]) {
+    const invalid = prepareEditorSave(
+      { ...draft, templates: { cpp17: [...state.templates.cpp17, item] } },
+      catalog,
+    ).invalid;
+    assert.equal(invalid.id, 'cpp17');
+    assert.equal(invalid.index, 1);
+  }
+});

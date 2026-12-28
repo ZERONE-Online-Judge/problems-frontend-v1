@@ -18,6 +18,7 @@ export const problemsPages = {
   account: { path: '/problems/account', title: '내 계정' },
   submissions: { path: '/problems/submissions', title: '내 제출' },
   community: { path: '/problems/community', title: '커뮤니티' },
+  editor: { path: '/problems/editor', title: '코드 입력기' },
   communityCompose: { path: '/problems/community/new', title: '글쓰기' },
   communityThread: { path: '/problems/community/:postId', title: '커뮤니티' },
   review: { path: '/problems/review', title: '문제 공개 심사' },

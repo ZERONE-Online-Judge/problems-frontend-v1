@@ -1,0 +1,292 @@
+.editor-panels {
+  display: grid;
+  grid-template-columns: minmax(265px, 31%) minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+.editor-panels > .practice-card {
+  padding: clamp(16px, 2vw, 26px);
+}
+.editor-panels h2 {
+  font-size: 17px;
+  font-weight: 680;
+}
+.editor-panels p {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--practice-muted);
+}
+.editor-panels [role='alert'],
+.editor-notice[role='alert'] {
+  color: var(--zt-danger, #a42d3b);
+}
+.editor-notice {
+  font-size: 14px;
+  color: var(--zt-good, #007c63);
+}
+.editor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.editor-row strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.editor-appearance {
+  grid-column: 1 / -1;
+}
+#editor-themes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.editor-appearance .theme-option {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--practice-border);
+  border-radius: 12px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.editor-appearance .theme-option:hover {
+  border-color: var(--zt-accent-edge, #a39cef);
+}
+.editor-appearance .theme-option:has(:checked) {
+  border-color: var(--practice-accent);
+  box-shadow: 0 0 0 1px var(--practice-accent);
+  color: var(--practice-accent);
+  background: var(--zt-inset, #f5f4ff);
+}
+.editor-appearance .theme-option:has(:focus-visible) {
+  outline: 2px solid var(--zt-accent, #8173fb);
+  outline-offset: 3px;
+}
+.editor-appearance .theme-option input {
+  appearance: none;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--zt-edge, #b7bfd2);
+  border-radius: 50%;
+}
+.editor-appearance .theme-option input:focus-visible {
+  outline: none;
+}
+.editor-appearance .theme-option input:checked {
+  background: var(--zt-primary, var(--practice-accent));
+  border-color: var(--practice-accent);
+}
+.editor-appearance .theme-option input:checked::after {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  margin: 1px auto 0;
+  width: 6px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.editor-appearance .theme-label {
+  font-weight: 650;
+  font-size: 14px;
+  text-wrap: balance;
+  display: flex;
+  align-items: center;
+  padding: 0 38px 0 14px;
+  height: 42px;
+  border-top: 1px solid var(--practice-border);
+}
+.editor-appearance .theme-example {
+  display: grid;
+  padding: 12px 0;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  overflow: hidden;
+}
+.editor-appearance .theme-example code {
+  font:
+    13px/1.65 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre;
+}
+.editor-appearance .theme-example i {
+  color: var(--code-gutter);
+  font-style: normal;
+  display: inline-block;
+  width: 2.8em;
+  text-align: center;
+}
+.editor-appearance .theme-example b {
+  color: var(--code-keyword);
+  font-weight: inherit;
+}
+.editor-appearance .theme-example code:nth-child(2) {
+  background: var(--code-line);
+}
+.editor-appearance .theme-example code:nth-child(2) b {
+  color: var(--code-flow);
+}
+.editor-appearance .theme-example strong {
+  color: var(--code-fn);
+  font-weight: inherit;
+}
+.editor-appearance .theme-example em {
+  color: var(--code-variable);
+  font-style: normal;
+}
+.editor-appearance .theme-example u {
+  color: var(--code-number);
+  text-decoration: none;
+}
+#editor-languages {
+  margin: 15px -7px 0;
+  max-height: 540px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#editor-languages h3 {
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--practice-muted);
+}
+#editor-languages > div + div {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--practice-border);
+}
+.editor-language {
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+}
+.editor-language button {
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 6px 9px;
+  border-radius: 7px;
+}
+.editor-language button:hover:not(:disabled) {
+  background: var(--zt-hover, #f4f4fd);
+  color: var(--practice-accent);
+}
+.editor-language .language-name {
+  flex: 1;
+  justify-items: start;
+  text-align: left;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.editor-language .star {
+  color: var(--practice-muted);
+}
+.editor-language .star[aria-pressed='true'] {
+  color: var(--zt-warn, #bf7600);
+}
+.editor-language button:disabled {
+  cursor: default;
+  opacity: 0.36;
+}
+.editor-templates {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-block: 18px 8px;
+}
+.editor-templates button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.editor-templates button[aria-pressed='true'],
+.editor-language:has(.language-name[aria-pressed='true']) {
+  background: var(--zt-info-soft, #efefff);
+  color: var(--practice-accent);
+  border-color: var(--zt-accent-edge, #c7bef9);
+}
+.editor-label {
+  display: grid;
+  gap: 7px;
+  margin-block: 16px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.editor-label input {
+  width: 100%;
+  min-width: 0;
+  background: var(--zoj-surface-raised);
+  border: 1px solid var(--practice-border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.template-box .editor-row {
+  min-height: 40px;
+  margin-bottom: 6px;
+}
+.template-box .practice-button--danger {
+  margin-top: 14px;
+}
+@media (max-width: 960px) {
+  #editor-themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .editor-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #editor-languages {
+    max-height: 236px;
+  }
+  .editor-language button {
+    min-height: 44px;
+    min-width: 42px;
+  }
+  .editor-label input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 540px) {
+  #editor-themes {
+    gap: 9px;
+  }
+  .editor-appearance .theme-example code {
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+  .editor-appearance .theme-example i {
+    width: 2em;
+  }
+  .editor-appearance .theme-label {
+    padding: 0 28px 0 8px;
+    font-size: 12px;
+  }
+  .editor-appearance .theme-option input {
+    right: 7px;
+  }
+}
+@media (max-width: 365px) {
+  #editor-themes {
+    grid-template-columns: 1fr;
+  }
+  .editor-appearance .theme-example code {
+    font-size: 13px;
+  }
+}

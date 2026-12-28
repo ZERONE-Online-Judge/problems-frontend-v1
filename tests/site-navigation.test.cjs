@@ -52,6 +52,13 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
     window.document.querySelector('.zs-tabs [href$="/problems/bookmarks"]'),
     null,
   );
+  const nav = window.document.querySelector('zoj-site-nav');
+  const community = nav.querySelector('.zs-tabs [href$="/problems/community"]');
+  assert.equal(community.nextElementSibling.textContent, '코드 입력기');
+  nav.setAttribute('data-community-new', 'true');
+  assert.equal(community.querySelector('.community-new').textContent, 'NEW');
+  nav.removeAttribute('data-community-new');
+  assert.equal(community.querySelector('.community-new'), null);
   for (const [route, label] of [
     ['/', '문제집 홈'],
     ['/problems/steps?chapter=2', '단계별로 풀기'],
@@ -63,6 +70,7 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
     ['/problems/groups/abc', '그룹'],
     ['/problems/rankings?order=zoj', '랭킹'],
     ['/problems/community/abc', '커뮤니티'],
+    ['/problems/editor', '코드 입력기'],
     ['/problems/submissions', '제출 현황'],
     ['/problems/status/', '제출 현황'],
     ['/problems?state=marked', '문제 목록'],

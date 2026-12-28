@@ -26,6 +26,7 @@ const sections = {
     ['랭킹', '/problems/rankings', '활동'],
     ['그룹', '/problems/groups', '활동'],
     ['커뮤니티', '/problems/community', '활동'],
+    ['코드 입력기', '/problems/editor', '활동'],
     ['문제 제안', '/problems/publish', '활동'],
     ['티어 안내', '/problems/tiers', '이용 안내'],
     ['지원 언어', '/judge-status', '이용 안내'],
@@ -87,12 +88,29 @@ function link([title, href], active = false) {
   return a;
 }
 class SiteNavigation extends HTMLElement {
-  static observedAttributes = ['data-group-count', 'data-invitation-count'];
+  static observedAttributes = [
+    'data-group-count',
+    'data-invitation-count',
+    'data-community-new',
+  ];
   attributeChangedCallback() {
-    this.updateGroupCounts();
+    this.updateBadges();
   }
-  updateGroupCounts() {
+  updateBadges() {
     if (this.getAttribute('product') !== 'problems') return;
+    const community = url('problems', '/problems/community');
+    for (const link of this.querySelectorAll('a[href="' + community + '"]')) {
+      const existing = link.querySelector('.community-new');
+      if (this.getAttribute('data-community-new') !== 'true')
+        existing?.remove();
+      else if (!existing) {
+        const badge = document.createElement('span');
+        badge.className = 'community-new';
+        badge.setAttribute('aria-label', '새 글 있음');
+        badge.textContent = 'NEW';
+        link.append(badge);
+      }
+    }
     const href = url('problems', '/problems/groups');
     for (const link of this.querySelectorAll('a[href="' + href + '"]')) {
       for (const badge of link.querySelectorAll('.group-nav-count'))
@@ -170,7 +188,7 @@ class SiteNavigation extends HTMLElement {
         (product === 'problems' && /^\/problems\/\d+\/?$/.test(prevPath)) ||
         (product === 'editor' && /^\/problems\/[^/]+/.test(prevPath));
       tabs.replaceChildren(...(compact ? [] : local()));
-      this.updateGroupCounts();
+      this.updateBadges();
       const active = tabs.querySelector('[aria-current]');
       if (active)
         window.requestAnimationFrame(() => {
@@ -229,7 +247,7 @@ class SiteNavigation extends HTMLElement {
         '고객 지원',
         support.map((item) => link(item)),
       );
-      this.updateGroupCounts();
+      this.updateBadges();
     };
     const matches = () => {
       const q = field.value.trim().toLowerCase();
@@ -257,7 +275,7 @@ class SiteNavigation extends HTMLElement {
           ]),
         );
       results.replaceChildren(...filtered);
-      this.updateGroupCounts();
+      this.updateBadges();
     };
     const open = (isSearch) => {
       const title = isSearch ? '검색' : '전체 메뉴';

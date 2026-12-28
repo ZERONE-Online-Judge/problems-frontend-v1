@@ -8,6 +8,7 @@ export const solvedLogo = origin
 
 export type PersonalEditor = {
   account_id: string;
+  revision: number;
   theme?: import('@zoj/code-editor/theme').EditorTheme;
   order: string[];
   favorites: string[];
@@ -42,9 +43,12 @@ async function load<T>(
   return (await response.json()).data;
 }
 
+export const editorQueryKey = (owner: string) =>
+  ['practice', 'personal-editor', owner] as const;
+
 export function usePersonalEditor(owner: string) {
   return useQuery({
-    queryKey: ['practice', 'personal-editor', owner],
+    queryKey: editorQueryKey(owner),
     enabled: Boolean(
       origin && owner && !['anonymous', 'previous-session'].includes(owner),
     ),
