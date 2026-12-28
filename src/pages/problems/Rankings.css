@@ -11,18 +11,22 @@
   display: grid;
   gap: 16px;
 }
-.ranking-month {
+.ranking-period,
+.ranking-period-range {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
   font-variant-numeric: tabular-nums;
 }
-.ranking-month strong {
+.ranking-period {
+  flex-wrap: wrap;
+}
+.ranking-period strong {
   min-width: 6em;
   text-align: center;
+  text-wrap: balance;
 }
-.ranking-month button {
+.ranking-period button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -34,10 +38,10 @@
   font-weight: 600;
   color: var(--practice-accent);
 }
-.ranking-month button:enabled:hover {
+.ranking-period button:enabled:hover {
   background: var(--practice-tint);
 }
-.ranking-month button:disabled {
+.ranking-period button:disabled {
   color: var(--practice-muted);
   opacity: 0.45;
   cursor: default;
@@ -197,6 +201,13 @@
   }
 }
 @media (max-width: 520px) {
+  .ranking-period-range {
+    font-size: clamp(13px, 4vw, 14px);
+    gap: 6px;
+  }
+  .ranking-period-range button {
+    padding: 0 6px;
+  }
   .ranking-row {
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 9px 10px;

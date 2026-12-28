@@ -3618,6 +3618,12 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
       current_month: '2026-01',
       month,
       has_previous_month: month === '2026-01',
+      current_day: '2026-01-01',
+      day: search.get('day') ?? '2026-01-01',
+      has_previous_day: true,
+      current_week: '2025-12-29',
+      week: search.get('week') ?? '2025-12-29',
+      has_previous_week: true,
       items: [
         {
           handle: 'reader',
@@ -3629,6 +3635,8 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
           solved_ac_tier: '다이아 III',
           solved: 42,
           monthly_solved: month === '2026-01' ? 8 : 4,
+          daily_solved: 2,
+          weekly_solved: 6,
         },
       ],
     };
@@ -3666,4 +3674,27 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
   await click(button('이번 달'));
   assert.doesNotMatch(location(), /month=/);
   assert.match(row(), /월간 해결8문제/);
+  await click(button('일간 랭킹'));
+  const period = () =>
+    document.querySelector('.ranking-period strong').textContent;
+  assert.match(row(), /누적 해결42문제.*일간 해결2문제/);
+  assert.equal(period(), '2026년 1월 1일');
+  assert.ok(document.querySelector('[aria-label="다음 날"]').disabled);
+  await click(document.querySelector('[aria-label="전날"]'));
+  assert.equal(requests.at(-1).get('day'), '2025-12-31');
+  assert.equal(period(), '2025년 12월 31일');
+  await click(button('오늘'));
+  assert.doesNotMatch(location(), /day=/);
+  await click(document.querySelector('[aria-label="전날"]'));
+  await click(button('주간 랭킹'));
+  assert.doesNotMatch(location(), /day=/);
+  assert.equal(period(), '2025. 12. 29. ~ 2026. 1. 4.');
+  assert.match(row(), /주간 해결6문제/);
+  assert.ok(document.querySelector('[aria-label="다음 주"]').disabled);
+  await click(document.querySelector('[aria-label="이전 주"]'));
+  assert.equal(requests.at(-1).get('week'), '2025-12-22');
+  assert.equal(period(), '2025. 12. 22. ~ 12. 28.');
+  await click(document.querySelector('[aria-label="다음 주"]'));
+  assert.doesNotMatch(location(), /week=/);
+  assert.equal(period(), '2025. 12. 29. ~ 2026. 1. 4.');
 });

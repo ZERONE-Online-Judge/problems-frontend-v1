@@ -20,9 +20,37 @@ import {
 import './Rankings.css';
 
 type School = { id: string; name: string };
+const periods = {
+  daily: {
+    unit: 'day',
+    metric: 'daily_solved',
+    label: '일간 해결',
+    previous: '전날',
+    next: '다음 날',
+    today: '오늘',
+  },
+  weekly: {
+    unit: 'week',
+    metric: 'weekly_solved',
+    label: '주간 해결',
+    previous: '이전 주',
+    next: '다음 주',
+    today: '이번 주',
+  },
+  monthly: {
+    unit: 'month',
+    metric: 'monthly_solved',
+    label: '월간 해결',
+    previous: '이전 달',
+    next: '다음 달',
+    today: '이번 달',
+  },
+} as const;
+type Period = (typeof periods)[keyof typeof periods];
+type Unit = Period['unit'];
 type Result = { rank: number; solved: number } & (
   | (School & { members: number })
-  | {
+  | ({
       handle: string;
       service_admin?: boolean;
       zoj_tier: string;
@@ -30,17 +58,14 @@ type Result = { rank: number; solved: number } & (
       solved_ac_tier: string | null;
       solved_ac_score: number | null;
       schools: string[];
-      monthly_solved?: number;
-    }
+    } & Partial<Record<Period['metric'], number>>)
 );
 type RankingPage = {
   items: Result[];
   total: number;
   schools: School[];
-  month?: string;
-  current_month?: string;
-  has_previous_month?: boolean;
-};
+} & Partial<Record<Unit | `current_${Unit}`, string>> &
+  Partial<Record<`has_previous_${Unit}`, boolean>>;
 const modes = [
   [
     'overall',
@@ -51,6 +76,16 @@ const modes = [
     'solved',
     '문제 풀이',
     '해결한 공개 문제 수가 많은 순입니다. 같은 문제를 여러 번 풀어도 한 번만 셉니다.',
+  ],
+  [
+    'daily',
+    '일간 랭킹',
+    '한국 시간으로 자정부터 하루 동안 처음 해결한 공개 문제 수를 비교합니다. 이전에 해결한 문제는 다시 풀어도 집계되지 않습니다.',
+  ],
+  [
+    'weekly',
+    '주간 랭킹',
+    '한국 시간으로 월요일부터 일요일까지 처음 해결한 공개 문제 수를 비교합니다. 이전에 해결한 문제는 다시 풀어도 집계되지 않습니다.',
   ],
   [
     'monthly',
@@ -71,47 +106,63 @@ const modes = [
 const size = 30;
 const number = (n: number) => n.toLocaleString('ko-KR');
 
-function MonthNavigation({
-  month,
-  current,
-  hasPrevious,
+function PeriodNavigation({
+  period,
+  data,
   onChange,
 }: {
-  month: string;
-  current: string;
-  hasPrevious: boolean;
-  onChange: (month: string) => void;
+  period: Period;
+  data: RankingPage;
+  onChange: (value: string) => void;
 }) {
-  const [year, value] = month.split('-').map(Number);
+  const { unit } = period;
+  const selected = data[unit];
+  const current = data[`current_${unit}`];
+  if (!selected || !current) return null;
+  // Use the server's KST calendar dates regardless of the browser time zone.
+  const [year, month, day = 1] = selected.split('-').map(Number);
+  const date = (days: number, months = 0) =>
+    new Date(Date.UTC(year, month - 1 + months, day + days));
+  let label = `${year}년 ${month}월`;
+  if (unit === 'day') label += ` ${day}일`;
+  if (unit === 'week') {
+    const end = date(6);
+    const endYear =
+      end.getUTCFullYear() === year ? '' : `${end.getUTCFullYear()}. `;
+    label = `${year}. ${month}. ${day}. ~ ${endYear}${end.getUTCMonth() + 1}. ${end.getUTCDate()}.`;
+  }
   function move(delta: number) {
-    const date = new Date(Date.UTC(year, value - 1 + delta, 1));
-    const next = date.toISOString().slice(0, 7);
+    const target =
+      unit === 'month'
+        ? date(0, delta)
+        : date(delta * (unit === 'week' ? 7 : 1));
+    const next = target.toISOString().slice(0, unit === 'month' ? 7 : 10);
     onChange(next === current ? '' : next);
   }
   return (
-    <div className="ranking-month" role="group" aria-label="집계 월">
-      <button
-        type="button"
-        aria-label="이전 달"
-        disabled={!hasPrevious}
-        onClick={() => move(-1)}
-      >
-        <ChevronLeft size={18} aria-hidden />
-      </button>
-      <strong aria-live="polite">
-        {year}년 {value}월
-      </strong>
-      <button
-        type="button"
-        aria-label="다음 달"
-        disabled={month >= current}
-        onClick={() => move(1)}
-      >
-        <ChevronRight size={18} aria-hidden />
-      </button>
-      {month !== current && (
+    <div className="ranking-period" role="group" aria-label="집계 기간">
+      <div className="ranking-period-range">
+        <button
+          type="button"
+          aria-label={period.previous}
+          disabled={!data[`has_previous_${unit}`]}
+          onClick={() => move(-1)}
+        >
+          <ChevronLeft size={18} aria-hidden />
+        </button>
+        <strong aria-live="polite">{label}</strong>
+        <button
+          type="button"
+          aria-label={period.next}
+          disabled={selected >= current}
+          onClick={() => move(1)}
+        >
+          <ChevronRight size={18} aria-hidden />
+        </button>
+      </div>
+      {selected !== current && (
         <button type="button" onClick={() => onChange('')}>
-          이번 달
+          {period.today}
         </button>
       )}
     </div>
@@ -123,8 +174,11 @@ export default function Rankings({ handle }: { handle?: string | null }) {
   const [order, , description] =
     modes.find(([key]) => key === params.get('order')) ?? modes[0];
   const grouped = order === 'schools';
-  const monthly = order === 'monthly';
-  const month = monthly ? params.get('month') : null;
+  const period =
+    order === 'daily' || order === 'weekly' || order === 'monthly'
+      ? periods[order]
+      : null;
+  const selected = period ? params.get(period.unit) : null;
   const page = Math.max(
     0,
     Math.min(1000000, Math.trunc(Number(params.get('page')) || 1) - 1),
@@ -141,13 +195,13 @@ export default function Rankings({ handle }: { handle?: string | null }) {
     setParams(next);
   }
   const query = useQuery({
-    queryKey: ['practice', 'rankings', order, month, school, q, page],
+    queryKey: ['practice', 'rankings', order, selected, school, q, page],
     queryFn: ({ signal }) =>
       requestProblems<RankingPage>(
         '/rankings?' +
           new URLSearchParams({
             order,
-            ...(month && { month }),
+            ...(period && selected && { [period.unit]: selected }),
             school,
             q,
             offset: String(page * size),
@@ -175,6 +229,8 @@ export default function Rankings({ handle }: { handle?: string | null }) {
               onClick={() =>
                 change({
                   order: value,
+                  day: '',
+                  week: '',
                   month: '',
                   school: value === 'schools' ? '' : school,
                   q: grouped || value === 'schools' ? '' : q,
@@ -186,12 +242,11 @@ export default function Rankings({ handle }: { handle?: string | null }) {
           ))}
         </nav>
         <div className="ranking-controls">
-          {monthly && data?.month && data.current_month && (
-            <MonthNavigation
-              month={data.month}
-              current={data.current_month}
-              hasPrevious={!!data.has_previous_month}
-              onChange={(month) => change({ month })}
+          {period && data && (
+            <PeriodNavigation
+              period={period}
+              data={data}
+              onChange={(value) => change({ [period.unit]: value })}
             />
           )}
           <p>{description}</p>
@@ -250,6 +305,8 @@ export default function Rankings({ handle }: { handle?: string | null }) {
                 <ol className="ranking-list">
                   {data.items.map((row) => {
                     const person = 'handle' in row;
+                    const periodSolved =
+                      person && period ? row[period.metric] : undefined;
                     const ac = order === 'solved_ac';
                     const tier = person
                       ? ac
@@ -306,12 +363,10 @@ export default function Rankings({ handle }: { handle?: string | null }) {
                                   <strong>{number(rating ?? 0)}점</strong>
                                 </span>
                               )}
-                              {monthly && row.monthly_solved !== undefined && (
+                              {period && periodSolved !== undefined && (
                                 <span>
-                                  <small>월간 해결</small>
-                                  <strong>
-                                    {number(row.monthly_solved)}문제
-                                  </strong>
+                                  <small>{period.label}</small>
+                                  <strong>{number(periodSolved)}문제</strong>
                                 </span>
                               )}
                             </div>
@@ -352,8 +407,8 @@ export default function Rankings({ handle }: { handle?: string | null }) {
                 <div className="practice-state" role="status">
                   {q || school
                     ? '조건에 맞는 결과가 없습니다.'
-                    : monthly
-                      ? '이 달에 처음 해결한 공개 문제가 없습니다.'
+                    : period
+                      ? '이 기간에 처음 해결한 공개 문제가 없습니다.'
                       : '아직 표시할 순위가 없습니다.'}
                 </div>
               )}
