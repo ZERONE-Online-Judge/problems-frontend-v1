@@ -1,4 +1,3 @@
-import { BookOpen } from 'lucide-react';
 import { useWorkbookTitle } from '@/pages/workbooks/useWorkbookTitle';
 import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
@@ -19,19 +18,16 @@ type ProblemsOverview = { problem_count: number; workbook_count: number };
 const shortcuts = [
   {
     name: '그룹',
-    icon: 'people',
     description: '스터디에서 풀 문제를 함께 골라 보세요.',
     path: '/problems/groups',
   },
   {
     name: '커뮤니티',
-    icon: 'list',
     description: '막히는 부분을 질문하고 풀이를 나눠 보세요.',
     path: '/problems/community',
   },
   {
     name: '제출 현황',
-    icon: 'clock',
     description: '채점 결과와 실행 시간, 메모리를 확인하세요.',
     path: '/problems/status',
   },
@@ -79,7 +75,9 @@ export function ProblemsHome() {
             </Link>
           </div>
         </div>
-        <div className="zh-art" aria-hidden="true" />
+        <div className="zh-visual" aria-hidden="true">
+          <PathExample />
+        </div>
       </header>
       <div className="zh-wrap zh-dashboard">
         <section aria-labelledby="problems-home-books">
@@ -97,7 +95,6 @@ export function ProblemsHome() {
                 {books.data.items.map((book) => (
                   <li key={book.id}>
                     <div className="home-workbook-card solver-link-card">
-                      <BookOpen aria-hidden size={20} />
                       <Link
                         className="solver-card-link"
                         to={workbookPath(book.id)}
@@ -141,10 +138,9 @@ export function ProblemsHome() {
             <h2 id="problems-home-links">서비스 바로가기</h2>
           </div>
           <ul className="zh-rows">
-            {shortcuts.map(({ name, icon, description, path }) => (
+            {shortcuts.map(({ name, description, path }) => (
               <li key={path}>
                 <Link className="home-shortcut" to={path}>
-                  <InterfaceIcon name={icon} size={20} />
                   <h3>{name}</h3>
                   <p>{description}</p>
                   <InterfaceIcon name="arrowRight" size={16} />
@@ -155,5 +151,81 @@ export function ProblemsHome() {
         </section>
       </div>
     </div>
+  );
+}
+
+// S → B → C → T is the shortest route, with a total weight of 6.
+function PathExample() {
+  return (
+    <svg viewBox="0 0 480 240" className="home-path" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="2">
+        <path
+          opacity=".28"
+          d="M34 120 158 40H322L446 120 322 200H158V40M322 40V200"
+        />
+        <path className="home-route" d="M34 120 158 200 322 40 446 120" />
+      </g>
+      <g className="home-weights">
+        <text x="82" y="69">
+          5
+        </text>
+        <text x="240" y="26">
+          4
+        </text>
+        <text x="140" y="120">
+          6
+        </text>
+        <text x="340" y="120">
+          5
+        </text>
+        <text x="240" y="217">
+          6
+        </text>
+        <text x="398" y="171">
+          3
+        </text>
+        <g className="home-route-cost">
+          <text x="82" y="171">
+            2
+          </text>
+          <text x="222" y="106">
+            1
+          </text>
+          <text x="398" y="69">
+            3
+          </text>
+        </g>
+      </g>
+      <g className="home-vertices">
+        <circle cx="158" cy="40" r="21" />
+        <circle cx="322" cy="200" r="21" />
+        <text x="158" y="40">
+          A
+        </text>
+        <text x="322" y="200">
+          D
+        </text>
+        <g className="home-route-cost">
+          <circle cx="158" cy="200" r="21" />
+          <circle cx="322" cy="40" r="21" />
+          <text x="158" y="200">
+            B
+          </text>
+          <text x="322" y="40">
+            C
+          </text>
+        </g>
+        <g className="home-endpoints">
+          <circle cx="34" cy="120" r="26" />
+          <circle cx="446" cy="120" r="26" />
+          <text x="34" y="120">
+            S
+          </text>
+          <text x="446" y="120">
+            T
+          </text>
+        </g>
+      </g>
+    </svg>
   );
 }
