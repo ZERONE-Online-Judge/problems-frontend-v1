@@ -1,9 +1,9 @@
 import CommunityGuide from './CommunityGuide';
-import { PostModeration } from './CommunityModeration';
+import { EntryMenu } from './CommunityModeration';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bookmark, ChevronDown, Pencil, ThumbsUp, Trash2 } from 'lucide-react';
+import { Bookmark, ChevronDown, ThumbsUp } from 'lucide-react';
 import ProfileAvatar from '@/components/common/ProfileAvatar';
 import AccountHandle from '@/components/common/AccountHandle';
 import SubmissionTime from '@/components/problem/SubmissionTime';
@@ -17,9 +17,10 @@ import {
   type CommunityPost,
   type CommunityComment,
   type CommentSort,
+  type CommentPosition,
 } from '@/domains/practice/api';
 import useConfirmation from '@/shared/ui/useConfirmation';
-import { FilePicker, Media } from './BoardMedia';
+import { FilePicker, Media, MediaAccess } from './BoardMedia';
 import {
   ProblemsGate,
   ProblemsPager,
@@ -47,8 +48,6 @@ function Byline({
   onEdit: () => void;
 }) {
   const { author_handle: handle } = entry;
-  const name =
-    'comment_id' in entry ? (entry.root_id ? '답글' : '댓글') : '게시글';
   return (
     <div className="board-byline">
       <AccountHandle user={entry} handle={handle}>
@@ -58,32 +57,20 @@ function Byline({
         <span className="board-op">글쓴이</span>
       )}
       <SubmissionTime value={entry.created_at} label="작성 시간" />
+      {'comment_id' in entry && entry.hidden && (
+        <span className="board-op">비공개</span>
+      )}
       {entry.edited_at && <span>수정됨</span>}
-      {actions.token && (entry.can_edit || entry.can_delete) && (
-        <div className="board-tools">
-          {entry.can_edit && (
-            <button
-              type="button"
-              aria-label={name + ' 수정'}
-              onClick={onEdit}
-              disabled={actions.deleting}
-            >
-              <Pencil size={14} />
-              수정
-            </button>
-          )}
-          {entry.can_delete && (
-            <button
-              type="button"
-              aria-label={name + ' 삭제'}
-              onClick={() => void actions.remove(entry)}
-              disabled={actions.deleting}
-            >
-              <Trash2 size={14} />
-              삭제
-            </button>
-          )}
-        </div>
+      {actions.token && (
+        <EntryMenu
+          entry={entry}
+          postId={actions.postId}
+          token={actions.token}
+          refresh={actions.refresh}
+          onEdit={onEdit}
+          deleting={actions.deleting}
+          onDelete={() => void actions.remove(entry)}
+        />
       )}
     </div>
   );
@@ -137,6 +124,34 @@ function Reaction({
       {mutation.isError && <span role="alert">{name} 처리 실패</span>}
     </>
   );
+}
+
+// Older browsers keep rows=1 even when the content wraps.
+function fitComment(input: HTMLTextAreaElement | null) {
+  if (
+    !input ||
+    typeof ResizeObserver === 'undefined' ||
+    window.CSS?.supports('field-sizing', 'content')
+  )
+    return;
+  const resize = () => {
+    input.style.height = 'auto';
+    input.style.height =
+      input.scrollHeight + (input.offsetHeight - input.clientHeight) + 'px';
+  };
+  let width = input.offsetWidth;
+  const observer = new ResizeObserver(() => {
+    if (width === input.offsetWidth) return;
+    width = input.offsetWidth;
+    resize();
+  });
+  resize();
+  observer.observe(input);
+  input.addEventListener('input', resize);
+  return () => {
+    input.removeEventListener('input', resize);
+    observer.disconnect();
+  };
 }
 
 function Editor({
@@ -215,7 +230,11 @@ function Editor({
       </div>
     );
   return (
-    <CommunityGuide token={actions.token!} leave={cancel}>
+    <CommunityGuide
+      token={actions.token!}
+      leave={cancel}
+      posting={Boolean(isPost)}
+    >
       <form
         className="board-editor"
         onSubmit={(e) => {
@@ -245,7 +264,8 @@ function Editor({
           required
           aria-label={isPost ? '본문' : target ? '답글 작성' : '댓글 작성'}
           placeholder={target ? '답글을 남겨 보세요' : '댓글을 남겨 보세요'}
-          rows={isPost ? 6 : active ? 2 : 1}
+          ref={isPost ? undefined : fitComment}
+          rows={isPost ? 6 : 1}
           maxLength={isPost ? 10000 : 4000}
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -306,6 +326,13 @@ function Content({ entry }: { entry: Entry }) {
   );
 }
 
+function revealTarget(node: HTMLDivElement | null) {
+  if (node && window.location.hash === '#' + node.id) {
+    node.dataset.reportTarget = 'true';
+    requestAnimationFrame(() => node.scrollIntoView?.({ block: 'center' }));
+  }
+}
+
 function Comment({
   entry,
   actions,
@@ -319,67 +346,75 @@ function Comment({
   const close = () => setMode(null);
   if (entry.deleted) return <p className="board-deleted">삭제된 댓글입니다.</p>;
   return (
-    <div className="board-comment">
-      <ProfileAvatar
-        className="board-avatar"
-        handle={entry.author_handle}
-        profile={entry}
-      />
-      <div>
-        <Byline
-          entry={entry}
-          actions={actions}
-          onEdit={() => setMode('edit')}
+    <MediaAccess token={entry.hidden ? actions.token : undefined}>
+      <div
+        className="board-comment"
+        id={'comment-' + entry.comment_id}
+        ref={revealTarget}
+      >
+        <ProfileAvatar
+          className="board-avatar"
+          handle={entry.author_handle}
+          profile={entry}
         />
-        {mode === 'edit' ? (
-          <Editor
+        <div>
+          <Byline
+            entry={entry}
             actions={actions}
-            edit={entry}
-            onDone={close}
-            onClose={close}
+            onEdit={() => setMode('edit')}
           />
-        ) : (
-          <>
-            <Content entry={entry} />
-            <div className="board-comment-actions">
-              <Reaction actions={actions} entry={entry} />
-              {actions.token && (
-                <button
-                  type="button"
-                  aria-expanded={mode === 'reply'}
-                  onClick={() => setMode(mode === 'reply' ? null : 'reply')}
-                >
-                  답글
-                </button>
+          {mode === 'edit' ? (
+            <Editor
+              actions={actions}
+              edit={entry}
+              onDone={close}
+              onClose={close}
+            />
+          ) : (
+            <>
+              <Content entry={entry} />
+              <div className="board-comment-actions">
+                <Reaction actions={actions} entry={entry} />
+                {actions.token && (
+                  <button
+                    type="button"
+                    aria-expanded={mode === 'reply'}
+                    onClick={() => setMode(mode === 'reply' ? null : 'reply')}
+                  >
+                    답글
+                  </button>
+                )}
+              </div>
+              {mode === 'reply' && (
+                <Editor
+                  actions={actions}
+                  target={entry}
+                  onDone={() => {
+                    close();
+                    onReplied();
+                  }}
+                  onClose={close}
+                />
               )}
-            </div>
-            {mode === 'reply' && (
-              <Editor
-                actions={actions}
-                target={entry}
-                onDone={() => {
-                  close();
-                  onReplied();
-                }}
-                onClose={close}
-              />
-            )}
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </MediaAccess>
   );
 }
 
 function Branch({
   root,
+  replyIndex = 0,
   actions,
 }: {
   root: CommunityComment;
+  replyIndex?: number;
   actions: Actions;
 }) {
   const [open, setOpen] = useState(true);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(Math.floor(replyIndex / replySize));
   const count = root.reply_count || 0;
   const current = Math.min(page, Math.max(0, Math.ceil(count / replySize) - 1));
   const query = useQuery({
@@ -423,36 +458,38 @@ function Branch({
             답글 {count}개{open ? ' 접기' : ''}
           </button>
           {open && (
-            <div className="board-replies">
-              {query.isPending ? (
-                <p role="status">답글을 불러오는 중입니다.</p>
-              ) : query.isError ? (
-                <ProblemsError
-                  error={query.error}
-                  message="답글을 불러오지 못했습니다"
-                  onRetry={() => void query.refetch()}
-                />
-              ) : (
-                <>
-                  {query.data.items.map((reply) => (
-                    <Comment
-                      key={reply.comment_id}
-                      entry={reply}
-                      actions={actions}
-                      onReplied={showAnswer}
-                    />
-                  ))}
-                  <ProblemsPager
-                    page={current}
-                    pageSize={replySize}
-                    count={query.data.items.length}
-                    total={query.data.total}
-                    onPageChange={setPage}
-                    label="답글 페이지 이동"
+            <MediaAccess token={root.hidden ? actions.token : undefined}>
+              <div className="board-replies">
+                {query.isPending ? (
+                  <p role="status">답글을 불러오는 중입니다.</p>
+                ) : query.isError ? (
+                  <ProblemsError
+                    error={query.error}
+                    message="답글을 불러오지 못했습니다"
+                    onRetry={() => void query.refetch()}
                   />
-                </>
-              )}
-            </div>
+                ) : (
+                  <>
+                    {query.data.items.map((reply) => (
+                      <Comment
+                        key={reply.comment_id}
+                        entry={reply}
+                        actions={actions}
+                        onReplied={showAnswer}
+                      />
+                    ))}
+                    <ProblemsPager
+                      page={current}
+                      pageSize={replySize}
+                      count={query.data.items.length}
+                      total={query.data.total}
+                      onPageChange={setPage}
+                      label="답글 페이지 이동"
+                    />
+                  </>
+                )}
+              </div>
+            </MediaAccess>
           )}
         </>
       )}
@@ -461,6 +498,7 @@ function Branch({
 }
 
 export default function Discussion({
+  position,
   post,
   comments,
   access,
@@ -471,6 +509,7 @@ export default function Discussion({
   onRootDeleted,
   pager,
 }: {
+  position?: CommentPosition;
   post: CommunityPost;
   comments: CommunityComment[];
   access: ProblemsAccess;
@@ -554,9 +593,6 @@ export default function Discussion({
             onEdit={() => setEditing(true)}
           />
         </div>
-        {!editing && token && post.can_moderate && (
-          <PostModeration post={post} token={token} refresh={refresh} />
-        )}
         {editing ? (
           <Editor
             actions={actions}
@@ -609,7 +645,16 @@ export default function Discussion({
         </ProblemsGate>
         <ul className="board-comments">
           {comments.map((comment) => (
-            <Branch key={comment.comment_id} root={comment} actions={actions} />
+            <Branch
+              key={comment.comment_id}
+              root={comment}
+              actions={actions}
+              replyIndex={
+                position?.root_id === comment.comment_id
+                  ? position.reply_index
+                  : 0
+              }
+            />
           ))}
         </ul>
         {pager}

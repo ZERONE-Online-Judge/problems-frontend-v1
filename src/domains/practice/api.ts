@@ -23,6 +23,7 @@ export type AvatarFields = {
 };
 
 export type ProblemsAccount = AvatarFields & {
+  can_manage_community?: boolean;
   solved_available?: boolean;
   handle: string | null;
   service_admin?: boolean;
@@ -182,6 +183,9 @@ export type CommunityAttachment = {
 };
 export type CommentSort = 'latest' | 'popular' | 'oldest';
 type EntryInfo = AvatarFields & {
+  hidden?: boolean;
+  can_moderate?: boolean;
+  has_reported?: boolean;
   can_edit: boolean;
   edited_at: string | null;
   attachments: CommunityAttachment[];
@@ -189,8 +193,6 @@ type EntryInfo = AvatarFields & {
   like_count: number;
 };
 export type CommunityPost = EntryInfo & {
-  hidden?: boolean;
-  can_moderate?: boolean;
   pinned?: boolean;
   can_move_up?: boolean;
   can_move_down?: boolean;
@@ -571,6 +573,7 @@ type GuideStatus = {
   version: number;
   accepted: boolean;
   posting_restricted?: boolean;
+  comments_restricted?: boolean;
 };
 export function getCommunityGuide(token: string, signal: AbortSignal) {
   return request<GuideStatus>('/community/guide', { token, signal });
@@ -628,6 +631,29 @@ export function listCommunityPosts(
     token,
     signal,
   });
+}
+
+export type CommentPosition = {
+  root_id: string;
+  comment_index: number;
+  reply_index: number;
+};
+
+export function getCommentPosition(
+  postId: string,
+  id: string,
+  token: string,
+  signal: AbortSignal,
+) {
+  return request<CommentPosition>(
+    postsPath +
+      '/' +
+      encodeURIComponent(postId) +
+      '/comments/' +
+      encodeURIComponent(id) +
+      '/position',
+    { token, signal },
+  );
 }
 
 export function getCommunityPost(

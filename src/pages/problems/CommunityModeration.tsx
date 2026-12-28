@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LockKeyhole, LockKeyholeOpen, UserRoundMinus } from 'lucide-react';
-import { requestProblems, type CommunityPost } from '@/domains/practice/api';
+import { Ellipsis, Flag } from 'lucide-react';
+import Select from '@/shared/ui/Select';
+import {
+  requestProblems,
+  type CommunityPost,
+  type CommunityComment,
+} from '@/domains/practice/api';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import ModalDialog, { ModalButton } from '@/shared/ui/ModalDialog';
 import useConfirmation from '@/shared/ui/useConfirmation';
@@ -11,6 +16,7 @@ import { ProblemsError, ProblemsLoading } from './parts';
 const path = '/community/posting-restrictions';
 type Restriction = {
   restriction_id: string;
+  comments?: boolean;
   handle: string;
   created_at: string;
 };
@@ -24,24 +30,31 @@ function useRestrict(token: string) {
   const client = useQueryClient();
   const { confirm, dialog } = useConfirmation();
   const mutation = useMutation({
-    mutationFn: (body: { handle: string; post_id?: string }) =>
-      requestProblems(path, { token, method: 'POST', body }),
+    mutationFn: (body: {
+      handle: string;
+      post_id?: string;
+      comment_id?: string;
+    }) => requestProblems(path, { token, method: 'POST', body }),
     onSuccess: () => client.invalidateQueries({ queryKey: key(token) }),
   });
-  async function restrict(handle: string, post_id?: string) {
+  async function restrict(
+    handle: string,
+    post_id?: string,
+    comment_id?: string,
+  ) {
     if (!handle || mutation.isPending) return;
     if (
       await confirm(
-        '@' +
-          handle +
-          ' 님의 게시글 작성과 수정을 제한할까요? 글 읽기와 댓글 작성은 계속 가능합니다.',
+        comment_id
+          ? `@${handle} 님의 커뮤니티 게시글과 댓글, 답글 작성 및 수정을 제한할까요?`
+          : `@${handle} 님의 게시글 작성과 수정을 제한할까요? 글 읽기와 댓글 작성은 계속 가능합니다.`,
         {
           title: '글쓰기 제한',
           confirmLabel: '제한하기',
         },
       )
     )
-      mutation.mutate({ handle, post_id });
+      mutation.mutate({ handle, post_id, comment_id });
   }
   return { restrict, dialog, mutation };
 }
@@ -97,7 +110,7 @@ function RestrictionDialog({
         size="md"
         title="글쓰기 관리"
         onClose={onClose}
-        description="게시글 작성과 수정을 제한합니다. 댓글은 작성할 수 있습니다."
+        description="아이디로 직접 등록하면 게시글 작성과 수정만 제한합니다."
       >
         <form
           className="board-restriction-form"
@@ -143,6 +156,7 @@ function RestrictionDialog({
               <li key={item.restriction_id}>
                 <div>
                   <strong>@{item.handle}</strong>{' '}
+                  <span>{item.comments ? '게시글·댓글·답글' : '게시글'}</span>{' '}
                   <SubmissionTime value={item.created_at} label="제한 시각" />
                 </div>
                 <ModalButton
@@ -164,35 +178,59 @@ function RestrictionDialog({
   );
 }
 
-export function PostModeration({
-  post,
+export function EntryMenu({
+  entry,
+  postId,
   token,
   refresh,
+  deleting,
+  onDelete,
+  onEdit,
 }: {
-  post: CommunityPost;
+  entry: CommunityPost | CommunityComment;
+  postId: string;
   token: string;
   refresh: () => Promise<void>;
+  deleting: boolean;
+  onDelete: () => void;
+  onEdit: () => void;
 }) {
   const { restrict, dialog, mutation } = useRestrict(token);
+  const comment = 'comment_id' in entry ? entry : undefined;
+  const name = comment ? (comment.root_id ? '답글' : '댓글') : '게시글';
+  const subject = comment
+    ? comment.reply_count
+      ? '이 댓글과 답글, 첨부파일을'
+      : '이 ' + name + '과 첨부파일을'
+    : '게시글과 댓글, 첨부파일을';
+  const endpoint =
+    '/community/posts/' +
+    encodeURIComponent(postId) +
+    (comment ? '/comments/' + encodeURIComponent(comment.comment_id) : '');
   const visibility = useConfirmation();
   const toggle = useMutation({
     mutationFn: () =>
-      requestProblems(
-        '/community/posts/' + encodeURIComponent(post.post_id) + '/visibility',
-        { token, method: 'PUT', body: { hidden: !post.hidden } },
-      ),
+      requestProblems(endpoint + '/visibility', {
+        token,
+        method: 'PUT',
+        body: { hidden: !entry.hidden },
+      }),
     onSuccess: refresh,
   });
-  const label = post.hidden ? '다시 공개' : '비공개로 전환';
-  const Icon = post.hidden ? LockKeyholeOpen : LockKeyhole;
+  const label = entry.hidden ? '다시 공개' : '비공개로 전환';
+  const [reporting, setReporting] = useState(false);
   async function change() {
     if (
       await visibility.confirm(
-        post.hidden
-          ? '게시글과 댓글, 첨부파일을 다시 공개할까요?'
-          : '게시글과 댓글, 첨부파일을 서비스 운영자만 볼 수 있도록 변경할까요?',
+        entry.hidden
+          ? subject +
+              ' 다시 공개할까요?' +
+              (comment?.root_id
+                ? ' 원 댓글이나 게시글이 비공개이면 답글도 계속 숨겨집니다.'
+                : ' 따로 비공개로 설정한 항목은 그대로 유지됩니다.')
+          : subject + ' 커뮤니티 관리자만 볼 수 있도록 변경할까요?',
         {
-          title: '게시글 공개 설정',
+          title: name + ' 공개 설정',
           confirmLabel: label,
           tone: 'primary',
         },
@@ -200,33 +238,155 @@ export function PostModeration({
     )
       toggle.mutate();
   }
+  function choose(action: string) {
+    switch (action) {
+      case 'edit':
+        return onEdit();
+      case 'delete':
+        return onDelete();
+      case 'visibility':
+        return void change();
+      case 'restrict':
+        return void restrict(entry.author_handle, postId, comment?.comment_id);
+      case 'report':
+        return setReporting(true);
+    }
+  }
   return (
-    <div className="board-moderation">
+    <>
       {dialog}
       {visibility.dialog}
-      <button
-        type="button"
-        className="practice-button practice-button--compact"
-        disabled={toggle.isPending}
-        onClick={() => void change()}
-      >
-        <Icon size={14} aria-hidden />
-        {label}
-      </button>
-      {!post.can_edit && (
-        <button
-          type="button"
-          className="practice-button practice-button--compact"
-          disabled={mutation.isPending || mutation.isSuccess}
-          onClick={() => void restrict(post.author_handle, post.post_id)}
-        >
-          <UserRoundMinus size={14} aria-hidden />
-          {mutation.isSuccess ? '작성자 글쓰기 제한됨' : '작성자 글쓰기 제한'}
-        </button>
-      )}
       {(mutation.error || toggle.error) && (
         <span role="alert">{(mutation.error || toggle.error)?.message}</span>
       )}
-    </div>
+      <div className="board-tools">
+        <Select
+          actionTrigger={<Ellipsis aria-hidden size={20} />}
+          aria-label={name + ' 더보기'}
+          title={name + ' 더보기'}
+          value=""
+          disabled={deleting || toggle.isPending || mutation.isPending}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option hidden value="" />
+          {entry.can_edit && <option value="edit">수정</option>}
+          {entry.can_moderate && <option value="visibility">{label}</option>}
+          {entry.can_moderate && !entry.can_edit && (
+            <option value="restrict" disabled={mutation.isSuccess}>
+              {mutation.isSuccess
+                ? '작성자 글쓰기 제한됨'
+                : '작성자 글쓰기 제한'}
+            </option>
+          )}
+          {entry.can_delete && <option value="delete">삭제</option>}
+          {!entry.can_edit && !entry.can_moderate && (
+            <option value="report" disabled={entry.has_reported}>
+              {entry.has_reported ? '신고 접수됨' : '신고하기'}
+            </option>
+          )}
+        </Select>
+      </div>
+      {reporting && (
+        <ReportDialog
+          name={name}
+          token={token}
+          postId={postId}
+          commentId={comment?.comment_id}
+          refresh={refresh}
+          close={() => setReporting(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function ReportDialog({
+  name,
+  token,
+  postId,
+  commentId,
+  refresh,
+  close,
+}: {
+  name: string;
+  token: string;
+  postId: string;
+  commentId?: string;
+  refresh: () => Promise<void>;
+  close: () => void;
+}) {
+  const formId = useId();
+  const [reason, setReason] = useState('');
+  const report = useMutation({
+    mutationFn: () =>
+      requestProblems(
+        '/community/posts/' + encodeURIComponent(postId) + '/reports',
+        {
+          token,
+          method: 'POST',
+          body: { comment_id: commentId, reason: reason.trim() },
+        },
+      ),
+    onSuccess: refresh,
+  });
+  return (
+    <ModalDialog
+      title={report.isSuccess ? '신고를 접수했습니다' : name + ' 신고'}
+      icon={<Flag size={18} aria-hidden />}
+      onClose={report.isPending ? undefined : close}
+      footer={
+        report.isSuccess ? (
+          <ModalButton onClick={close}>확인</ModalButton>
+        ) : (
+          <>
+            <ModalButton onClick={close} disabled={report.isPending}>
+              취소
+            </ModalButton>
+            <ModalButton
+              form={formId}
+              type="submit"
+              tone="primary"
+              disabled={!reason.trim() || report.isPending}
+            >
+              {report.isPending ? '접수 중' : '신고 접수'}
+            </ModalButton>
+          </>
+        )
+      }
+    >
+      {report.isSuccess ? (
+        <p className="zoj-modal-copy" role="status">
+          운영자가 신고 내용을 확인한 후 처리합니다.
+        </p>
+      ) : (
+        <form
+          id={formId}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (reason.trim() && !report.isPending) report.mutate();
+          }}
+        >
+          <label className="practice-field">
+            신고 사유
+            <textarea
+              autoFocus
+              required
+              rows={4}
+              maxLength={500}
+              placeholder="어떤 점이 커뮤니티 가이드에 어긋나는지 알려 주세요."
+              value={reason}
+              disabled={report.isPending}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          {report.isError && (
+            <ProblemsError
+              error={report.error}
+              message="신고를 접수하지 못했습니다"
+            />
+          )}
+        </form>
+      )}
+    </ModalDialog>
   );
 }

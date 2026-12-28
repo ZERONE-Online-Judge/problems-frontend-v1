@@ -208,8 +208,16 @@
   background: var(--zt-inset, #f0efff);
   border-color: var(--zt-accent-edge, #ccc7ff);
 }
-.board-tools button:last-child:hover {
-  color: var(--zt-danger, #b21f47);
+.board-tools .zoj-action-trigger {
+  justify-content: center;
+  width: 34px;
+  min-height: 32px;
+  border-radius: 8px;
+}
+.board-tools
+  .zoj-action-trigger:is(:hover, :focus-visible, [data-open='true']) {
+  background: var(--practice-tint);
+  color: var(--practice-accent);
 }
 .board-sheet .board-mark[aria-pressed='true'],
 .board-sheet button:not(:disabled):is(.board-mark, .board-expand):hover,
@@ -267,6 +275,7 @@
   margin-top: 3px;
 }
 .board-comment-actions {
+  flex-wrap: wrap;
   gap: 18px;
   margin-top: 4px;
 }
@@ -307,6 +316,11 @@
 .board-replies .board-avatar {
   font-size: 13px;
 }
+.board-comment[data-report-target] {
+  background: var(--practice-tint);
+  box-shadow: 0 0 0 6px var(--practice-tint);
+  border-radius: 6px;
+}
 .board-deleted {
   font-size: 14px;
   color: var(--quiet);
@@ -333,6 +347,15 @@
   font-weight: 660;
 }
 .board-editor textarea[rows='1'] {
+  --row-height: max(32px, var(--avatar));
+  box-sizing: border-box;
+  line-height: 24px;
+  min-height: var(--row-height);
+  max-height: calc(var(--row-height) + 9 * 24px);
+  --inset: calc((var(--row-height) - 24px) / 2);
+  padding-block: var(--inset) calc(var(--inset) - 1px);
+  field-sizing: content;
+  overflow-y: auto;
   resize: none;
 }
 .board-editor textarea:focus,
@@ -615,9 +638,6 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-.board-article > .board-moderation {
-  margin-block: 12px;
 }
 .board-restriction-form {
   margin-bottom: 20px;

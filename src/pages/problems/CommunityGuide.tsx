@@ -68,11 +68,16 @@ export default function CommunityGuide({
     return (
       <ProblemsLoading>커뮤니티 이용 동의를 확인하고 있습니다.</ProblemsLoading>
     );
-  if (posting && status.data.posting_restricted)
+  if (
+    status.data.comments_restricted ||
+    (posting && status.data.posting_restricted)
+  )
     return (
       <div className="practice-state">
         <p role="alert">
-          운영자가 게시글 작성을 제한했습니다. 글 읽기와 댓글 작성은 가능합니다.
+          {status.data.comments_restricted
+            ? '운영자가 게시글과 댓글, 답글 작성 및 수정을 제한했습니다.'
+            : '운영자가 게시글 작성을 제한했습니다. 글 읽기와 댓글 작성은 가능합니다.'}
         </p>
         <button type="button" className="practice-button" onClick={leave}>
           돌아가기

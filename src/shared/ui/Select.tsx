@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useId,
   useImperativeHandle,
@@ -7,6 +8,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
   type SelectHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -42,8 +44,14 @@ function normalized(text: string) {
 /** Keep native labels, form values and change events with a shared popup. */
 const Select = forwardRef<
   HTMLSelectElement,
-  SelectHTMLAttributes<HTMLSelectElement> & { searchPlaceholder?: string }
->(function Select({ className, children, searchPlaceholder, ...props }, ref) {
+  SelectHTMLAttributes<HTMLSelectElement> & {
+    searchPlaceholder?: string;
+    actionTrigger?: ReactNode;
+  }
+>(function Select(
+  { className, children, searchPlaceholder, actionTrigger, ...props },
+  ref,
+) {
   const control = useRef<HTMLSelectElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -76,15 +84,18 @@ const Select = forwardRef<
 
   // Focusing a native select during a tap can open a second picker on iOS.
   // Keep the form control for its options and change events, never as the touch target.
-  const classes = ['zoj-select', className].filter(Boolean).join(' ');
+  const actions = actionTrigger != null;
+  const classes = [actions ? 'zoj-action-trigger' : 'zoj-select', className]
+    .filter(Boolean)
+    .join(' ');
 
-  function syncLabel() {
+  const syncLabel = useCallback(() => {
     const select = control.current;
-    if (!trigger.current || !select) return;
+    if (actions || !trigger.current || !select) return;
     const label = select.options[select.selectedIndex]?.label ?? '';
     if (trigger.current.textContent !== label)
       trigger.current.textContent = label;
-  }
+  }, [actions]);
 
   useLayoutEffect(syncLabel);
   useEffect(() => {
@@ -93,7 +104,7 @@ const Select = forwardRef<
     const onReset = () => queueMicrotask(syncLabel);
     form.addEventListener('reset', onReset);
     return () => form.removeEventListener('reset', onReset);
-  }, [custom, props.form]);
+  }, [custom, props.form, syncLabel]);
 
   function openMenu() {
     const select = control.current;
@@ -174,7 +185,7 @@ const Select = forwardRef<
         window.innerWidth - 24,
       );
       menu.style.width = `${width}px`;
-      menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
+      menu.style.left = `${Math.max(12, Math.min(actions ? rect.right - width : rect.left, window.innerWidth - width - 12))}px`;
       menu.style.maxHeight = `${Math.max(80, Math.min(304, upwards ? above : below))}px`;
       menu.style.top = upwards ? 'auto' : `${rect.bottom + 6}px`;
       menu.style.bottom = upwards
@@ -190,7 +201,7 @@ const Select = forwardRef<
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [visible, searchPlaceholder]);
+  }, [visible, searchPlaceholder, actions]);
 
   useEffect(() => {
     if (!visible) return;
@@ -283,7 +294,7 @@ const Select = forwardRef<
       {custom && (
         <button
           type="button"
-          role="combobox"
+          role={actions ? undefined : 'combobox'}
           id={props.id}
           ref={trigger}
           className={classes}
@@ -297,7 +308,7 @@ const Select = forwardRef<
           aria-describedby={props['aria-describedby']}
           aria-required={props.required}
           aria-invalid={props['aria-invalid']}
-          aria-haspopup="listbox"
+          aria-haspopup={actions ? 'menu' : 'listbox'}
           {...popupProps}
           onClick={(event) => {
             event.currentTarget.focus({ preventScroll: true });
@@ -308,7 +319,9 @@ const Select = forwardRef<
             if (!popup.current?.contains(e.relatedTarget)) setOpen(false);
           }}
           onKeyDown={handleKey}
-        />
+        >
+          {actionTrigger}
+        </button>
       )}
       <select
         {...props}
@@ -398,7 +411,7 @@ const Select = forwardRef<
               </div>
             )}
             <div
-              role="listbox"
+              role={actions ? 'menu' : 'listbox'}
               id={listId}
               aria-label={props['aria-label'] || '선택 항목'}
             >
@@ -409,10 +422,10 @@ const Select = forwardRef<
                     <div className="zoj-select-group">{choice.group}</div>
                   ) : null}
                   <div
-                    role="option"
+                    role={actions ? 'menuitem' : 'option'}
                     id={`${listId}-${index}`}
                     data-index={index}
-                    aria-selected={choice.selected}
+                    aria-selected={actions ? undefined : choice.selected}
                     aria-disabled={choice.disabled || undefined}
                     data-active={active === index}
                     className="zoj-select-option"

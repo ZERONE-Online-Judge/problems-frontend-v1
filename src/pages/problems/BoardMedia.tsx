@@ -120,8 +120,9 @@ export function MediaAccess({
   token?: string;
   children: ReactNode;
 }) {
+  const parent = useContext(PrivateMediaToken);
   return (
-    <PrivateMediaToken.Provider value={token}>
+    <PrivateMediaToken.Provider value={token ?? parent}>
       {children}
     </PrivateMediaToken.Provider>
   );
@@ -241,9 +242,13 @@ export function Media({
             )}
             <div className="board-file">
               <FileText size={16} aria-hidden />
-              <a href={url} download={file.name}>
-                {file.name}
-              </a>
+              {token ? (
+                <span>{file.name}</span>
+              ) : (
+                <a href={url} download={file.name}>
+                  {file.name}
+                </a>
+              )}
               <small>{fileSize(file.size)}</small>
               {remove ? (
                 <button

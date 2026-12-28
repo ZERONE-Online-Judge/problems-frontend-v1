@@ -1431,6 +1431,49 @@ test('a posting restriction keeps the question form closed even after guide acce
   assert.match(document.body.textContent, /운영자가 게시글 작성을 제한/);
 });
 
+async function entryMenu(name) {
+  await click(
+    document.querySelector('button[aria-label="' + name + ' 더보기"]'),
+  );
+  return [...document.querySelectorAll('[role="menuitem"]')];
+}
+async function chooseEntry(name, action) {
+  const items = await entryMenu(name);
+  await click(items.find((el) => el.textContent === action));
+}
+
+test('members can submit a report from the menu without moderation controls', async (t) => {
+  const original = apiMocks.requestProblems;
+  let submitted;
+  t.mock.method(apiMocks, 'requestProblems', async (url, options) => {
+    if (url !== '/community/posts/question-one/reports')
+      return original(url, options);
+    assert.equal(options.token, signedIn.token);
+    assert.equal(options.method, 'POST');
+    submitted = options.body;
+    return { reported: true };
+  });
+  await mount(signedIn, '/problems/101?view=questions&post_id=question-one');
+  const items = await entryMenu('게시글');
+  assert.deepEqual(
+    items.map((el) => el.textContent),
+    ['신고하기'],
+  );
+  await click(items[0]);
+  assert.ok(button('신고 접수').disabled);
+  const reason = document.querySelector('dialog textarea');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      window.HTMLTextAreaElement.prototype,
+      'value',
+    ).set.call(reason, ' 신고 사유 ');
+    reason.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await click(button('신고 접수'));
+  assert.equal(submitted.reason, '신고 사유');
+  assert.match(document.body.textContent, /신고를 접수했습니다/);
+});
+
 test('moderators can review and restore a hidden question', async (t) => {
   const base = await apiMocks.getCommunityPost('question-one');
   let hidden = true;
@@ -1458,13 +1501,112 @@ test('moderators can review and restore a hidden question', async (t) => {
     { ...signedIn, profile: { ...signedIn.profile, service_admin: true } },
     '/problems/101?view=questions&post_id=question-one',
   );
-  assert.ok(button('작성자 글쓰기 제한'));
-  assert.ok(document.querySelector('[aria-label="게시글 삭제"]'));
+  const items = await entryMenu('게시글');
+  assert.deepEqual(
+    items.map((el) => el.textContent),
+    ['다시 공개', '작성자 글쓰기 제한', '삭제'],
+  );
   assert.match(document.querySelector('.board-topic').textContent, /비공개/);
-  await click(button('다시 공개'));
+  await click(items[0]);
   await flush();
   assert.equal(hidden, false);
-  assert.ok(button('비공개로 전환'));
+  assert.equal((await entryMenu('게시글'))[0].textContent, '비공개로 전환');
+});
+
+test('moderators can hide and restore a reply, restrict its author and delete it', async (t) => {
+  const base = await apiMocks.getCommunityPost('question-one');
+  const first = {
+    comment_id: 'first',
+    author_handle: 'helper',
+    body: '댓글 내용',
+    created_at: new Date().toISOString(),
+    reply_count: 1,
+    like_count: 0,
+    can_delete: true,
+    can_moderate: true,
+  };
+  const reply = {
+    ...first,
+    comment_id: 'second',
+    root_id: 'first',
+    author_handle: 'another',
+    body: '답글 내용',
+    reply_count: 0,
+    hidden: false,
+  };
+  t.mock.method(apiMocks, 'getCommunityPost', async () => ({
+    ...base,
+    comments: [first],
+    comments_total: 1,
+  }));
+  apiMocks.getCommunityReplies = async () => ({
+    items: [{ ...reply }],
+    total: 1,
+  });
+  let deleted;
+  apiMocks.deleteCommunityEntry = async (...args) => {
+    deleted = args;
+  };
+  t.after(() => {
+    delete apiMocks.getCommunityReplies;
+    delete apiMocks.deleteCommunityEntry;
+  });
+  const original = apiMocks.requestProblems;
+  let restriction;
+  t.mock.method(apiMocks, 'requestProblems', async (url, options) => {
+    if (!url.startsWith('/community/')) return original(url, options);
+    assert.equal(options.token, signedIn.token);
+    if (url === '/community/posting-restrictions') {
+      assert.equal(options.method, 'POST');
+      restriction = options.body;
+      return { restricted: true };
+    }
+    assert.equal(
+      url,
+      '/community/posts/question-one/comments/second/visibility',
+    );
+    assert.equal(options.method, 'PUT');
+    reply.hidden = options.body.hidden;
+    return { hidden: reply.hidden };
+  });
+  await mount(signedIn, '/problems/101?view=questions&post_id=question-one');
+  await flush();
+  assert.deepEqual(
+    (await entryMenu('댓글')).map((el) => el.textContent),
+    ['비공개로 전환', '작성자 글쓰기 제한', '삭제'],
+  );
+  await click(document.querySelector('button[aria-label="댓글 더보기"]'));
+  await chooseEntry('답글', '비공개로 전환');
+  assert.equal(reply.hidden, true);
+  await chooseEntry('답글', '다시 공개');
+  assert.equal(reply.hidden, false);
+  await chooseEntry('답글', '작성자 글쓰기 제한');
+  assert.deepEqual(restriction, {
+    handle: 'another',
+    post_id: 'question-one',
+    comment_id: 'second',
+  });
+  await chooseEntry('답글', '삭제');
+  assert.deepEqual(deleted, [signedIn.token, 'question-one', 'second']);
+});
+
+test('a full writing restriction blocks the comment editor', async (t) => {
+  t.mock.method(apiMocks, 'getCommunityGuide', async () => ({
+    accepted: true,
+    version: 1,
+    posting_restricted: true,
+    comments_restricted: true,
+  }));
+  await mount(signedIn, '/problems/101?view=questions&post_id=question-one');
+  const textarea = document.querySelector('.board-write textarea');
+  assert.equal(textarea.rows, 1);
+  await act(async () => textarea.focus());
+  await flush();
+  assert.equal(document.querySelector('.board-write textarea'), null);
+  assert.match(
+    document.body.textContent,
+    /운영자가 게시글과 댓글, 답글 작성 및 수정을 제한/,
+  );
 });
 
 test('a problem question chooses a type without a redundant problem field', async () => {
@@ -3471,6 +3613,10 @@ test('problem questions reuse relative time and show replies by default', async 
   );
   await flush();
   assert.equal(loaded, 1);
+  assert.equal(
+    document.querySelector('.board-comment .board-moderation'),
+    null,
+  );
   const author = document.querySelector('.board-author .board-avatar');
   assert.equal(author.querySelector('img').src, photo);
   assert.equal(
@@ -3484,7 +3630,10 @@ test('problem questions reuse relative time and show replies by default', async 
   author.querySelector('img').dispatchEvent(new window.Event('error'));
   assert.equal(author.textContent, '🚀');
   assert.match(document.querySelector('.board-article').textContent, /수정됨/);
-  assert.ok(document.querySelector('[aria-label="게시글 수정"]'));
+  assert.ok(
+    (await entryMenu('게시글')).some((el) => el.textContent === '수정'),
+  );
+  await click(document.querySelector('button[aria-label="게시글 더보기"]'));
   assert.equal(
     document.querySelector('.board-comment .practice-submitted-at').textContent,
     '10분 전',

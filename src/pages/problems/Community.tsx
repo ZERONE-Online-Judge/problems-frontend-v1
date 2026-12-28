@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   Link,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -16,6 +17,8 @@ import {
   changeCommunityPin,
   type PinAction,
   getCommunityPost,
+  getCommentPosition,
+  type CommentPosition,
   listCommunityPosts,
   postPath,
   problemPath,
@@ -161,7 +164,7 @@ export function CommunityIndex({ access }: { access: ProblemsAccess }) {
     !access.pending &&
     !access.error &&
     access.profile?.handle &&
-    (access.profile.service_admin || access.profile.is_service_master);
+    (access.profile.can_manage_community || access.profile.is_service_master);
   const { scope, label } = communityScope(search);
   const posts = <PostList key={scope} access={access} scope={scope} />;
   return (
@@ -774,9 +777,36 @@ function PostFieldsForm({
 
 export function CommunityThread({ access }: { access: ProblemsAccess }) {
   const { postId = '' } = useParams();
+  const { hash } = useLocation();
+  const target = /^#comment-([0-9a-f]{32})$/.exec(hash)?.[1];
+  const locate = Boolean(
+    target &&
+    access.token &&
+    (access.profile?.can_manage_community || access.profile?.is_service_master),
+  );
+  const position = useQuery({
+    queryKey: [
+      'practice',
+      'comment-position',
+      postId,
+      target,
+      tokenQueryIdentity(access.token),
+    ],
+    enabled: locate,
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    queryFn: ({ signal }) =>
+      getCommentPosition(postId, target!, access.token!, signal),
+  });
+  if (locate && position.isPending)
+    return <ProblemsLoading>댓글을 찾고 있습니다.</ProblemsLoading>;
   return (
     <ThreadContent
-      key={postId + ':' + tokenQueryIdentity(access.token)}
+      key={
+        postId + hash + ':' + tokenQueryIdentity(access.token) + ':' + locate
+      }
+      position={locate ? position.data : undefined}
       postId={postId}
       access={access}
     />
@@ -787,12 +817,16 @@ function ThreadContent({
   postId,
   access,
   embeddedProblemId,
+  position,
 }: {
   postId: string;
   access: ProblemsAccess;
   embeddedProblemId?: string;
+  position?: CommentPosition;
 }) {
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(
+    Math.floor((position?.comment_index ?? 0) / commentPageSize),
+  );
   const [search] = useSearchParams();
   const [sort, setSort] = useState<CommentSort>('latest');
   const threadKey = ['practice', 'thread', postId];
@@ -863,6 +897,7 @@ function ThreadContent({
       </Link>
       <MediaAccess token={post.hidden ? access.token : undefined}>
         <Discussion
+          position={position}
           post={post}
           comments={comments}
           access={access}
