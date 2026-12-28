@@ -60,7 +60,8 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
   nav.removeAttribute('data-community-new');
   assert.equal(community.querySelector('.community-new'), null);
   for (const [route, label] of [
-    ['/', '문제집 홈'],
+    ['/', null],
+    ['/problems', '문제 목록'],
     ['/problems/steps?chapter=2', '문제 목록'],
     ['/problems/algorithms?q=bfs', '문제 목록'],
     ['/problems/tiers/', '티어 안내'],
@@ -188,7 +189,7 @@ test('menu groups the current service separately and keeps each link unique', (t
     const { window } = new JSDOM(
       '<zoj-site-nav product="' + product + '"></zoj-site-nav>',
       {
-        url: 'https://problems.zoj.kr/problems/steps',
+        url: product === 'editor' ? 'https://editor.zoj.kr/problems' : 'https://problems.zoj.kr/problems/steps',
         runScripts: 'outside-only',
         pretendToBeVisual: true,
       },
@@ -207,6 +208,12 @@ test('menu groups the current service separately and keeps each link unique', (t
       ),
     );
     const host = window.document.querySelector('zoj-site-nav');
+    const destinations = { problems: '/problems', editor: '/problems', contest: '/contests' };
+    if (destinations[product]) {
+      const tabs = [...host.querySelectorAll('.zs-tabs a')].map((a) => a.pathname);
+      assert.equal(tabs[0], destinations[product]);
+      assert.ok(!tabs.includes('/'));
+    }
     host.querySelector('.zs-toggle').click();
     const dialog = host.querySelector('dialog');
     assert.equal(

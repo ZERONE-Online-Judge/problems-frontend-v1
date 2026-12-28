@@ -44,7 +44,6 @@ import { problemsPages, problemsPageTitle } from '@/shared/lib/pageTitle';
 import PageNotice from '@/shared/ui/PageNotice';
 import { ProblemNavigation } from './ProblemNavigation';
 import ProblemCatalog from './ProblemCatalog';
-import { ProblemsHome } from './ProblemsHome';
 import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
 
@@ -154,8 +153,11 @@ export default function ProblemsPage() {
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
   const legacyAccount =
-    '/problems/account?next=' + encodeURIComponent(accountPath ? '/' : current);
-  const accountUrl = zojSsoAccountUrl(accountPath ? '/' : current);
+    '/problems/account?next=' +
+    encodeURIComponent(accountPath ? problemsPages.catalog.path : current);
+  const accountUrl = zojSsoAccountUrl(
+    accountPath ? problemsPages.catalog.path : current,
+  );
 
   function closeMobileMenu() {
     if (mobileMenu.current) mobileMenu.current.open = false;
@@ -331,9 +333,8 @@ export default function ProblemsPage() {
       <main
         id="practice-content"
         className={
-          pathname === '/' ||
           pathname.replace(/\/$/, '') === problemsPages.help.path
-            ? 'practice-shell practice-shell--home'
+            ? 'practice-shell practice-shell--help'
             : 'practice-shell'
         }
       >
@@ -423,8 +424,17 @@ export default function ProblemsPage() {
                   }
                 />
                 <Route
-                  path={problemsPages.home.path}
-                  element={<ProblemsHome />}
+                  path="/"
+                  element={
+                    <Navigate
+                      replace
+                      to={{
+                        pathname: problemsPages.catalog.path,
+                        search,
+                        hash,
+                      }}
+                    />
+                  }
                 />
                 <Route
                   path={problemsPages.judge.path}
@@ -555,7 +565,8 @@ export default function ProblemsPage() {
                   path="*"
                   element={
                     <div className="practice-state">
-                      페이지를 찾을 수 없습니다. <Link to="/">홈으로 이동</Link>
+                      페이지를 찾을 수 없습니다.{' '}
+                      <Link to={problemsPages.catalog.path}>문제 목록</Link>
                     </div>
                   }
                 />
@@ -739,7 +750,9 @@ function ProblemsAccount({
   const [search] = useSearchParams();
   const safe = safeProblemsReturnPath(search.get('next'));
   const next =
-    safe && !/^\/problems\/account(?:[/?#]|$)/.test(safe) ? safe : '/';
+    safe && !/^\/problems\/account(?:[/?#]|$)/.test(safe)
+      ? safe
+      : problemsPages.catalog.path;
   const accountUrl = zojSsoAccountUrl(next);
   const { hash } = useLocation();
   const linkUrl = accountUrl && accountUrl + '#solved-ac';

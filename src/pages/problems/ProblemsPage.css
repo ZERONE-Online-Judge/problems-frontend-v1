@@ -19,13 +19,13 @@
   align-content: start;
   min-width: 0;
 }
-.practice-shell.practice-shell--home {
+.practice-shell.practice-shell--help {
   display: block;
   width: 100%;
   padding: 0;
   background: var(--zoj-surface-raised);
 }
-.practice-shell--home > .practice-onboarding {
+.practice-shell--help > .practice-onboarding {
   width: var(--practice-layout-width);
   margin: 12px auto;
 }

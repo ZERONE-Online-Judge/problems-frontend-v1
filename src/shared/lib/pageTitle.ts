@@ -1,7 +1,6 @@
 import { matchPath } from 'react-router-dom';
 
 export const problemsPages = {
-  home: { path: '/', title: '홈' },
   help: { path: '/help', title: '도움말' },
   judge: { path: '/judge-status', title: '지원 언어' },
   contact: { path: '/support/contact', title: '문의' },
@@ -37,8 +36,11 @@ export const problemsPages = {
 } as const;
 
 export function problemsPageTitle(pathname: string) {
-  const page = Object.values(problemsPages).find(({ path }) =>
-    matchPath({ path, end: true }, pathname),
-  );
+  const page =
+    pathname === '/'
+      ? problemsPages.catalog
+      : Object.values(problemsPages).find(({ path }) =>
+          matchPath({ path, end: true }, pathname),
+        );
   return `ZOJ Problems | ${page?.title ?? '페이지를 찾을 수 없습니다'}`;
 }
