@@ -130,8 +130,12 @@ export function statementToMarkdown(value: string): string {
   let prefix = '\uE000ZOJTEX';
   while (original.includes(prefix)) prefix += 'X';
   const protectedParts: string[] = [];
-  const keep = (html: string) =>
-    `${prefix}${protectedParts.push(html) - 1}\uE001`;
+  const keep = (html: string) => {
+    // A preceding HTML paragraph makes Markdown end the raw HTML at the
+    // first blank line, even inside <pre>. Restore those breaks in HTML.
+    if (/^<pre\b/i.test(html)) html = html.replace(/\n(?=[ \t]*\n)/g, '&#10;');
+    return `${prefix}${protectedParts.push(html) - 1}\uE001`;
+  };
   const code = (text: string, language = '') =>
     language
       ? `<pre><code class="language-${escapeHtml(language)}">${escapeHtml(text)}</code></pre>`

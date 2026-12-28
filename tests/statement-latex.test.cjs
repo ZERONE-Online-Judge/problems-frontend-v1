@@ -225,3 +225,37 @@ $n_{T-1}\ k_{T-1}$
     assert.equal(untouched.querySelector('.katex'), null);
   }
 });
+
+test('blank lines keep examples after an HTML paragraph in one literal block', async () => {
+  const example = [
+    '# Python 3',
+    'a = input()',
+    '',
+    '// C++',
+    '#include &lt;iostream&gt;',
+    'std::cin &gt;&gt; a;',
+    '',
+    '// Java',
+    'int a = s.nextInt();',
+    '',
+  ].join('\n');
+  const doc = await render(
+    '<p>입력 방법</p>\n<pre>\n' + example + '</pre>\n<h2>입력</h2>',
+  );
+  const pre = doc.querySelector('pre');
+  assert.equal(pre.innerHTML, example);
+  assert.equal(doc.querySelector('h2').textContent, '입력');
+});
+
+test('preserves consecutive whitespace-only lines and indentation in code', async () => {
+  const example = 'if ok:\n  \n\n    # keep this comment\n    print("**ok**")';
+  for (const block of [
+    '<pre><code>' + example + '</code></pre>',
+    '~~~python\n' + example + '\n~~~',
+  ]) {
+    const doc = await render('<p>예제</p>\n' + block);
+    const code = doc.querySelector('pre code');
+    assert.equal(code.textContent, example);
+    assert.equal(code.childElementCount, 0);
+  }
+});
