@@ -74,11 +74,7 @@ export function ProfileDialog({
               handle={profile.handle}
               profile={profile}
             />
-            <BadgeName
-              admin={profile.service_admin}
-              tier={profile.solved_ac?.tier ?? profile.rating.tier}
-              source={profile.solved_ac ? 'solved.ac' : undefined}
-            >
+            <BadgeName admin={profile.service_admin} tier={profile.rating.tier}>
               @{profile.handle}
             </BadgeName>
           </span>

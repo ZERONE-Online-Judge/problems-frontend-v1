@@ -16,13 +16,21 @@ import type {
   Point,
 } from '@/domains/practice/publicProfile';
 
-export function RatingSummary({ rating: r }: { rating: Rating }) {
+export function RatingSummary({
+  rating: r,
+  rank,
+  linked,
+}: {
+  rating: Rating;
+  rank: number | null;
+  linked: boolean;
+}) {
   const progress =
     r.next_score === null
       ? 100
       : (100 * (r.score - r.floor)) / (r.next_score - r.floor);
   return (
-    <section className="solver-rating" aria-label="현재 레이팅">
+    <section className="solver-rating" aria-label="ZOJ 레이팅">
       <div className="solver-tier">
         <UserTier tier={r.tier} />
         <div>
@@ -53,7 +61,11 @@ export function RatingSummary({ rating: r }: { rating: Rating }) {
           <span style={{ width: progress + '%' }} />
         </div>
       </div>
-      <SolvedAccountStatus />
+      <div className="solver-rank">
+        <span>ZOJ 전체 순위</span>
+        <strong>{rank ? rank.toLocaleString('ko-KR') + '위' : '—'}</strong>
+      </div>
+      {!linked && <SolvedAccountStatus />}
     </section>
   );
 }

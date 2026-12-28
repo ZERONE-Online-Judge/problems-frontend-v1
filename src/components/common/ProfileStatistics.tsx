@@ -254,10 +254,13 @@ export function ProfileStatistics({
         </Link>
       </nav>
       <div className="solver-content" key={section}>
-        {p.solved_ac ? (
-          <SolvedRatingSummary data={p.solved_ac} />
-        ) : (
-          <RatingSummary rating={p.rating} />
+        <RatingSummary
+          rating={p.rating}
+          rank={p.zoj_rank}
+          linked={!!p.solved_ac}
+        />
+        {p.solved_ac && (
+          <SolvedRatingSummary data={p.solved_ac} rank={p.solved_ac_rank} />
         )}
         {section === '개요' && (
           <>
@@ -288,16 +291,14 @@ export function ProfileStatistics({
               <Verdicts profile={p} />
             </div>
             <TopProblems problems={p.rating.top_problems} close={close} />
-            {!p.solved_ac && (
-              <details className="solver-rating-more">
-                <summary>ZOJ 레이팅 계산과 변화</summary>
-                <ProfileRating rating={p.rating} today={p.today} />
-              </details>
-            )}
+            <details className="solver-rating-more">
+              <summary>ZOJ 레이팅 계산과 변화</summary>
+              <ProfileRating rating={p.rating} today={p.today} />
+            </details>
             <ProblemLists profile={p} close={close} />
             <p className="solver-note">
               공개 문제에서 채점이 끝난 제출만 집계합니다. 푼 문제 수가 같으면
-              공동 순위입니다.
+              해결 수 순위도 같습니다.
             </p>
           </>
         )}

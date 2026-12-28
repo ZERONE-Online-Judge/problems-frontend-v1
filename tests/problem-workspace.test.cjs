@@ -1036,14 +1036,13 @@ test('public submission marks follow the author, not the viewer', async () => {
     author_handle: handle,
     service_admin: i === 0,
     user_tier: i === 0 ? '골드 IV' : '새싹',
-    user_tier_source: i === 0 ? 'solved.ac' : undefined,
   }));
   await mount(signedIn, '/problems/101?view=status');
   const names = document.querySelectorAll(
     '.practice-table-handle .solver-name',
   );
-  assert.equal(names[0].firstElementChild.title, 'solved.ac 티어 골드 IV');
-  assert.equal(names[0].firstElementChild.dataset.source, 'solved.ac');
+  assert.equal(names[0].firstElementChild.title, 'ZOJ 티어 골드 IV');
+  assert.equal(names[0].firstElementChild.dataset.source, 'zoj');
   assert.equal(names[1].firstElementChild.dataset.source, 'zoj');
   assert.equal(names[0].querySelector('.zoj-tier').dataset.rank, '4');
   assert.equal(names[1].firstElementChild.title, 'ZOJ 티어 새싹');
@@ -3537,6 +3536,8 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
       ? {
           handle: 'author',
           rank: 1,
+          zoj_rank: 5,
+          solved_ac_rank: 3,
           solved_count: 105,
           problems: [],
           unsolved_count: 0,
@@ -3556,6 +3557,12 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
           rating: {
             tier: '브론즈 I',
             score: 125,
+            base: 120,
+            bonus: 5,
+            next_tier: '실버 V',
+            next_score: 200,
+            floor: 100,
+            history: [],
             top_problems: Array.from({ length: 100 }, (_, i) => ({
               id: String(110 - i),
               title: '문제 ' + i,
@@ -3578,7 +3585,15 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
       dialog.querySelector('.solver-rating').textContent,
       /확인|2026/,
     );
-    assert.equal(dialog.querySelector('.solver-rating-more'), null);
+    assert.ok(dialog.querySelector('.solver-rating-more'));
+    assert.equal(
+      document.querySelector('.solver-card .solver-tier-icon').title,
+      'ZOJ 티어 브론즈 I',
+    );
+    assert.match(dialog.textContent, /ZOJ 전체 순위5위/);
+    assert.match(dialog.textContent, /solved.ac 연동 회원 중 순위3위/);
+    assert.equal(dialog.querySelectorAll('.solver-ac-mark').length, 1);
+    assert.ok(dialog.querySelector('.solved-summary .solver-ac-mark'));
     assert.equal(
       dialog.querySelectorAll('.solver-overview + .solver-top .solver-badges a')
         .length,
@@ -3664,6 +3679,7 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
   assert.doesNotMatch(row(), /순위 합|solved.ac/);
   await click(button('solved.ac 티어'));
   assert.match(row(), /다이아 III.*solved.ac 레이팅2,490점/);
+  assert.ok(document.querySelector('.ranking-tier .solver-ac-mark'));
   await click(button('월간 랭킹'));
   assert.match(row(), /누적 해결42문제.*월간 해결8문제/);
   assert.ok(document.querySelector('[aria-label="다음 달"]').disabled);

@@ -42,6 +42,8 @@ export type Profile = Pages & {
   banner_url?: string | null;
   avatar_url: string | null;
   rank: number | null;
+  zoj_rank: number | null;
+  solved_ac_rank: number | null;
   rating: Rating;
   activity: ProfileDay[];
   today: string;

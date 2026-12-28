@@ -3,7 +3,13 @@ import { solvedLogo } from '@/domains/practice/accountProfile';
 import { UserTier } from './UserTier';
 import './SolvedAccount.css';
 
-export function SolvedRatingSummary({ data }: { data: SolvedRating }) {
+export function SolvedRatingSummary({
+  data,
+  rank,
+}: {
+  data: SolvedRating;
+  rank: number | null;
+}) {
   return (
     <section
       className="solver-rating solved-summary"
@@ -19,6 +25,10 @@ export function SolvedRatingSummary({ data }: { data: SolvedRating }) {
         </div>
       </div>
       <SolvedAccountStatus handle={data.handle} />
+      <div className="solver-rank">
+        <span>solved.ac 연동 회원 중 순위</span>
+        <strong>{rank ? rank.toLocaleString('ko-KR') + '위' : '—'}</strong>
+      </div>
     </section>
   );
 }

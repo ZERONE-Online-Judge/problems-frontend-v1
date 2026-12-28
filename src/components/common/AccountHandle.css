@@ -71,6 +71,28 @@ button.solver-handle:focus-visible {
   box-shadow: 0 0 0 1px white;
   pointer-events: none;
 }
+.solver-ac-mark {
+  position: absolute;
+  bottom: -8%;
+  left: -22%;
+  width: max(74%, 13px);
+  aspect-ratio: 1.7;
+  overflow: hidden;
+  border-radius: 22% / 36%;
+  box-shadow: 0 0 0 1px white;
+  display: grid;
+  place-items: center;
+  background: #17ce3a;
+  color: white;
+  font: 800 7px/1 sans-serif;
+  pointer-events: none;
+}
+.solver-ac-mark img {
+  position: absolute;
+  width: 110%;
+  max-width: none;
+  height: auto;
+}
 .solver-tier-icon {
   position: relative;
   flex: none;
