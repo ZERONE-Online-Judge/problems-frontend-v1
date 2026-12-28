@@ -531,6 +531,8 @@ button.solver-handle:focus-visible {
   top: 0;
   left: 0;
   width: 100%;
+  /* WebKit can shrink the width to preserve the ratio at max-height. */
+  min-width: 100%;
   height: auto;
   aspect-ratio: 4;
   max-height: 31vh;
