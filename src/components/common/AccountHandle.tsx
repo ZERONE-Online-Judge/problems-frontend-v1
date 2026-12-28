@@ -37,6 +37,14 @@ export function BadgeName({
   );
 }
 
+export function StatusMessage({ message }: { message?: string }) {
+  return message ? (
+    <span className="solver-status-message" dir="auto">
+      {message}
+    </span>
+  ) : null;
+}
+
 export function ProfileDialog({
   handle,
   close,
@@ -74,9 +82,15 @@ export function ProfileDialog({
               handle={profile.handle}
               profile={profile}
             />
-            <BadgeName admin={profile.service_admin} tier={profile.rating.tier}>
-              @{profile.handle}
-            </BadgeName>
+            <span className="solver-identity">
+              <BadgeName
+                admin={profile.service_admin}
+                tier={profile.rating.tier}
+              >
+                @{profile.handle}
+              </BadgeName>
+              <StatusMessage message={profile.status_message} />
+            </span>
           </span>
         ) : (
           '문제집 프로필'

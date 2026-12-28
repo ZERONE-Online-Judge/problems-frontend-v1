@@ -2389,6 +2389,7 @@ test('profile and submission timestamp open without changing location', async ()
       ? {
           handle: 'author',
           avatar_emoji: '🐧',
+          status_message: '<b>오늘도 한 문제</b>',
           rank: 2,
           solved_count: 24,
           unsolved_count: 1,
@@ -2446,6 +2447,9 @@ test('profile and submission timestamp open without changing location', async ()
     await flush();
     const dialog = document.querySelector('dialog');
     assert.match(dialog.textContent, /🐧@author/);
+    const message = dialog.querySelector('.solver-status-message');
+    assert.equal(message.textContent, '<b>오늘도 한 문제</b>');
+    assert.equal(message.childElementCount, 0);
     assert.equal(
       dialog.querySelector('zoj-avatar.solver-avatar').dataset.emoji,
       'true',
@@ -3643,6 +3647,7 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
         {
           handle: 'reader',
           rank: 1,
+          status_message: '매일 한 문제',
           schools: [],
           zoj_tier: '실버 III',
           zoj_score: 452,
@@ -3675,6 +3680,10 @@ test('ranking separates ZOJ and solved.ac ratings and pages across the KST year 
   assert.equal(requests.at(-1).get('order'), 'overall');
   assert.equal(button('전체 랭킹').getAttribute('aria-current'), 'page');
   assert.equal(button('ZOJ 티어'), undefined);
+  assert.equal(
+    document.querySelector('.ranking-user .solver-status-message').textContent,
+    '매일 한 문제',
+  );
   assert.match(row(), /실버 III.*ZOJ 레이팅452점/);
   assert.doesNotMatch(row(), /순위 합|solved.ac/);
   await click(button('solved.ac 티어'));

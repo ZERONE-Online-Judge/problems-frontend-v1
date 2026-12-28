@@ -7,7 +7,9 @@ import {
   GraduationCap,
   Trophy,
 } from 'lucide-react';
-import AccountHandle from '@/components/common/AccountHandle';
+import AccountHandle, {
+  StatusMessage,
+} from '@/components/common/AccountHandle';
 import { UserTier } from '@/components/common/UserTier';
 import { requestProblems } from '@/domains/practice/api';
 import Select from '@/shared/ui/Select';
@@ -52,6 +54,7 @@ type Result = { rank: number; solved: number } & (
   | (School & { members: number })
   | ({
       handle: string;
+      status_message?: string;
       service_admin?: boolean;
       zoj_tier: string;
       zoj_score: number;
@@ -209,7 +212,7 @@ export default function Rankings({ handle }: { handle?: string | null }) {
           }),
         { signal },
       ),
-    staleTime: 30000,
+    staleTime: 0,
   });
   const data = query.data;
   const byRating = order === 'overall' || order === 'solved_ac';
@@ -336,6 +339,7 @@ export default function Rankings({ handle }: { handle?: string | null }) {
                                 @{row.handle}
                               </AccountHandle>
                               {mine && <b>나</b>}
+                              <StatusMessage message={row.status_message} />
                               {row.schools.length > 0 && (
                                 <small>{row.schools.join(' · ')}</small>
                               )}

@@ -37,6 +37,7 @@ export type SolvedRating = {
 export type Profile = Pages & {
   solved_ac?: SolvedRating;
   handle: string;
+  status_message?: string;
   service_admin: boolean;
   avatar_emoji: string | null;
   banner_url?: string | null;
