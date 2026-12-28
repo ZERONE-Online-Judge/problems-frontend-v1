@@ -1,3 +1,4 @@
+import { translatePage } from './pageLocale';
 import { installGuideTranslations } from './guideLocale';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,7 +10,7 @@ import FrontendUpdateNotice from '@/app/providers/FrontendUpdateNotice';
 import ProblemsPage from '@/pages/problems/ProblemsPage';
 import './index.css';
 
-installGuideTranslations();
+installGuideTranslations(translatePage);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 10_000 } },

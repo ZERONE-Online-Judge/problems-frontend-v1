@@ -1,0 +1,931 @@
+{
+  "티어 이름을 누르면 해당 티어 전체를, 방패를 누르면 해당 등급의 문제를 볼 수 있습니다.": [
+    "Select a tier name to see all its problems, or a shield to see a single level.",
+    "ティア名で全問題、盾でそのランクの問題を表示します。",
+    "点击等级名查看全部题目，点击盾牌查看对应级别。"
+  ],
+  "아이콘 읽는 법": ["Reading the icons", "アイコンの見方", "图标说明"],
+  "확정 티어": ["Confirmed tier", "確定ティア", "已确定等级"],
+  "방패의 색과 모양은 티어를, 로마 숫자는 등급을 뜻합니다. 이 방패는 골드 III입니다.": [
+    "The shield’s color and shape show the tier. The Roman numeral shows the level. This is Gold III.",
+    "盾の色と形がティア、ローマ数字がランクです。この例はゴールド III です。",
+    "盾牌的颜色和形状表示等级，罗马数字表示级别。示例为黄金 III。"
+  ],
+  "임시 티어": ["Provisional tier", "暫定ティア", "临时等级"],
+  "시계가 붙은 방패는 solved.ac에서 난이도가 정해지기 전에 ZOJ가 배정한 임시 티어입니다.": [
+    "A clock marks a provisional ZOJ tier until solved.ac assigns a difficulty.",
+    "時計付きの盾は solved.ac で難易度が決まるまでの ZOJ 暫定ティアです。",
+    "带时钟的盾牌表示 solved.ac 确定难度前由 ZOJ 分配的临时等级。"
+  ],
+  "아직 티어가 없습니다. 난이도순으로 정렬하면 목록 끝에 표시됩니다.": [
+    "No tier yet. These problems appear last when sorted by difficulty.",
+    "ティア未定です。難易度順では最後に表示されます。",
+    "尚未定级，按难度排序时显示在最后。"
+  ],
+  "티어는 어떻게 정하나요?": [
+    "How are tiers assigned?",
+    "ティアはどう決まりますか？",
+    "如何确定等级？"
+  ],
+  "처음 배정할 때": ["Initial assignment", "初回の設定", "首次定级"],
+  "ZOJ에서 먼저 배정한 난이도는 모두 임시 티어로 표시합니다. 아직 배정된 난이도가 없으면 미정으로 표시합니다.": [
+    "ZOJ’s initial levels are provisional. Problems without a level are marked unrated.",
+    "ZOJ の初期設定は暫定です。未割り当ての問題は未定と表示されます。",
+    "ZOJ 初始分配的等级均为临时等级，未分配的题目标为未定级。"
+  ],
+  "solved.ac에서 기여하기": [
+    "Contribute on solved.ac",
+    "solved.ac で提案",
+    "在 solved.ac 贡献难度"
+  ],
+  "문제를 처음 해결하면 정답 안내에서 바로 기여할 수 있습니다. 이전에 푼 문제는 문제 지문이나 내 제출 위의 기여 버튼을 눌러 주세요. 계정 연동 후 풀이 기록이 반영되기까지 시간이 걸릴 수 있습니다.": [
+    "Suggest a level after your first accepted submission, or from the problem or My submissions for earlier solves. Syncing may take time after linking your account.",
+    "初正解時に提案できます。以前解いた問題は問題文や自分の提出の上にあるボタンから提案します。アカウント連携後、履歴の反映には時間がかかる場合があります。",
+    "首次通过时可直接建议难度。已解决的题目请从题面或我的提交上方的按钮进入。绑定账号后同步记录可能需要一些时间。"
+  ],
+  "기여한 난이도는 제안입니다. solved.ac에서 문제 레벨을 정하면 ZOJ가 약 3분마다 변경 사항을 확인해 자동으로 반영하고 시계 표시를 뗍니다.": [
+    "Your rating is a suggestion. ZOJ checks solved.ac about every three minutes and removes the clock when the official level arrives.",
+    "提案は参考値です。ZOJ は約 3 分ごとに solved.ac を確認し、確定した難易度を反映して時計を外します。",
+    "您贡献的是建议值。ZOJ 约每 3 分钟检查一次 solved.ac，确定等级后会自动同步并移除时钟。"
+  ],
+  "해당 문제의 출제자와 심사자에게는 기여 버튼이 표시되지 않습니다.": [
+    "Authors and reviewers do not see the contribution button for their own problem.",
+    "出題者と審査者には該当問題の提案ボタンは表示されません。",
+    "该题的出题人和审核人看不到贡献按钮。"
+  ],
+  "에디터 작업 공간": [
+    "Editor workspace",
+    "エディタの作業スペース",
+    "编辑器工作区"
+  ],
+  "Polygon 패키지 가져오기": [
+    "Import a Polygon package",
+    "Polygon パッケージを読み込む",
+    "导入 Polygon 题目包"
+  ],
+  "문제를 공개하는 방법": [
+    "How to publish a problem",
+    "問題の公開手順",
+    "如何发布题目"
+  ],
+  "문제 준비": ["Prepare the problem", "問題を準備", "准备题目"],
+  "에디터에서 지문, 예제, 테스트 데이터, 정답 코드를 작성하고 커밋하세요. Polygon ZIP은 가져온 뒤 에디터 문제로 저장할 수 있습니다.": [
+    "Commit the statement, examples, test data and reference code in Editor. You can also import a Polygon ZIP and save it as an Editor problem.",
+    "問題文、サンプル、テスト、正解コードをエディタでコミットします。Polygon ZIP を読み込んで保存することもできます。",
+    "在编辑器中编写并提交题面、样例、测试数据和标准代码。也可导入 Polygon ZIP 并保存为编辑器题目。"
+  ],
+  "검증 및 패키지 생성": [
+    "Verify and package",
+    "検証とパッケージ作成",
+    "验证与打包"
+  ],
+  "에디터의 패키지 탭에서 ZOJ 문제 ZIP을 선택하고 풀이와 구성요소를 검증해 현재 커밋의 패키지를 만드세요.": [
+    "In Packages, choose ZOJ problem ZIP. Verify solutions and components and build a package for the current commit.",
+    "パッケージで ZOJ 問題 ZIP を選び、解答と構成要素を検証して現在のコミットから生成します。",
+    "在题目包中选择 ZOJ 题目 ZIP，验证解法和组件并为当前提交生成题目包。"
+  ],
+  "공개 검토 요청": [
+    "Request publication review",
+    "公開審査を申請",
+    "申请发布审核"
+  ],
+  "패키지 결과의 공개 검토 요청을 누르세요. 운영진이 검토하며 승인되면 문제집에 표시됩니다.": [
+    "Request review from the package results. Approved problems appear in Problems.",
+    "パッケージの結果から公開審査を依頼します。運営が承認した問題は問題集に表示されます。",
+    "从题目包结果申请公开审核。运营人员审核通过后，题目将在题库中显示。"
+  ],
+  "에디터와 동일하게 ZOJ ZIP은 2 GiB, 개별 파일은 128 MiB까지 지원합니다. 큰 테스트 자료는 채점할 때 여러 묶음으로 나누고 전체 결과를 합칩니다.": [
+    "As in Editor, ZOJ ZIP files can be up to 2 GiB with individual files up to 128 MiB. Large tests run in batches and results are combined.",
+    "エディタと同様、ZOJ ZIP は 2 GiB、各ファイルは 128 MiB までです。大きなテストは分割採点し、結果を統合します。",
+    "与编辑器一致，ZOJ ZIP 上限为 2 GiB，单个文件上限为 128 MiB。大规模测试分批评测后合并结果。"
+  ],
+  "내 공개 요청": ["My publication requests", "自分の公開申請", "我的公开申请"],
+  "계정 정보를 불러오지 못했습니다": [
+    "Could not load account details",
+    "アカウント情報を取得できませんでした",
+    "无法加载账号信息"
+  ],
+  "아이디 정보를 불러오지 못했습니다": [
+    "Could not load ID details",
+    "ID 情報を取得できませんでした",
+    "无法加载 ID 信息"
+  ],
+  "제출한 코드의 채점 결과를 확인합니다.": [
+    "Check verdicts for your submissions.",
+    "提出したコードの判定を確認します。",
+    "查看已提交代码的评测结果。"
+  ],
+  "내 제출 내역": ["My submission history", "自分の提出履歴", "我的提交记录"],
+  "문제셋 편집": ["Edit problem set", "問題セットを編集", "编辑题单"],
+  "로그인한 뒤 문제셋을 만들 수 있습니다.": [
+    "Sign in to create a problem set.",
+    "問題セットの作成にはログインしてください。",
+    "请登录后创建题单。"
+  ],
+  "대상 사이의 관계를 정점과 간선으로 표현한다.": [
+    "Represent relationships with vertices and edges.",
+    "関係を頂点と辺で表します。",
+    "用顶点和边表示关系。"
+  ],
+  "너비 우선 탐색 (BFS)": [
+    "Breadth-first search (BFS)",
+    "幅優先探索 (BFS)",
+    "广度优先搜索 (BFS)"
+  ],
+  "가까운 곳부터 방문해 최소 이동 횟수를 구한다.": [
+    "Visit nearby nodes first to minimize the number of moves.",
+    "近い頂点から訪れて最小移動回数を求めます。",
+    "从近到远遍历，求最少移动次数。"
+  ],
+  "깊이 우선 탐색 (DFS)": [
+    "Depth-first search (DFS)",
+    "深さ優先探索 (DFS)",
+    "深度优先搜索 (DFS)"
+  ],
+  "한 경로를 끝까지 탐색한 다음 되돌아간다.": [
+    "Follow one path to its end before backtracking.",
+    "一つの経路を最後まで探索してから戻ります。",
+    "沿一条路径探索到底再回溯。"
+  ],
+  "연결 요소와 단절점": [
+    "Connected components and articulation points",
+    "連結成分と関節点",
+    "连通分量与割点"
+  ],
+  "서로 이어진 영역과 연결을 끊는 지점을 찾는다.": [
+    "Find connected regions and vertices whose removal splits them.",
+    "連結な領域と、取り除くと分断される頂点を探します。",
+    "查找连通区域以及删除后会使其断开的顶点。"
+  ],
+  "이분 그래프": ["Bipartite graphs", "二部グラフ", "二分图"],
+  "인접한 정점이 서로 다른 편이 되도록 나눈다.": [
+    "Partition vertices so adjacent ones lie on opposite sides.",
+    "隣接する頂点が別の組になるように分けます。",
+    "将顶点分为两组，使相邻顶点分属不同组。"
+  ],
+  "위상 정렬": ["Topological sort", "トポロジカルソート", "拓扑排序"],
+  "선행 관계를 지키는 처리 순서를 구한다.": [
+    "Find an order that respects dependencies.",
+    "依存関係を満たす処理順を求めます。",
+    "求满足依赖关系的处理顺序。"
+  ],
+  "다익스트라, 벨만 포드, 플로이드 워셜로 거리를 구한다.": [
+    "Compute distances with Dijkstra, Bellman–Ford or Floyd–Warshall.",
+    "ダイクストラ法、ベルマン–フォード法、ワーシャル–フロイド法で距離を求めます。",
+    "使用 Dijkstra、Bellman–Ford 或 Floyd–Warshall 求距离。"
+  ],
+  "최소 신장 트리 (MST)": [
+    "Minimum spanning tree (MST)",
+    "最小全域木 (MST)",
+    "最小生成树 (MST)"
+  ],
+  "크루스칼이나 프림으로 모든 정점을 최소 비용으로 잇는다.": [
+    "Connect all vertices at minimum cost with Kruskal or Prim.",
+    "クラスカル法やプリム法で全頂点を最小費用で結びます。",
+    "用 Kruskal 或 Prim 以最小代价连接全部顶点。"
+  ],
+  "트리와 순회": ["Trees and traversal", "木と走査", "树与遍历"],
+  "부모와 자식 관계를 활용하고 트리의 지름을 구한다.": [
+    "Use parent-child relationships and find a tree’s diameter.",
+    "親子関係を利用して木の直径を求めます。",
+    "利用父子关系求树的直径。"
+  ],
+  "최소 공통 조상과 트리 질의": [
+    "Lowest common ancestors and tree queries",
+    "最小共通祖先と木のクエリ",
+    "最近公共祖先与树上查询"
+  ],
+  "LCA와 이진 점프로 조상이나 경로 정보를 찾는다.": [
+    "Find ancestors or path information with LCA and binary lifting.",
+    "LCA とダブリングで祖先や経路を調べます。",
+    "利用 LCA 和倍增查找祖先或路径信息。"
+  ],
+  "강한 연결 요소 (SCC)": [
+    "Strongly connected components (SCC)",
+    "強連結成分 (SCC)",
+    "强连通分量 (SCC)"
+  ],
+  "방향 그래프에서 서로 도달할 수 있는 정점을 묶는다.": [
+    "Group mutually reachable vertices in a directed graph.",
+    "有向グラフで互いに到達可能な頂点をまとめます。",
+    "将有向图中相互可达的顶点分组。"
+  ],
+  "매칭": ["Matching", "マッチング", "匹配"],
+  "같은 대상을 두 번 쓰지 않고 가능한 한 많은 쌍을 만든다.": [
+    "Form as many disjoint pairs as possible.",
+    "各要素を一度だけ使い、なるべく多くの組を作ります。",
+    "在元素不重复的条件下尽量多地配对。"
+  ],
+  "네트워크 유량": ["Network flow", "ネットワークフロー", "网络流"],
+  "용량 제한이 있는 경로에서 최대 유량과 최소 컷을 구한다.": [
+    "Find maximum flow and minimum cuts under capacity constraints.",
+    "容量制約のもとで最大流と最小カットを求めます。",
+    "在容量限制下求最大流和最小割。"
+  ],
+  "문자열 처리": ["String processing", "文字列処理", "字符串处理"],
+  "문자를 비교하고 바꾸거나 필요한 부분을 추출한다.": [
+    "Compare, replace and extract text.",
+    "文字の比較、置換、抽出を行います。",
+    "比较、替换或提取字符。"
+  ],
+  "파싱과 수식 계산": [
+    "Parsing and expression evaluation",
+    "構文解析と式の評価",
+    "解析与表达式求值"
+  ],
+  "주어진 형식에 맞춰 문자열의 구조와 의미를 해석한다.": [
+    "Interpret the structure and meaning of formatted strings.",
+    "形式に従って文字列の構造と意味を解析します。",
+    "按格式解析字符串的结构和含义。"
+  ],
+  "팰린드롬": ["Palindromes", "回文", "回文"],
+  "앞뒤로 읽은 결과가 같은 구간을 찾는다.": [
+    "Find substrings that read the same in both directions.",
+    "前後どちらから読んでも同じ区間を探します。",
+    "查找正读倒读都相同的子串。"
+  ],
+  "문자열 매칭": ["String matching", "文字列照合", "字符串匹配"],
+  "KMP나 아호 코라식으로 패턴의 등장 위치를 찾는다.": [
+    "Find patterns with KMP or Aho–Corasick.",
+    "KMP 法や Aho–Corasick 法でパターンの出現位置を探します。",
+    "用 KMP 或 AC 自动机查找模式出现的位置。"
+  ],
+  "트라이": ["Tries", "トライ木", "字典树"],
+  "같은 접두사를 공유하는 문자열을 트리로 관리한다.": [
+    "Store strings in a tree that shares common prefixes.",
+    "共通の接頭辞を持つ文字列を木で管理します。",
+    "用树管理共享前缀的字符串。"
+  ],
+  "접미사 배열과 LCP": [
+    "Suffix arrays and LCP",
+    "接尾辞配列と LCP",
+    "后缀数组与 LCP"
+  ],
+  "접미사의 순서와 공통 접두사 길이를 활용한다.": [
+    "Use suffix order and longest common prefix lengths.",
+    "接尾辞の順序と最長共通接頭辞の長さを利用します。",
+    "利用后缀顺序和最长公共前缀长度。"
+  ],
+  "수학 종합": ["General mathematics", "数学全般", "数学综合"],
+  "수의 관계를 식으로 나타내고 정확하게 계산한다.": [
+    "Express numerical relationships and calculate accurately.",
+    "数の関係を式で表し正確に計算します。",
+    "用公式表示数量关系并精确计算。"
+  ],
+  "정수론과 나머지 연산": [
+    "Number theory and modular arithmetic",
+    "整数論と剰余演算",
+    "数论与模运算"
+  ],
+  "합동식과 모듈러 역원 등 정수의 성질을 활용한다.": [
+    "Use congruences and modular inverses.",
+    "合同式や剰余環の逆元を使います。",
+    "运用同余式和模逆元等整数性质。"
+  ],
+  "약수와 배수": ["Divisors and multiples", "約数と倍数", "约数与倍数"],
+  "약수를 세고 최대공약수와 최소공배수를 구한다.": [
+    "Count divisors and compute the GCD and LCM.",
+    "約数を数え、最大公約数と最小公倍数を求めます。",
+    "统计约数并求最大公约数和最小公倍数。"
+  ],
+  "소수와 소인수분해": [
+    "Primes and factorization",
+    "素数と素因数分解",
+    "素数与质因数分解"
+  ],
+  "소수를 판별하고 에라토스테네스의 체로 걸러 낸다.": [
+    "Test primality and use the sieve of Eratosthenes.",
+    "素数判定とエラトステネスの篩を使います。",
+    "判断素数并使用埃氏筛法。"
+  ],
+  "빠른 거듭제곱과 점화식": [
+    "Fast exponentiation and recurrences",
+    "高速べき乗と漸化式",
+    "快速幂与递推"
+  ],
+  "지수를 절반씩 줄이거나 행렬을 거듭제곱한다.": [
+    "Halve the exponent or use matrix powers.",
+    "指数を半分ずつ減らすか、行列のべき乗を使います。",
+    "将指数逐次减半或使用矩阵幂。"
+  ],
+  "순열과 조합, 포함 배제 원리로 경우의 수를 센다.": [
+    "Count possibilities with permutations, combinations and inclusion–exclusion.",
+    "順列、組合せ、包除原理で場合の数を求めます。",
+    "用排列、组合与容斥原理计数。"
+  ],
+  "확률과 기댓값": [
+    "Probability and expectation",
+    "確率と期待値",
+    "概率与期望"
+  ],
+  "사건이 일어날 가능성과 결과의 평균을 구한다.": [
+    "Compute event probabilities and average outcomes.",
+    "事象の確率と結果の平均を求めます。",
+    "计算事件概率和结果的平均值。"
+  ],
+  "선형대수": ["Linear algebra", "線形代数", "线性代数"],
+  "행렬을 다루고 가우스 소거법으로 연립방정식을 푼다.": [
+    "Work with matrices and solve systems by Gaussian elimination.",
+    "行列を扱い、ガウスの消去法で連立方程式を解きます。",
+    "使用矩阵和高斯消元法求解方程组。"
+  ],
+  "수치 해석": ["Numerical analysis", "数値解析", "数值分析"],
+  "오차에 유의하며 함수의 근이나 최적값을 근사한다.": [
+    "Approximate roots or optima while controlling error.",
+    "誤差に注意して関数の根や最適値を近似します。",
+    "注意误差，近似求解函数的根或最优值。"
+  ],
+  "다항식과 합성곱": [
+    "Polynomials and convolution",
+    "多項式と畳み込み",
+    "多项式与卷积"
+  ],
+  "FFT와 NTT로 다항식의 곱을 빠르게 계산한다.": [
+    "Multiply polynomials efficiently with FFT and NTT.",
+    "FFT と NTT で多項式の積を高速に計算します。",
+    "用 FFT 和 NTT 快速计算多项式乘积。"
+  ],
+  "게임 이론": ["Game theory", "ゲーム理論", "博弈论"],
+  "두 사람이 최선을 다할 때 승패와 전략을 구한다.": [
+    "Determine outcomes and strategies for two optimal players.",
+    "両者が最善を尽くす場合の勝敗と戦略を求めます。",
+    "求双方采取最优策略时的胜负和策略。"
+  ],
+  "계산 기하": ["Computational geometry", "計算幾何", "计算几何"],
+  "점과 도형의 위치, 거리, 각도를 계산한다.": [
+    "Compute positions, distances and angles for points and shapes.",
+    "点や図形の位置、距離、角度を計算します。",
+    "计算点和图形的位置、距离与角度。"
+  ],
+  "벡터와 방향 판정": [
+    "Vectors and orientation",
+    "ベクトルと向きの判定",
+    "向量与方向判定"
+  ],
+  "내적과 외적, CCW로 각도와 회전 방향을 판별한다.": [
+    "Use dot products, cross products and CCW to determine angles and turns.",
+    "内積、外積、CCW で角度と回転方向を判別します。",
+    "用点积、叉积和 CCW 判断角度与旋转方向。"
+  ],
+  "교차 판정과 다각형": [
+    "Intersections and polygons",
+    "交差判定と多角形",
+    "相交判定与多边形"
+  ],
+  "선분의 교차나 다각형의 내부를 판별하고 넓이를 구한다.": [
+    "Test segment intersections and point inclusion and compute polygon areas.",
+    "線分の交差や多角形の内外を判定し、面積を求めます。",
+    "判断线段相交和点是否在多边形内，并求面积。"
+  ],
+  "볼록 껍질": ["Convex hulls", "凸包", "凸包"],
+  "점들을 감싸는 최소 볼록 다각형과 가장 먼 점 쌍을 찾는다.": [
+    "Find the smallest convex polygon enclosing a point set and the farthest pair.",
+    "点群を囲む最小の凸多角形と最遠点対を求めます。",
+    "求包围点集的最小凸多边形和最远点对。"
+  ],
+  "티어는 문제의 난이도를 나타냅니다.": [
+    "Tiers indicate problem difficulty.",
+    "ティアは問題の難易度を示します。",
+    "等级表示题目难度。"
+  ],
+  "난이도순으로 보기": ["Browse by difficulty", "難易度順に見る", "按难度浏览"],
+  "티어 순서": ["Tier order", "ティアの順序", "等级顺序"],
+  "브론즈 V부터 마스터 I까지": [
+    "From Bronze V to Master I, there are",
+    "ブロンズ V からマスター I まで",
+    "从青铜 V 到大师 I 共"
+  ],
+  "단계입니다. 각 줄에서 V부터 I까지 오른쪽으로 갈수록 어려워집니다. 브론즈 I 다음은 실버 V입니다.": [
+    "levels. Each row gets harder from V to I. Silver V follows Bronze I.",
+    "段階です。各行は V から I へ右に進むほど難しくなります。ブロンズ I の次はシルバー V です。",
+    "级。每行从 V 到 I 向右难度递增。青铜 I 之后是白银 V。"
+  ],
+  "티어별 난이도와 등급별 문제 목록": [
+    "Problems by tier and level",
+    "ティアとランク別の問題一覧",
+    "按等级与级别列出的题目"
+  ],
+  "채점 방식": ["Scoring", "採点方式", "评测方式"],
+  "정답·오답": ["Pass or fail", "正解・不正解", "通过或不通过"],
+  "가능": ["Available", "利用可能", "可用"],
+  "지원 정보": ["Supported options", "対応情報", "支持信息"],
+  "한국어, English": ["Korean, English", "韓国語、英語", "韩语、英语"],
+  "시간·메모리 자동 보정": [
+    "Automatic time and memory adjustments",
+    "時間とメモリの自動補正",
+    "自动调整时间和内存"
+  ],
+  "기본 자동 보정 적용": [
+    "Default adjustments enabled",
+    "標準の自動補正を適用",
+    "使用默认自动调整"
+  ],
+  "출제": ["Problem author", "出題者", "出题人"],
+  "공개 경로": ["Publication source", "公開元", "发布来源"],
+  "공개일": ["Published", "公開日", "发布日期"],
+  "문제 메뉴": ["Problem menu", "問題メニュー", "题目菜单"],
+  "로그인한 뒤 이용할 수 있습니다.": [
+    "Sign in to continue.",
+    "ログインしてご利用ください。",
+    "请先登录。"
+  ],
+  "풀이통계": ["Solution statistics", "解答統計", "解题统计"],
+  "한국어": ["Korean", "韓国語", "韩语"],
+  "지문 글자 크기": ["Statement font size", "問題文の文字サイズ", "题面字号"],
+  "지문 글자": ["Statement text", "問題文の文字", "题面文字"],
+  "문제 표시 방식": ["Problem layout", "問題の表示方法", "题目显示方式"],
+  "로그인한 뒤 코드 화면을 이용할 수 있습니다.": [
+    "Sign in to access the code view.",
+    "コード画面を使うにはログインしてください。",
+    "登录后可使用代码页面。"
+  ],
+  "문제만": ["Problem only", "問題のみ", "仅显示题目"],
+  "문제 풀이 로그인": ["Sign in to solve", "ログインして解く", "登录答题"],
+  "로그인하면 코드를 제출하고 채점 결과를 확인할 수 있습니다.": [
+    "Sign in to submit code and view results.",
+    "ログインするとコードの提出と採点結果の確認ができます。",
+    "登录后可提交代码并查看评测结果。"
+  ],
+  "궁금한 점이나 이용 중 겪은 문제를 남겨 주세요. 입력한 이메일로 답변을 보내드립니다.": [
+    "Send us a question or report a problem. We’ll reply by email.",
+    "質問や不具合をお知らせください。入力したメールアドレスに返信します。",
+    "请留言告知疑问或遇到的问题，我们会通过您填写的邮箱回复。"
+  ],
+  "연습할 주제를 고르면 쉬운 문제부터 볼 수 있습니다.": [
+    "Choose a topic to start with easier problems.",
+    "テーマを選ぶと易しい問題から練習できます。",
+    "选择练习主题，从简单题开始。"
+  ],
+  "알고리즘 검색": ["Search algorithms", "アルゴリズム検索", "搜索算法"],
+  "알고리즘 이름, 영문, 약어 검색": [
+    "Search by name, English term or abbreviation",
+    "名前、英語名、略称で検索",
+    "按名称、英文或缩写搜索"
+  ],
+  "알고리즘 분야": ["Algorithm categories", "アルゴリズムの分野", "算法分类"],
+  "전체 분야": ["All categories", "すべての分野", "全部分类"],
+  "기초·구현": ["Basics and implementation", "基礎・実装", "基础与实现"],
+  "탐색·최적화": ["Search and optimization", "探索・最適化", "搜索与优化"],
+  "그래프·트리": ["Graphs and trees", "グラフ・木", "图与树"],
+  "수학·게임": ["Math and games", "数学・ゲーム", "数学与博弈"],
+  "기하": ["Geometry", "幾何", "几何"],
+  "개 분야 ·": [" categories ·", "分野・", " 个分类 ·"],
+  "개 주제": [" topics", "テーマ", " 个主题"],
+  "문제의 조건을 코드로 옮기고 입출력 형식을 맞춘다.": [
+    "Implement the rules and match the input and output formats.",
+    "条件を実装し、入出力形式を合わせます。",
+    "实现题目规则并匹配输入输出格式。"
+  ],
+  "규칙에 따라 상태를 한 단계씩 바꾼다.": [
+    "Update the state one step at a time.",
+    "規則に従い状態を一段階ずつ変えます。",
+    "按规则逐步更新状态。"
+  ],
+  "비교 기준을 세워 순서를 정하고 순위를 구한다.": [
+    "Define a comparison rule to sort and rank items.",
+    "比較規則を決めて並べ替え、順位を求めます。",
+    "制定比较规则并排序、计算名次。"
+  ],
+  "비트 연산과 비트마스킹": [
+    "Bit operations and masks",
+    "ビット演算とマスク",
+    "位运算与位掩码"
+  ],
+  "정수의 각 비트로 상태와 집합을 표현한다.": [
+    "Represent states and sets with bits of an integer.",
+    "整数の各ビットで状態や集合を表します。",
+    "用整数的各二进制位表示状态和集合。"
+  ],
+  "관찰과 경우 나누기": [
+    "Observations and case analysis",
+    "考察と場合分け",
+    "观察与分类讨论"
+  ],
+  "홀짝성이나 변하지 않는 성질을 찾아 경우를 줄인다.": [
+    "Use parity or invariants to reduce the cases.",
+    "偶奇や不変量を使い場合を減らします。",
+    "利用奇偶性或不变量减少情况。"
+  ],
+  "구성적 알고리즘": [
+    "Constructive algorithms",
+    "構築アルゴリズム",
+    "构造算法"
+  ],
+  "주어진 조건을 만족하는 답을 직접 만든다.": [
+    "Construct an answer that satisfies the constraints.",
+    "条件を満たす解を直接構築します。",
+    "直接构造满足条件的答案。"
+  ],
+  "인터랙티브": ["Interactive problems", "対話型問題", "交互题"],
+  "질문과 응답을 주고받으며 답을 좁혀 간다.": [
+    "Narrow down the answer through queries and replies.",
+    "質問と応答で解を絞り込みます。",
+    "通过询问和回答缩小答案范围。"
+  ],
+  "완전 탐색": ["Exhaustive search", "全探索", "穷举搜索"],
+  "가능한 답을 빠짐없이 만들어 조건을 검사한다.": [
+    "Generate and check every candidate.",
+    "候補を全て列挙して条件を確認します。",
+    "枚举所有候选解并检查条件。"
+  ],
+  "해가 될 수 없는 선택은 일찍 되돌린다.": [
+    "Backtrack as soon as a choice cannot lead to a solution.",
+    "解に至らない選択は早めに打ち切ります。",
+    "发现无法得到解时尽早回溯。"
+  ],
+  "재귀와 분할 정복": [
+    "Recursion and divide and conquer",
+    "再帰と分割統治",
+    "递归与分治"
+  ],
+  "작은 문제로 나누어 풀고 결과를 합친다.": [
+    "Solve smaller problems and combine the results.",
+    "小問題に分けて解き、結果を統合します。",
+    "拆分成小问题求解并合并结果。"
+  ],
+  "그리디": ["Greedy algorithms", "貪欲法", "贪心"],
+  "각 단계에서 어떤 선택이 최적인지 찾는다.": [
+    "Find the best choice at each step.",
+    "各段階で最善の選択を探します。",
+    "在每一步寻找最优选择。"
+  ],
+  "정렬된 값이나 정답의 범위를 절반씩 줄인다.": [
+    "Halve the search space in sorted data or the answer range.",
+    "整列済みの値や解の探索範囲を半分に絞ります。",
+    "对有序数据或答案范围进行二分。"
+  ],
+  "누적 합과 차분 배열": [
+    "Prefix sums and difference arrays",
+    "累積和と差分配列",
+    "前缀和与差分数组"
+  ],
+  "미리 계산한 합으로 구간의 값을 빠르게 구한다.": [
+    "Use precomputed sums for fast range queries.",
+    "累積和で区間の値を高速に求めます。",
+    "利用预处理的和快速查询区间。"
+  ],
+  "투 포인터와 슬라이딩 윈도우": [
+    "Two pointers and sliding windows",
+    "尺取り法とスライディングウィンドウ",
+    "双指针与滑动窗口"
+  ],
+  "두 경계를 움직이며 조건을 만족하는 구간을 찾는다.": [
+    "Move two boundaries to find a valid interval.",
+    "両端を動かして条件を満たす区間を探します。",
+    "移动两端，寻找满足条件的区间。"
+  ],
+  "스위핑과 좌표 압축": [
+    "Sweep line and coordinate compression",
+    "平面走査と座標圧縮",
+    "扫描线与坐标压缩"
+  ],
+  "좌표를 정렬해 필요한 위치에서만 변화를 처리한다.": [
+    "Sort coordinates and process changes only at relevant positions.",
+    "座標を整列し、必要な位置でのみ変化を処理します。",
+    "将坐标排序，只在关键位置处理变化。"
+  ],
+  "무작위화와 휴리스틱": [
+    "Randomization and heuristics",
+    "乱択とヒューリスティック",
+    "随机化与启发式算法"
+  ],
+  "무작위 선택이나 근사적인 탐색으로 해를 찾는다.": [
+    "Find solutions with random choices or approximate search.",
+    "無作為な選択や近似探索で解を求めます。",
+    "通过随机选择或近似搜索求解。"
+  ],
+  "자료 구조 종합": ["Data structures", "データ構造全般", "数据结构综合"],
+  "조회와 갱신에 알맞은 저장 방식을 고른다.": [
+    "Choose a representation suited to queries and updates.",
+    "検索と更新に適した格納方法を選びます。",
+    "选择适合查询和更新的存储方式。"
+  ],
+  "해시와 집합·맵": [
+    "Hashing, sets and maps",
+    "ハッシュ・集合・マップ",
+    "哈希、集合与映射"
+  ],
+  "키로 값을 찾고 중복과 등장 횟수를 관리한다.": [
+    "Look up values by key and track duplicates and frequencies.",
+    "キーで値を検索し、重複と出現回数を管理します。",
+    "按键查值，管理重复项与出现次数。"
+  ],
+  "마지막에 넣은 값부터 꺼내거나 단조성을 유지한다.": [
+    "Pop the last element first or maintain monotonic order.",
+    "後入れ先出しや単調性を利用します。",
+    "后进先出或维护单调性。"
+  ],
+  "큐와 덱": ["Queues and deques", "キューと両端キュー", "队列与双端队列"],
+  "앞뒤에서 값을 넣고 빼며 처리 순서를 관리한다.": [
+    "Manage processing order by inserting or removing at either end.",
+    "両端で要素を出し入れして処理順を管理します。",
+    "在两端插入或删除元素来控制处理顺序。"
+  ],
+  "우선순위 큐와 힙": [
+    "Priority queues and heaps",
+    "優先度付きキューとヒープ",
+    "优先队列与堆"
+  ],
+  "값을 추가하면서 최솟값이나 최댓값을 빠르게 꺼낸다.": [
+    "Insert values and quickly extract the minimum or maximum.",
+    "値を追加しながら最小値や最大値を素早く取り出します。",
+    "插入元素并快速取出最小值或最大值。"
+  ],
+  "분리 집합": ["Disjoint sets", "互いに素な集合", "并查集"],
+  "유니온 파인드로 집합을 합치고 연결 여부를 확인한다.": [
+    "Use union-find to merge sets and test connectivity.",
+    "Union-Find で集合を併合し連結性を調べます。",
+    "用并查集合并集合并检查连通性。"
+  ],
+  "세그먼트 트리와 구간 질의": [
+    "Segment trees and range queries",
+    "セグメント木と区間クエリ",
+    "线段树与区间查询"
+  ],
+  "구간을 나누어 값의 변경과 구간 질의를 처리한다.": [
+    "Split intervals to handle updates and range queries.",
+    "区間を分割して更新や区間クエリを処理します。",
+    "划分区间以处理更新和区间查询。"
+  ],
+  "펜윅 트리": ["Fenwick tree", "フェニック木", "树状数组"],
+  "누적 합을 빠르게 조회하고 갱신한다.": [
+    "Query and update prefix sums efficiently.",
+    "累積和を高速に取得・更新します。",
+    "快速查询和更新前缀和。"
+  ],
+  "동적 계획법 (DP)": [
+    "Dynamic programming (DP)",
+    "動的計画法 (DP)",
+    "动态规划 (DP)"
+  ],
+  "상태와 점화식을 정하고 계산 결과를 재사용한다.": [
+    "Define states and recurrences and reuse computed results.",
+    "状態と漸化式を定め、計算結果を再利用します。",
+    "定义状态和递推式，复用计算结果。"
+  ],
+  "배낭 문제": ["Knapsack problem", "ナップサック問題", "背包问题"],
+  "용량이나 비용 한도 안에서 가장 좋은 조합을 찾는다.": [
+    "Find the best combination within capacity or cost limits.",
+    "容量や費用の範囲で最適な組み合わせを探します。",
+    "在容量或成本限制内寻找最优组合。"
+  ],
+  "부분 수열과 문자열 DP": [
+    "Subsequence and string DP",
+    "部分列と文字列 DP",
+    "子序列与字符串 DP"
+  ],
+  "최장 증가 부분 수열과 최장 공통 부분 수열을 구한다.": [
+    "Find the longest increasing or common subsequence.",
+    "最長増加部分列や最長共通部分列を求めます。",
+    "求最长递增子序列和最长公共子序列。"
+  ],
+  "트리 DP": ["Tree DP", "木 DP", "树形 DP"],
+  "자식에서 구한 값을 합쳐 각 정점의 답을 계산한다.": [
+    "Combine child results to compute each node’s answer.",
+    "子の結果を組み合わせて各頂点の解を求めます。",
+    "合并子节点结果，计算各节点的答案。"
+  ],
+  "비트마스크 DP": ["Bitmask DP", "ビット DP", "状压 DP"],
+  "선택한 원소의 집합을 상태로 삼아 계산한다.": [
+    "Use the set of selected elements as the state.",
+    "選んだ要素の集合を状態とします。",
+    "以已选元素集合为状态。"
+  ],
+  "그래프 종합": ["Graphs", "グラフ全般", "图论综合"],
+  "로그인 필요": ["Sign in required", "ログインが必要", "需要登录"],
+  "알고리즘 분류 보기": [
+    "View algorithm tags",
+    "アルゴリズム分類を表示",
+    "查看算法分类"
+  ],
+  "풀이 요약": ["Solution summary", "解答の概要", "解题概览"],
+  "출처 ·": ["Source ·", "出典・", "来源 ·"],
+  "제출한 코드": ["Submitted code", "提出コード", "提交的代码"],
+  "알고리즘 주제를 불러오고 있습니다.": [
+    "Loading topics…",
+    "テーマを読み込み中…",
+    "正在加载主题…"
+  ],
+  "한국어, 영어": ["Korean, English", "韓国語、英語", "韩语、英语"],
+  "영어": ["English", "英語", "英语"],
+  "일본어": ["Japanese", "日本語", "日语"],
+  "중국어": ["Chinese", "中国語", "中文"],
+  "브론즈": ["Bronze", "ブロンズ", "青铜"],
+  "실버": ["Silver", "シルバー", "白银"],
+  "골드": ["Gold", "ゴールド", "黄金"],
+  "플래티넘": ["Platinum", "プラチナ", "铂金"],
+  "루비": ["Ruby", "ルビー", "红宝石"],
+  "다이아": ["Diamond", "ダイヤ", "钻石"],
+  "마스터": ["Master", "マスター", "大师"],
+  "01단계 · 입력과 출력": [
+    "Stage 01 · Input and output",
+    "ステップ 01・入出力",
+    "第 01 阶段 · 输入与输出"
+  ],
+  "문장과 그림을 출력하고, 입력받은 값을 지정된 형식에 맞춰 표시한다.": [
+    "Print text and patterns and format input values.",
+    "文字や図を出力し、入力値を指定の書式で表示します。",
+    "输出文字和图案，按指定格式显示输入值。"
+  ],
+  "02단계 · 사칙연산": [
+    "Stage 02 · Arithmetic",
+    "ステップ 02・四則演算",
+    "第 02 阶段 · 四则运算"
+  ],
+  "단위와 계산 순서에 주의하며 생활 속 문제를 식으로 나타낸다.": [
+    "Model everyday problems with equations, units and order of operations.",
+    "単位と演算順序に注意し、身近な問題を式にします。",
+    "注意单位与运算顺序，将日常问题写成算式。"
+  ],
+  "03단계 · 조건문": [
+    "Stage 03 · Conditionals",
+    "ステップ 03・条件分岐",
+    "第 03 阶段 · 条件语句"
+  ],
+  "두 값의 크기를 비교하고 여러 조건을 조합해 경우를 나눈다.": [
+    "Compare values and combine conditions to handle cases.",
+    "値を比較し、条件を組み合わせて場合分けします。",
+    "比较两个值，组合条件进行分类讨论。"
+  ],
+  "04단계 · 반복문": [
+    "Stage 04 · Loops",
+    "ステップ 04・繰り返し",
+    "第 04 阶段 · 循环"
+  ],
+  "반복할 횟수와 종료 조건을 정하고 합계와 개수를 구한다.": [
+    "Choose iteration counts and stopping conditions to compute sums and counts.",
+    "反復回数と終了条件を決め、合計や個数を求めます。",
+    "确定循环次数和终止条件，求和与计数。"
+  ],
+  "05단계 · 배열과 인덱스": [
+    "Stage 05 · Arrays and indices",
+    "ステップ 05・配列と添字",
+    "第 05 阶段 · 数组与下标"
+  ],
+  "입력 순서를 바꿔 출력하고 값별 빈도와 위치를 기록한다.": [
+    "Reorder inputs and track frequencies and positions.",
+    "入力を並べ替え、各値の出現回数と位置を記録します。",
+    "改变输入顺序并记录各值出现的次数和位置。"
+  ],
+  "06단계 · 문자열 다루기": [
+    "Stage 06 · Strings",
+    "ステップ 06・文字列",
+    "第 06 阶段 · 字符串处理"
+  ],
+  "문자를 하나씩 읽으며 길이를 비교하고 필요한 글자를 골라낸다.": [
+    "Compare lengths and select characters one at a time.",
+    "長さを比べ、一文字ずつ必要な文字を選びます。",
+    "逐个读取字符，比较长度并筛选所需字符。"
+  ],
+  "07단계 · 행과 열": [
+    "Stage 07 · Rows and columns",
+    "ステップ 07・行と列",
+    "第 07 阶段 · 行与列"
+  ],
+  "격자를 순회하며 경계와 이웃한 칸, 대각선을 확인한다.": [
+    "Traverse grids and check boundaries, neighbors and diagonals.",
+    "格子を走査し、境界、隣接マス、対角線を調べます。",
+    "遍历网格并检查边界、相邻格和对角线。"
+  ],
+  "08단계 · 시뮬레이션": [
+    "Stage 08 · Simulation",
+    "ステップ 08・シミュレーション",
+    "第 08 阶段 · 模拟"
+  ],
+  "사건을 순서대로 처리하면서 재고, 잔액, 시간의 변화를 추적한다.": [
+    "Process events in order to track inventory, balances and time.",
+    "事象を順に処理し、在庫、残高、時間の変化を追います。",
+    "按顺序处理事件，跟踪库存、余额和时间的变化。"
+  ],
+  "09단계 · 도형과 좌표": [
+    "Stage 09 · Shapes and coordinates",
+    "ステップ 09・図形と座標",
+    "第 09 阶段 · 图形与坐标"
+  ],
+  "길이와 넓이를 계산하고 좌표로 점과 도형의 위치 관계를 판단한다.": [
+    "Compute lengths and areas and use coordinates to determine relative positions.",
+    "長さや面積を求め、座標から点と図形の位置関係を調べます。",
+    "计算长度和面积，用坐标判断点与图形的位置关系。"
+  ],
+  "10단계 · 완전 탐색": [
+    "Stage 10 · Exhaustive search",
+    "ステップ 10・全探索",
+    "第 10 阶段 · 穷举搜索"
+  ],
+  "가능한 위치와 쌍을 빠짐없이 조사해 조건을 만족하는 답을 찾는다.": [
+    "Check every position and pair for a valid answer.",
+    "全ての位置と組を調べ、条件を満たす解を探します。",
+    "枚举所有位置和数对，寻找满足条件的答案。"
+  ],
+  "11단계 · 정렬 기준 세우기": [
+    "Stage 11 · Sorting criteria",
+    "ステップ 11・並べ替えの基準",
+    "第 11 阶段 · 排序规则"
+  ],
+  "오름차순 정렬부터 여러 기준의 우선순위를 정하는 방법까지 익힌다.": [
+    "Sort in ascending order and prioritize multiple criteria.",
+    "昇順や複数の優先条件で並べ替えます。",
+    "学习升序排序和多条件的优先级设置。"
+  ],
+  "12단계 · 약수와 배수": [
+    "Stage 12 · Divisors and multiples",
+    "ステップ 12・約数と倍数",
+    "第 12 阶段 · 约数与倍数"
+  ],
+  "나머지 연산을 이용해 약수와 최대공약수, 최소공배수를 구한다.": [
+    "Use remainders to find divisors, the GCD and the LCM.",
+    "剰余を使って約数、最大公約数、最小公倍数を求めます。",
+    "用取余运算求约数、最大公约数和最小公倍数。"
+  ],
+  "13단계 · 소수 판별과 체": [
+    "Stage 13 · Primes and sieves",
+    "ステップ 13・素数判定と篩",
+    "第 13 阶段 · 素数判定与筛法"
+  ],
+  "개별 수의 소수 판별과 여러 수를 한꺼번에 처리하는 체를 비교한다.": [
+    "Compare individual primality tests with sieving many numbers at once.",
+    "個別の素数判定と一括処理する篩を比較します。",
+    "比较逐个判断素数与批量筛法。"
+  ],
+  "14단계 · 집합과 맵": [
+    "Stage 14 · Sets and maps",
+    "ステップ 14・集合とマップ",
+    "第 14 阶段 · 集合与映射"
+  ],
+  "중복을 제거하고 이름에 연결된 값이나 기록을 빠르게 찾는다.": [
+    "Remove duplicates and look up values or records by name.",
+    "重複を除き、名前に対応する値や記録を素早く探します。",
+    "去重并按名称快速查找数值和记录。"
+  ],
+  "15단계 · 스택": [
+    "Stage 15 · Stacks",
+    "ステップ 15・スタック",
+    "第 15 阶段 · 栈"
+  ],
+  "마지막에 넣은 값을 먼저 꺼내 괄호, 수식, 명령을 처리한다.": [
+    "Process brackets, expressions and commands in last-in, first-out order.",
+    "後入れ先出しで括弧、式、コマンドを処理します。",
+    "按后进先出的顺序处理括号、表达式和命令。"
+  ],
+  "16단계 · 비트 연산": [
+    "Stage 16 · Bit operations",
+    "ステップ 16・ビット演算",
+    "第 16 阶段 · 位运算"
+  ],
+  "이진수의 각 자리를 읽고 비트 연산으로 여러 상태를 표현한다.": [
+    "Read binary digits and encode states with bit operations.",
+    "二進数の各桁を読み、ビット演算で状態を表します。",
+    "读取二进制位，用位运算表示状态。"
+  ],
+  "17단계 · 누적 합과 구간 질의": [
+    "Stage 17 · Prefix sums and range queries",
+    "ステップ 17・累積和と区間クエリ",
+    "第 17 阶段 · 前缀和与区间查询"
+  ],
+  "미리 계산한 합을 이용해 반복되는 구간 계산을 줄인다.": [
+    "Precompute sums to avoid repeated interval calculations.",
+    "累積和で区間の繰り返し計算を減らします。",
+    "预先求和，减少重复区间计算。"
+  ],
+  "18단계 · 그리디 알고리즘": [
+    "Stage 18 · Greedy algorithms",
+    "ステップ 18・貪欲法",
+    "第 18 阶段 · 贪心算法"
+  ],
+  "선택 순서가 결과에 어떤 영향을 주는지 살피고 최선의 선택을 증명한다.": [
+    "Study how the order of choices affects results and prove optimality.",
+    "選択順が結果に与える影響を調べ、最適性を証明します。",
+    "研究选择顺序对结果的影响并证明最优性。"
+  ],
+  "19단계 · 두 포인터와 이동 구간": [
+    "Stage 19 · Two pointers and sliding windows",
+    "ステップ 19・尺取り法と移動区間",
+    "第 19 阶段 · 双指针与滑动窗口"
+  ],
+  "두 경계를 움직여 조건을 만족하는 쌍이나 연속 구간을 찾는다.": [
+    "Move two boundaries to find pairs or contiguous intervals meeting a condition.",
+    "両端を動かし、条件を満たす組や連続区間を探します。",
+    "移动两端寻找满足条件的数对或连续区间。"
+  ],
+  "20단계 · 이분 탐색": [
+    "Stage 20 · Binary search",
+    "ステップ 20・二分探索",
+    "第 20 阶段 · 二分搜索"
+  ],
+  "정렬된 자료에서 경계를 찾고 가능한 답의 범위를 절반씩 줄인다.": [
+    "Find boundaries in sorted data and halve the range of possible answers.",
+    "整列済みデータの境界を探し、解の候補範囲を半分ずつ絞ります。",
+    "在有序数据中查找边界，逐步将答案范围减半。"
+  ],
+  "로그인한 뒤 이 문제를 맞히면 공개 코드를 볼 수 있습니다.": [
+    "Sign in and solve this problem to view public code.",
+    "ログインしてこの問題に正解すると公開コードを閲覧できます。",
+    "登录并通过此题后可查看公开代码。"
+  ],
+  "임시 난이도": ["Provisional difficulty", "暫定難易度", "临时难度"],
+  "· 한국어 번역 및 편집 ZOJ": [
+    "· Korean translation and editing by ZOJ",
+    "・韓国語訳と編集 ZOJ",
+    "· 韩语翻译与编辑 ZOJ"
+  ]
+}

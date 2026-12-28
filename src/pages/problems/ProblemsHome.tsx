@@ -1,3 +1,4 @@
+import { useWorkbookTitle } from '@/pages/workbooks/useWorkbookTitle';
 import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -41,6 +42,7 @@ export function ProblemsHome() {
     queryFn: ({ signal }) =>
       requestProblems<ProblemsOverview>('/overview', { signal }),
   });
+  const workbookTitle = useWorkbookTitle();
   const books = useQuery({
     queryKey: [...workbookQueryKey, 'home', 'public'],
     queryFn: ({ signal }) =>
@@ -113,7 +115,7 @@ export function ProblemsHome() {
                         className="solver-card-link"
                         to={workbookPath(book.id)}
                       >
-                        <strong>{book.title}</strong>
+                        <strong>{workbookTitle(book)}</strong>
                       </Link>
                       <small>
                         {book.problem_count}문제 ·{' '}

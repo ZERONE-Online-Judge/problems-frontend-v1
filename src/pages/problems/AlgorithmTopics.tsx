@@ -1,5 +1,5 @@
 import CatalogHeading from '@/pages/problems/CatalogHeading';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -50,13 +50,24 @@ const normalize = (text: string) =>
     .toLowerCase()
     .replace(/[\s._·–—-]+/g, '');
 
-function matches(topic: Topic, term: string) {
+function subscribe(refresh: () => void) {
+  window.addEventListener('zoj:languagechange', refresh);
+  return () => window.removeEventListener('zoj:languagechange', refresh);
+}
+
+function matches(topic: Topic, term: string, language: string) {
   if (!term) return true;
   if (['dp', 'dynamicprogramming', '다이나믹프로그래밍'].includes(term))
     return topic.section === '동적 계획법';
   // Avoid matching a short abbreviation across words, e.g. LIS in linked list.
   const short = /^[a-z]{2,3}$/.test(term);
-  return [topic.section, topic.title, ...topic.keywords].some((word) =>
+  const words = [topic.section, topic.title, ...topic.keywords];
+  const translate = (
+    window as Window & { zojTranslate?: (text: string) => string }
+  ).zojTranslate;
+  if (language !== 'ko' && translate)
+    words.push(translate(topic.section), translate(topic.title));
+  return words.some((word) =>
     short
       ? normalize(word) === term ||
         word
@@ -119,6 +130,11 @@ export default function AlgorithmTopics({
       }),
     refetchOnMount: 'always',
   });
+  const language = useSyncExternalStore(
+    subscribe,
+    () => document.documentElement.lang,
+    () => 'ko',
+  );
   const keyword = (search.get('q') ?? '').slice(0, 80);
   const [entry, setEntry] = useState(keyword);
   const [previous, sync] = useState(keyword);
@@ -149,7 +165,8 @@ export default function AlgorithmTopics({
   const active = section && sections.includes(section) ? section : '';
   const term = normalize(entry);
   const visible = topics.filter(
-    (topic) => (!active || topic.section === active) && matches(topic, term),
+    (topic) =>
+      (!active || topic.section === active) && matches(topic, term, language),
   );
   function filter(field: string, text: string, replace = false) {
     const next = new URLSearchParams();

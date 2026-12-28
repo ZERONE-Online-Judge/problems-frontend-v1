@@ -1,3 +1,4 @@
+import { useWorkbookTitle } from '@/pages/workbooks/useWorkbookTitle';
 import { problemsPages } from '@/shared/lib/pageTitle';
 import AccountHandle from '@/components/common/AccountHandle';
 import { CollectionCard } from '@/components/problem/CollectionCard';
@@ -242,11 +243,12 @@ function WorkbookRow({
   workbook: Workbook;
   mine: boolean;
 }) {
+  const workbookTitle = useWorkbookTitle();
   const progress = workbook.my_progress;
   return (
     <CollectionCard
       to={workbookPath(workbook.id)}
-      title={workbook.title}
+      title={workbookTitle(workbook)}
       description={workbook.description}
       label={
         <>
