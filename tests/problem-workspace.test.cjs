@@ -2591,7 +2591,9 @@ test('the account link opens the current user profile and preserves submission f
   }
 });
 
-test('profile and submission timestamp open without changing location', async () => {
+test('profile and photo previews keep the current tab and submission filters', async (t) => {
+  const banner = 'https://sso.zoj.kr/static/profile-sky.svg';
+  t.mock.method(source('domains/practice/accountProfile.ts'), 'profileBanner', () => banner);
   submissions = [
     {
       id: 'a1',
@@ -2751,6 +2753,32 @@ test('profile and submission timestamp open without changing location', async ()
       dialog.querySelector('.solver-languages a').getAttribute('href'),
       '/problems/status?handle=author&language_family=cpp',
     );
+    assert.equal(dialog.querySelector('.solver-avatar-trigger').disabled, true);
+    await click(dialog.querySelector('.solver-cover'));
+    assert.equal(document.querySelector('.solver-photo-preview').src, banner);
+    await click(document.querySelector('.solver-photo-close'));
+    const avatar = 'https://sso.zoj.kr/api/public/avatars/author/' + '1'.repeat(64) + '.webp';
+    await act(async () => {
+      client.setQueryData(['practice', 'public-profile', 'author'], (current) => ({
+        ...current,
+        avatar_url: avatar,
+      }));
+    });
+    await flush();
+    await act(async () => {
+      dialog.querySelector('.solver-avatar img').dispatchEvent(new window.Event('load'));
+    });
+    await click(dialog.querySelector('.solver-avatar-trigger'));
+    const photo = document.querySelector('.solver-photo-preview');
+    assert.equal(photo.src, avatar);
+    await click(photo);
+    assert.equal(photo.closest('button').getAttribute('aria-pressed'), 'true');
+    await act(async () => {
+      photo.closest('dialog').dispatchEvent(new window.Event('cancel', { cancelable: true }));
+    });
+    assert.equal(document.querySelector('.solver-photo-preview'), null);
+    assert.equal(document.querySelector('dialog'), dialog);
+    assert.equal(tabs[1].getAttribute('aria-pressed'), 'true');
     assert.equal(location(), url);
   } finally {
     apiMocks.requestProblems = original;

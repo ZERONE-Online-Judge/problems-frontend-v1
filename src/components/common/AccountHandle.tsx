@@ -1,11 +1,18 @@
 import { profileBanner } from '@/domains/practice/accountProfile';
 import ProfileAvatar from './ProfileAvatar';
-import { createElement, useState, type ReactNode } from 'react';
+import {
+  createElement,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
+import Modal from '@/shared/ui/Modal';
 import ModalDialog from '@/shared/ui/ModalDialog';
 import { requestProblems, type AvatarFields } from '@/domains/practice/api';
 import { ProfileStatistics } from './ProfileStatistics';
-import { Building2, GraduationCap, Users } from 'lucide-react';
+import { Building2, GraduationCap, Users, X, ZoomIn } from 'lucide-react';
 import {
   profilePath,
   type Profile,
@@ -105,6 +112,113 @@ export function ProfileDialog({
   return <PublicProfileDialog handle={handle} close={close} />;
 }
 
+function PhotoPreview({
+  kind,
+  src,
+  close,
+}: {
+  kind: 'avatar' | 'banner';
+  src: string;
+  close: () => void;
+}) {
+  const [zoomed, setZoomed] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const view = frame.current;
+    if (!view || !zoomed) return;
+    view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
+    view.scrollTop = (view.scrollHeight - view.clientHeight) / 2;
+  }, [zoomed]);
+
+  return (
+    <Modal
+      aria-label={kind === 'avatar' ? '프로필 사진' : '배경 사진'}
+      onClose={close}
+    >
+      <div className="solver-photo-frame" data-photo={kind} ref={frame}>
+        <button
+          type="button"
+          className="solver-photo-zoom"
+          aria-label="사진 확대"
+          aria-pressed={zoomed}
+          onClick={() => setZoomed(!zoomed)}
+        >
+          <img
+            className="solver-photo-preview"
+            src={src}
+            referrerPolicy="no-referrer"
+            alt=""
+            onError={close}
+          />
+          {!zoomed && <ZoomIn aria-hidden size={20} />}
+        </button>
+      </div>
+      <button
+        type="button"
+        className="solver-photo-close"
+        aria-label="닫기"
+        onClick={close}
+      >
+        <X aria-hidden />
+      </button>
+    </Modal>
+  );
+}
+
+function ProfilePhotos({ profile }: { profile: Profile }) {
+  const banner = profileBanner(profile.banner_url);
+  const [avatar, setAvatar] = useState<string>();
+  const [preview, setPreview] = useState<'avatar' | 'banner'>();
+  const source = preview === 'avatar' ? avatar : banner;
+
+  return (
+    <>
+      {banner && (
+        <button
+          type="button"
+          className="solver-cover"
+          aria-label="배경 사진 크게 보기"
+          aria-haspopup="dialog"
+          onClick={() => setPreview('banner')}
+          onErrorCapture={(event) => {
+            event.currentTarget.hidden = true;
+          }}
+        >
+          <img src={banner} alt="" />
+        </button>
+      )}
+      <button
+        type="button"
+        className="solver-avatar-trigger"
+        disabled={!avatar}
+        aria-hidden={!avatar}
+        aria-label="프로필 사진 크게 보기"
+        aria-haspopup="dialog"
+        onLoadCapture={(event) => {
+          // Only preview a photo validated and loaded by the shared avatar.
+          if (event.target instanceof window.HTMLImageElement)
+            setAvatar(event.target.currentSrc || event.target.src);
+        }}
+        onErrorCapture={() => setAvatar(undefined)}
+        onClick={() => setPreview('avatar')}
+      >
+        <ProfileAvatar
+          className="solver-avatar"
+          handle={profile.handle}
+          profile={profile}
+        />
+      </button>
+      {preview && source && (
+        <PhotoPreview
+          kind={preview}
+          src={source}
+          close={() => setPreview(undefined)}
+        />
+      )}
+    </>
+  );
+}
+
 function PublicProfileDialog({
   handle,
   close,
@@ -120,26 +234,13 @@ function PublicProfileDialog({
     retry: false,
   });
   const profile = query.data;
-  const banner = profileBanner(profile?.banner_url);
   return (
     <ModalDialog
       title={
         profile ? (
           <span className="solver-card">
-            {banner && (
-              <img
-                key={banner}
-                className="solver-cover"
-                src={banner}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                }}
-              />
-            )}
-            <ProfileAvatar
-              className="solver-avatar"
-              handle={profile.handle}
+            <ProfilePhotos
+              key={JSON.stringify([profile.avatar_url, profile.banner_url])}
               profile={profile}
             />
             <span className="solver-identity">

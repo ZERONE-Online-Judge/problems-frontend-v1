@@ -76,6 +76,8 @@ export default function Modal({
         className="zoj-dialog"
         onCancel={(event) => {
           event.preventDefault();
+          // React also dispatches portal events to the underlying dialog.
+          event.stopPropagation();
           onClose?.();
         }}
         ref={ref}

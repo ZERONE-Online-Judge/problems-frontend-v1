@@ -1,4 +1,17 @@
 {
+  "사진 확대": ["Zoom in", "写真を拡大", "放大照片"],
+  "프로필 사진 크게 보기": [
+    "Enlarge profile photo",
+    "プロフィール写真を拡大",
+    "放大头像"
+  ],
+  "배경 사진 크게 보기": [
+    "Enlarge cover photo",
+    "カバー写真を拡大",
+    "放大背景图"
+  ],
+  "프로필 사진": ["Profile photo", "プロフィール写真", "头像"],
+  "배경 사진": ["Cover photo", "カバー写真", "背景图"],
   "티어 이름을 누르면 해당 티어 전체를, 방패를 누르면 해당 등급의 문제를 볼 수 있습니다.": [
     "Select a tier name to see all its problems, or a shield to see a single level.",
     "ティア名で全問題、盾でそのランクの問題を表示します。",
