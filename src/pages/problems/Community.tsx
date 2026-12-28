@@ -433,7 +433,7 @@ function PostList({
                       {post.title}
                     </Link>
                     <div className="practice-post-meta">
-                      <AccountHandle user={post} handle={post.author_handle}>
+                      <AccountHandle user={post} handle={post.author_handle} withAvatar>
                         @{post.author_handle}
                       </AccountHandle>
                       <SubmissionTime

@@ -554,6 +554,19 @@ a.practice-verdict:hover {
 .practice-post-meta a {
   color: var(--practice-accent);
 }
+.practice-post-meta .solver-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.practice-post-meta .solver-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+.practice-post-meta .solver-avatar[data-emoji='true'] {
+  font-size: 14px;
+}
 .practice-user-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
