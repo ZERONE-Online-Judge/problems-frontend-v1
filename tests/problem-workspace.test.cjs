@@ -2648,7 +2648,9 @@ test('profile and submission timestamp open without changing location', async ()
           },
           problems: path.endsWith('offset=20')
             ? [{ id: '27', title: '마지막 페이지' }]
-            : [{ id: '7', title: '일곱 번째' }],
+            : path.endsWith('offset=10')
+              ? [{ id: '17', title: '중간 페이지' }]
+              : [{ id: '7', title: '일곱 번째' }],
         }
       : original(path, opts);
   try {
@@ -2684,17 +2686,37 @@ test('profile and submission timestamp open without changing location', async ()
       '/problems/7',
     );
     const pager = dialog.querySelector('nav[aria-label="푼 문제 페이지"]');
+    assert.equal(pager.querySelectorAll('button').length, 2);
+    assert.equal(pager.querySelector('.practice-pager__numbers'), null);
+    assert.equal(dialog.querySelector('[data-solved=false] nav'), null);
+    const prev = pager.querySelector('[aria-label="이전 페이지"]');
+    const next = pager.querySelector('[aria-label="다음 페이지"]');
+    const indicator = prev.nextElementSibling;
+    assert.equal(indicator.nextElementSibling, next);
+    assert.equal(indicator.textContent, '1 / 3');
+    assert.equal(prev.disabled, true);
+    assert.equal(next.disabled, false);
+    await click(next);
+    await flush();
     assert.equal(
-      pager.querySelector('.practice-pager__summary').textContent,
-      '현재 1 / 총 3페이지',
+      dialog.querySelector('.solver-list a').getAttribute('href'),
+      '/problems/17',
     );
-    await click(pager.querySelector('[aria-label="3페이지"]'));
+    assert.equal(prev.disabled, false);
+    await click(next);
     await flush();
     assert.equal(
       dialog.querySelector('.solver-list a').getAttribute('href'),
       '/problems/27',
     );
-    assert.equal(pager.querySelector('[aria-current="page"]').textContent, '3');
+    assert.equal(next.disabled, true);
+    assert.equal(indicator.textContent, '3 / 3');
+    await click(prev);
+    await flush();
+    assert.equal(
+      dialog.querySelector('.solver-list a').getAttribute('href'),
+      '/problems/17',
+    );
     assert.match(dialog.textContent, /실버 II까지 50점/);
     assert.match(dialog.textContent, /현재 스트릭 2일/);
     assert.match(dialog.textContent, /최장 5일/);

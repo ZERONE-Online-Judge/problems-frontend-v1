@@ -206,6 +206,7 @@ function ProblemLists({
                 </p>
               )}
               <ProblemsPager
+                compact
                 label={title + ' 페이지'}
                 page={solved ? solvedPage : unsolvedPage}
                 count={problems.length}

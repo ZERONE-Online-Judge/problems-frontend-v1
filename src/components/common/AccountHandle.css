@@ -365,10 +365,6 @@ button.solver-handle:focus-visible {
   text-overflow: ellipsis;
   font-weight: 550;
 }
-.solver-profile .practice-pager {
-  padding: 14px 0 0;
-  margin-top: 6px;
-}
 .solver-languages table {
   width: 100%;
   margin: 12px 0;

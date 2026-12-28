@@ -12,6 +12,41 @@
   font-size: 13px;
 }
 
+.practice-pager--compact {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+}
+
+.practice-pager--compact .practice-pager__summary {
+  white-space: nowrap;
+  text-align: center;
+  min-width: 4ch;
+  font-weight: 500;
+}
+
+.practice-pager__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--zoj-accent);
+}
+
+.practice-pager__step:is(:hover, :focus-visible):enabled {
+  background: var(--zt-accent-soft, #eeecff);
+}
+
+.practice-pager__step:disabled {
+  color: var(--zoj-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
 .practice-pager__summary {
   font-variant-numeric: tabular-nums;
 }
