@@ -15,11 +15,14 @@ function page() {
     path.join(__dirname, '../public/assets/zoj-shared', file), 'utf8',
   ).replace(/^import .*$/gm, '').replace(/^export /gm, '')
    .replaceAll('import.meta.url', '"https://problems.zoj.kr/assets/zoj-shared/v19/zoj-language.js"');
+  // Preserve the module boundary and the runtime's aliased dictionary import.
   window.eval([
-    'v18/zoj-select.js',
-    'v19/messages.js',
-    'v19/zoj-language.js',
-  ].map(source).join('\n'));
+    source('v18/zoj-select.js'),
+    'const translateCommon = (() => {',
+    source('v19/messages.js'),
+    'return translate; })();',
+    source('v19/zoj-language.js'),
+  ].join('\n'));
   return window;
 }
 
@@ -82,4 +85,25 @@ test('a delayed dialog and shadow root get the current language', async (t) => {
   doc.cookie = 'zoj_language=invalid; Domain=zoj.kr; Path=/';
   w.dispatchEvent(new w.Event('focus'));
   assert.equal(host.shadowRoot.textContent, '홈');
+});
+
+test('only the verdict diagram can translate examples inside code blocks', (t) => {
+  const w = page();
+  t.after(() => w.close());
+  const doc = w.document;
+  const section = doc.createElement('section');
+  section.dataset.zojJudgeSection = 'verdicts';
+  section.innerHTML = '<pre class="judge-verdict-visual"><code><span>테스트 01</span></code></pre>' +
+    '<pre><code>테스트 01</code></pre>';
+  doc.body.append(section);
+  const messages = require('../src/guideMessages.json');
+  w.zojRegisterTranslations((label) => messages[label]?.[0]);
+  doc.cookie = 'zoj_language=en; Domain=zoj.kr; Path=/';
+  w.dispatchEvent(new w.Event('focus'));
+  assert.equal(section.querySelector('span').textContent, 'Test 01');
+  assert.equal(section.querySelector('pre:last-child').textContent, '테스트 01');
+  assert.equal(w.zojTranslate('홈'), 'Home');
+  doc.cookie = 'zoj_language=ko; Domain=zoj.kr; Path=/';
+  w.dispatchEvent(new w.Event('focus'));
+  assert.equal(section.querySelector('span').textContent, '테스트 01');
 });
