@@ -59,33 +59,32 @@ button.solver-handle:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.solver-tier-icon[data-source='zoj']::after {
-  content: '';
+.solver-tier-icon[data-source='zoj']::after,
+.solver-ac-mark {
   position: absolute;
   width: 62%;
-  aspect-ratio: 1;
   right: -20%;
-  bottom: -15%;
-  background: var(--zt-panel, white) url('/favicon.png') center / 90% no-repeat;
-  border-radius: 50%;
   box-shadow: 0 0 0 1px white;
   pointer-events: none;
 }
+.solver-tier-icon[data-source='zoj']::after {
+  content: '';
+  aspect-ratio: 1;
+  bottom: -15%;
+  background: var(--zt-panel, white) url('/favicon.png') center / 90% no-repeat;
+  border-radius: 50%;
+}
 .solver-ac-mark {
-  position: absolute;
-  bottom: -8%;
-  left: -22%;
-  width: max(74%, 13px);
+  bottom: -3%;
+  min-width: 11px;
   aspect-ratio: 1.7;
   overflow: hidden;
   border-radius: 22% / 36%;
-  box-shadow: 0 0 0 1px white;
   display: grid;
   place-items: center;
   background: #17ce3a;
   color: white;
   font: 800 7px/1 sans-serif;
-  pointer-events: none;
 }
 .solver-ac-mark img {
   position: absolute;
