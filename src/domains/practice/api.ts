@@ -189,6 +189,8 @@ type EntryInfo = AvatarFields & {
   like_count: number;
 };
 export type CommunityPost = EntryInfo & {
+  hidden?: boolean;
+  can_moderate?: boolean;
   pinned?: boolean;
   can_move_up?: boolean;
   can_move_down?: boolean;
@@ -565,7 +567,11 @@ export function getPracticeSubmission(
 }
 
 const postsPath = '/community/posts';
-type GuideStatus = { version: number; accepted: boolean };
+type GuideStatus = {
+  version: number;
+  accepted: boolean;
+  posting_restricted?: boolean;
+};
 export function getCommunityGuide(token: string, signal: AbortSignal) {
   return request<GuideStatus>('/community/guide', { token, signal });
 }
@@ -592,7 +598,12 @@ export function postPath(id: string) {
   return '/problems/community/' + encodeURIComponent(id);
 }
 
-export type CommunityScope = 'all' | 'mine' | 'commented' | 'bookmarked';
+export type CommunityScope =
+  | 'all'
+  | 'mine'
+  | 'commented'
+  | 'bookmarked'
+  | 'hidden';
 
 export function listCommunityPosts(
   signal: AbortSignal,

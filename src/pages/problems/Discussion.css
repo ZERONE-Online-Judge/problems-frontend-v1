@@ -607,3 +607,42 @@
     align-self: center;
   }
 }
+
+.board-moderation,
+.board-restriction-form,
+.board-restricted li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.board-article > .board-moderation {
+  margin-block: 12px;
+}
+.board-restriction-form {
+  margin-bottom: 20px;
+}
+.board-restriction-form input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--zoj-surface-raised);
+  border: 1px solid var(--zoj-border);
+  color: var(--zoj-ink);
+  border-radius: 8px;
+  font: inherit;
+}
+.board-restricted {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.board-restricted li {
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--zoj-border);
+}
+.board-restricted strong {
+  overflow-wrap: anywhere;
+  margin-right: 6px;
+}

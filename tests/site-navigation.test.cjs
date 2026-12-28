@@ -61,8 +61,8 @@ test('Problems navigation keeps the parent tab selected on nested routes', (t) =
   assert.equal(community.querySelector('.community-new'), null);
   for (const [route, label] of [
     ['/', '문제집 홈'],
-    ['/problems/steps?chapter=2', '단계별로 풀기'],
-    ['/problems/algorithms?q=bfs', '알고리즘별로 풀기'],
+    ['/problems/steps?chapter=2', '문제 목록'],
+    ['/problems/algorithms?q=bfs', '문제 목록'],
     ['/problems/tiers/', '티어 안내'],
     ['/problems/workbooks', '문제셋'],
     ['/problems/workbooks/new', '문제셋'],
@@ -147,6 +147,9 @@ test('Problems badges follow account changes, route changes and mobile menus', (
   );
   const nav = window.document.querySelector('zoj-site-nav');
   assert.equal(nav.querySelector('.zs-tabs .group-nav-count').textContent, '2');
+  nav.dataset.workbookCount = '17';
+  const badge = 'a[href$="/problems/workbooks"] .group-nav-count';
+  assert.equal(nav.querySelector('.zs-tabs ' + badge).textContent, '17');
   nav.dataset.invitationCount = '3';
   assert.equal(
     nav.querySelector('.zs-tabs .is-invited').title,
@@ -165,6 +168,10 @@ test('Problems badges follow account changes, route changes and mobile menus', (
   );
   nav.dataset.invitationCount = '0';
   assert.equal(nav.querySelector('.is-invited'), null);
+  assert.equal(nav.querySelector('.zs-results ' + badge).textContent, '17');
+  nav.dataset.workbookCount = '0';
+  assert.equal(nav.querySelector('.zs-tabs ' + badge).textContent, '0');
+  delete nav.dataset.workbookCount;
   delete nav.dataset.groupCount;
   assert.equal(nav.querySelector('.group-nav-count'), null);
 });
@@ -212,13 +219,19 @@ test('menu groups the current service separately and keeps each link unique', (t
     assert.equal(links.length, new Set(links).size);
     if (product === 'problems') {
       for (const menu of [host.querySelector('.zs-tabs'), dialog]) {
+        assert.equal(
+          menu.querySelector(
+            'a[href$="/problems/steps"],a[href$="/problems/algorithms"]',
+          ),
+          null,
+        );
         const workbooks = menu.querySelectorAll(
           'a[href$="/problems/workbooks"]',
         );
         assert.equal(workbooks.length, 1);
         assert.equal(
           workbooks[0].previousElementSibling.textContent,
-          '알고리즘별로 풀기',
+          '문제 목록',
         );
         const tiers = menu.querySelectorAll('a[href$="/problems/tiers"]');
         assert.equal(tiers.length, 1);
@@ -226,7 +239,7 @@ test('menu groups the current service separately and keeps each link unique', (t
       }
       assert.equal(
         dialog.querySelector('[aria-current=page]').textContent,
-        '단계별로 풀기',
+        '문제 목록',
       );
       assert.equal(
         dialog.querySelector('[aria-current=location]').textContent,

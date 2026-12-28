@@ -26,6 +26,7 @@ import {
   type QuestionType,
 } from '@/domains/practice/api';
 import {
+  LockKeyhole,
   MessageSquareText,
   Pin,
   PinOff,
@@ -42,7 +43,8 @@ import ProblemNumberField from '@/components/problem/ProblemNumberField';
 import PostFields from './PostFields';
 import Select from '@/shared/ui/Select';
 import SubmissionTime from '@/components/problem/SubmissionTime';
-import { FilePicker } from './BoardMedia';
+import { FilePicker, MediaAccess } from './BoardMedia';
+import { PostingRestrictions } from './CommunityModeration';
 import Discussion from './Discussion';
 import './Discussion.css';
 import {
@@ -116,6 +118,12 @@ function Topic({
 }) {
   return (
     <div className="board-topic">
+      {post.hidden && (
+        <span className="board-pin">
+          <LockKeyhole size={14} aria-hidden />
+          비공개
+        </span>
+      )}
       {post.pinned && (
         <span className="board-pin">
           <Pin size={14} aria-hidden />
@@ -137,6 +145,7 @@ const scopes = [
   { scope: 'mine', label: '내가 쓴 글' },
   { scope: 'commented', label: '댓글 단 글' },
   { scope: 'bookmarked', label: '북마크' },
+  { scope: 'hidden', label: '비공개 글' },
 ] as const;
 function communityScope(search: URLSearchParams) {
   return scopes.find((item) => item.scope === search.get('scope')) ?? scopes[0];
@@ -147,6 +156,12 @@ function scopeSearch(scope: CommunityScope) {
 
 export function CommunityIndex({ access }: { access: ProblemsAccess }) {
   const [search] = useSearchParams();
+  const operator =
+    access.token &&
+    !access.pending &&
+    !access.error &&
+    access.profile?.handle &&
+    (access.profile.service_admin || access.profile.is_service_master);
   const { scope, label } = communityScope(search);
   const posts = <PostList key={scope} access={access} scope={scope} />;
   return (
@@ -156,24 +171,31 @@ export function CommunityIndex({ access }: { access: ProblemsAccess }) {
           <h1>커뮤니티</h1>
           <p>문제 질문과 풀이 경험을 나눕니다.</p>
         </div>
-        <Link
-          className="practice-button practice-button--primary"
-          to={communityPath + '/new'}
-        >
-          글쓰기
-        </Link>
+        <div className="board-moderation">
+          {operator && access.token && (
+            <PostingRestrictions token={access.token} />
+          )}
+          <Link
+            className="practice-button practice-button--primary"
+            to={communityPath + '/new'}
+          >
+            글쓰기
+          </Link>
+        </div>
       </header>
       <section className="practice-card">
         <nav className="practice-inner-nav" aria-label="커뮤니티 보기">
-          {scopes.map((item) => (
-            <Link
-              key={item.scope}
-              to={communityPath + scopeSearch(item.scope)}
-              aria-current={scope === item.scope ? 'page' : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {scopes
+            .filter((item) => item.scope !== 'hidden' || operator)
+            .map((item) => (
+              <Link
+                key={item.scope}
+                to={communityPath + scopeSearch(item.scope)}
+                aria-current={scope === item.scope ? 'page' : undefined}
+              >
+                {item.label}
+              </Link>
+            ))}
         </nav>
         {scope === 'all' ? (
           posts
@@ -514,7 +536,9 @@ function PostList({
                       ? '댓글을 단 글이 없습니다.'
                       : scope === 'bookmarked'
                         ? '북마크한 글이 없습니다.'
-                        : '아직 게시글이 없습니다.'}
+                        : scope === 'hidden'
+                          ? '비공개 글이 없습니다.'
+                          : '아직 게시글이 없습니다.'}
             </div>
           )}
           <ProblemsPager
@@ -573,6 +597,7 @@ function PostForm(props: Parameters<typeof PostFieldsForm>[0]) {
   const navigate = useNavigate();
   return (
     <CommunityGuide
+      posting
       token={props.token}
       leave={() => navigate(props.back, { replace: true })}
     >
@@ -836,30 +861,32 @@ function ThreadContent({
             ? '문제 질문'
             : '커뮤니티'}
       </Link>
-      <Discussion
-        post={post}
-        comments={comments}
-        access={access}
-        back={back}
-        topic={<Topic post={post} embedded={Boolean(embeddedProblemId)} />}
-        sort={sort}
-        onSort={(value) => {
-          setSort(value);
-          setPage(0);
-        }}
-        onRootDeleted={() => {
-          if (page && comments.length === 1) setPage(page - 1);
-        }}
-        pager={
-          <ProblemsPager
-            page={page}
-            pageSize={commentPageSize}
-            count={comments.length}
-            total={total}
-            onPageChange={setPage}
-          />
-        }
-      />
+      <MediaAccess token={post.hidden ? access.token : undefined}>
+        <Discussion
+          post={post}
+          comments={comments}
+          access={access}
+          back={back}
+          topic={<Topic post={post} embedded={Boolean(embeddedProblemId)} />}
+          sort={sort}
+          onSort={(value) => {
+            setSort(value);
+            setPage(0);
+          }}
+          onRootDeleted={() => {
+            if (page && comments.length === 1) setPage(page - 1);
+          }}
+          pager={
+            <ProblemsPager
+              page={page}
+              pageSize={commentPageSize}
+              count={comments.length}
+              total={total}
+              onPageChange={setPage}
+            />
+          }
+        />
+      </MediaAccess>
     </div>
   );
 }

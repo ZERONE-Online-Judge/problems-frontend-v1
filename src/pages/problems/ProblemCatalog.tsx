@@ -30,8 +30,7 @@ import { Shuffle } from 'lucide-react';
 import { useBookmarks } from './useBookmarks';
 import { catalogFilters } from '@/domains/practice/catalogFilters';
 import { Controls } from './CatalogViews';
-
-const formatNumber = new Intl.NumberFormat('ko-KR');
+import CatalogHeading from './CatalogHeading';
 
 export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
   // Start the account-scoped settings read alongside the profile lookup.
@@ -213,18 +212,7 @@ function Catalog({
 
   return (
     <>
-      <header className="practice-page-heading practice-page-heading--actions">
-        <div className="practice-heading-group">
-          <h1 id="problem-catalog-title">문제 목록</h1>
-          <span className="practice-count" aria-live="polite">
-            {total != null && (
-              <>
-                {formatNumber.format(total)}
-                <span className="catalog-count-unit">문제</span>
-              </>
-            )}
-          </span>
-        </div>
+      <CatalogHeading total={total}>
         <div className="practice-catalog-header-actions">
           <ProblemManagementLink access={access} />
           <button
@@ -237,7 +225,7 @@ function Catalog({
             {random.isPending ? '고르는 중' : '랜덤 문제'}
           </button>
         </div>
-      </header>
+      </CatalogHeading>
       {random.isError && (
         <ProblemsError
           error={random.error}

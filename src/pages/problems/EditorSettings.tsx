@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LanguageServiceSwitch,
   type SubmissionTemplateKind,
@@ -15,6 +15,7 @@ import {
   loadEditorCatalog,
   moveLanguage,
   prepareEditorSave,
+  sameTemplates,
   savePersonalEditor,
   type Catalog,
   type Starter,
@@ -153,9 +154,9 @@ function Themes({
   );
 }
 
-function useUnsavedSettings(dirty: boolean) {
+function useUnsavedSettings(dirty: boolean, pending: boolean) {
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !pending) return;
     function unload(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = true;
@@ -193,12 +194,51 @@ function useUnsavedSettings(dirty: boolean) {
       }
     }
     window.addEventListener('beforeunload', unload);
-    document.addEventListener('click', navigate, true);
+    if (dirty) document.addEventListener('click', navigate, true);
     return () => {
       window.removeEventListener('beforeunload', unload);
       document.removeEventListener('click', navigate, true);
     };
-  }, [dirty]);
+  }, [dirty, pending]);
+}
+
+type Options = Pick<PersonalEditor, 'order' | 'favorites' | 'theme'>;
+type Templates = PersonalEditor['templates'];
+
+function useEditorSaves(initial: PersonalEditor) {
+  const client = useQueryClient();
+  const confirmed = useRef(initial);
+  // Both actions PUT a full document with a revision. Serialize them per
+  // account and merge only the requested fields into the last successful PUT.
+  const shared = {
+    scope: { id: 'personal-editor:' + initial.account_id },
+    networkMode: 'always' as const,
+    retry: false,
+    gcTime: 0,
+  };
+  async function write(patch: Options | { templates: Templates }) {
+    const saved = await savePersonalEditor({ ...confirmed.current, ...patch });
+    confirmed.current = saved;
+    const queryKey = editorQueryKey(saved.account_id);
+    await client.cancelQueries({ queryKey });
+    client.setQueryData(queryKey, saved);
+    return saved;
+  }
+  const options = useMutation({
+    ...shared,
+    mutationFn: (values: Options) => write(values),
+  });
+  const templates = useMutation({
+    ...shared,
+    mutationFn: (items: Templates) => write({ templates: items }),
+  });
+  return { options, templates };
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error && !(error instanceof TypeError)
+    ? error.message
+    : '설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 }
 
 function EditorForm({
@@ -208,7 +248,7 @@ function EditorForm({
   initial: PersonalEditor;
   catalog: Catalog;
 }) {
-  const client = useQueryClient();
+  const saves = useEditorSaves(initial);
   const [draft, setDraft] = useState(() =>
     editorDraft(initial, catalog.languages),
   );
@@ -216,12 +256,18 @@ function EditorForm({
     () => draft.favorites[0] ?? draft.order[0],
   );
   const [index, setIndex] = useState(0);
-  const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [savedTemplates, setSavedTemplates] = useState(initial.templates);
+  const dirty = catalog.languages.some(
+    ({ id, templates }) =>
+      !sameTemplates(
+        draft.templates[id] ?? templates,
+        savedTemplates[id] ?? templates,
+      ),
+  );
   const [notice, setNotice] = useState<{ error: boolean; message: string }>();
   const nameField = useRef<HTMLInputElement>(null);
   const codePanel = useRef<HTMLDivElement>(null);
-  useUnsavedSettings(dirty);
+  useUnsavedSettings(dirty || saves.options.isError, saves.options.isPending);
   const languages = new Map(catalog.languages.map((row) => [row.id, row]));
   const current = languages.get(language)!;
   const entries = draft.templates[language] ?? current.templates;
@@ -232,13 +278,22 @@ function EditorForm({
     draft.order.length * index + catalog.languages.indexOf(current) + 1,
   );
 
-  function update(patch: Partial<typeof draft>) {
+  function updateOptions(patch: Partial<Options>) {
+    const { theme, order, favorites } = { ...draft, ...patch };
+    const values = {
+      theme: theme ?? 'dark',
+      order,
+      favorites: order.filter((id) => favorites.includes(id)),
+    };
+    setDraft((prev) => ({ ...prev, ...values }));
+    saves.options.mutate(values);
+  }
+  function updateTemplates(templates: Templates) {
     setNotice(undefined);
-    setDirty(true);
-    setDraft((prev) => ({ ...prev, ...patch }));
+    setDraft((prev) => ({ ...prev, templates }));
   }
   function replaceTemplates(items: Starter[]) {
-    update({ templates: { ...draft.templates, [language]: items } });
+    updateTemplates({ ...draft.templates, [language]: items });
   }
   function edit(patch: Partial<Starter>) {
     replaceTemplates(
@@ -262,7 +317,7 @@ function EditorForm({
     requestAnimationFrame(() => nameField.current?.select());
   }
   function toggleFavorite(id: string, starred: boolean) {
-    update({
+    updateOptions({
       favorites: starred
         ? draft.favorites.filter((item) => item !== id)
         : [...draft.favorites, id],
@@ -273,7 +328,7 @@ function EditorForm({
       star?.scrollIntoView({ block: 'nearest' });
     });
   }
-  async function save() {
+  async function saveTemplates() {
     const { data, invalid } = prepareEditorSave(draft, catalog.languages);
     if (invalid) {
       setLanguage(invalid.id);
@@ -287,55 +342,47 @@ function EditorForm({
       );
       return;
     }
-    setSaving(true);
     setNotice(undefined);
     try {
-      const saved = await savePersonalEditor(data);
-      client.setQueryData(editorQueryKey(saved.account_id), saved);
-      setDraft(editorDraft(saved, catalog.languages));
-      setDirty(false);
-      setNotice({ error: false, message: '코드 입력기 설정을 저장했습니다.' });
+      const saved = await saves.templates.mutateAsync(data.templates);
+      setSavedTemplates(saved.templates);
+      setDraft((prev) =>
+        prev.templates === draft.templates
+          ? { ...prev, templates: saved.templates }
+          : prev,
+      );
+      setNotice({ error: false, message: '템플릿을 저장했습니다.' });
     } catch (error) {
-      setNotice({
-        error: true,
-        message:
-          error instanceof Error && !(error instanceof TypeError)
-            ? error.message
-            : '설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-      });
-    } finally {
-      setSaving(false);
+      setNotice({ error: true, message: errorMessage(error) });
     }
   }
 
   return (
     <>
-      <header className="practice-page-heading practice-page-heading--actions">
-        <div>
-          <h1>코드 입력기</h1>
-          <p>
-            코드 에디터 테마와 문제집에서 사용할 언어 순서, 템플릿을 설정하세요.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="practice-button practice-button--primary"
-          disabled={saving || !dirty}
-          onClick={save}
-        >
-          {saving ? '저장 중…' : '변경 사항 저장'}
-        </button>
-      </header>
-      {notice && (
-        <p className="editor-notice" role={notice.error ? 'alert' : 'status'}>
-          {notice.message}
+      <header className="practice-page-heading">
+        <h1>코드 입력기</h1>
+        <p>
+          테마와 언어 즐겨찾기, 순서는 자동으로 저장됩니다. 템플릿을 수정한
+          뒤에는 아래의 저장 버튼을 눌러 주세요.
         </p>
+      </header>
+      {saves.options.isError && (
+        <div className="editor-notice editor-row" role="alert">
+          {errorMessage(saves.options.error)}
+          <button
+            type="button"
+            className="practice-button practice-button--compact"
+            onClick={() => saves.options.mutate(saves.options.variables!)}
+          >
+            다시 시도
+          </button>
+        </div>
       )}
-      <div className="editor-panels" inert={saving}>
+      <div className="editor-panels">
         <Themes
           palettes={catalog.palettes}
           selected={draft.theme}
-          choose={(theme) => update({ theme })}
+          choose={(theme) => updateOptions({ theme })}
         />
         <section className="practice-card">
           <h2>제출 언어 순서</h2>
@@ -401,7 +448,7 @@ function EditorForm({
                             }
                             disabled={!group[i + step]}
                             onClick={() =>
-                              update({
+                              updateOptions({
                                 order: moveLanguage(
                                   draft.order,
                                   id,
@@ -430,7 +477,7 @@ function EditorForm({
               onClick={() => {
                 const templates = { ...draft.templates };
                 delete templates[language];
-                update({ templates });
+                updateTemplates(templates);
                 setIndex(0);
               }}
             >
@@ -493,6 +540,10 @@ function EditorForm({
                   템플릿 코드는 32,768자까지 저장할 수 있습니다.
                 </p>
               )}
+            </div>
+          )}
+          <div className="template-actions">
+            {entry && (
               <button
                 type="button"
                 className="practice-button practice-button--danger"
@@ -503,7 +554,23 @@ function EditorForm({
               >
                 템플릿 삭제
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              className="practice-button practice-button--primary"
+              disabled={!dirty || saves.templates.isPending}
+              onClick={saveTemplates}
+            >
+              {saves.templates.isPending ? '저장 중…' : '저장'}
+            </button>
+          </div>
+          {notice && (notice.error || !dirty) && (
+            <p
+              className="editor-notice"
+              role={notice.error ? 'alert' : 'status'}
+            >
+              {notice.message}
+            </p>
           )}
         </section>
       </div>

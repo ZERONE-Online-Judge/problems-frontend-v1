@@ -649,6 +649,7 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
                 <dt>출제</dt>
                 <dd>
                   <BadgeName
+                    handle={problem.author_name}
                     source={problem.user_tier_source}
                     tier={
                       problemsHandlePattern.test(problem.author_name)

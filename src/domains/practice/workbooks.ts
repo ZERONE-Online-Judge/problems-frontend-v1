@@ -84,6 +84,13 @@ export type WorkbookInput = {
 
 const resourcePath = (id: string) => '/workbooks/' + encodeURIComponent(id);
 
+export function getWorkbookCount(signal: AbortSignal, token?: string) {
+  return requestPublicProblems<{ total: number }>('/workbook-count', {
+    signal,
+    token,
+  });
+}
+
 export function listWorkbooks(
   signal: AbortSignal,
   options: {

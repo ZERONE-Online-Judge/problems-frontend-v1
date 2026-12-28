@@ -12,6 +12,10 @@ const products = [
   ['contest', '대회', '/contests'],
   ['editor', '에디터', '/problems'],
 ];
+const catalogViews = [
+  ['단계별로 풀기', '/problems/steps'],
+  ['알고리즘별로 풀기', '/problems/algorithms'],
+];
 // Desktop tabs and the mobile groups are built from the same destinations.
 // The mobile service icons already lead to each product's landing page.
 const sections = {
@@ -19,8 +23,6 @@ const sections = {
   problems: [
     ['문제집 홈', '/'],
     ['문제 목록', '/problems', '문제 풀이'],
-    ['단계별로 풀기', '/problems/steps', '문제 풀이'],
-    ['알고리즘별로 풀기', '/problems/algorithms', '문제 풀이'],
     ['문제셋', '/problems/workbooks', '문제 풀이'],
     ['제출 현황', '/problems/status', '활동'],
     ['랭킹', '/problems/rankings', '활동'],
@@ -89,6 +91,7 @@ function link([title, href], active = false) {
 }
 class SiteNavigation extends HTMLElement {
   static observedAttributes = [
+    'data-workbook-count',
     'data-group-count',
     'data-invitation-count',
     'data-community-new',
@@ -112,7 +115,10 @@ class SiteNavigation extends HTMLElement {
       }
     }
     const href = url('problems', '/problems/groups');
-    for (const link of this.querySelectorAll('a[href="' + href + '"]')) {
+    const workbooks = url('problems', '/problems/workbooks');
+    for (const link of this.querySelectorAll(
+      'a[href="' + href + '"], a[href="' + workbooks + '"]',
+    )) {
       for (const badge of link.querySelectorAll('.group-nav-count'))
         badge.remove();
       const add = (value, label, invite = false) => {
@@ -124,6 +130,11 @@ class SiteNavigation extends HTMLElement {
         badge.textContent = invite ? '초대 ' + value : value;
         link.append(badge);
       };
+      if (link.getAttribute('href') === workbooks) {
+        const count = this.getAttribute('data-workbook-count');
+        add(count, '공개 및 내 문제셋 ' + count + '개');
+        continue;
+      }
       const count = this.getAttribute('data-group-count');
       const invitations = this.getAttribute('data-invitation-count');
       add(count, '내 그룹 ' + count + '개');
@@ -172,6 +183,9 @@ class SiteNavigation extends HTMLElement {
       return sub.map(([label, path]) => {
         const active =
           current === path ||
+          (product === 'problems' &&
+            path === '/problems' &&
+            catalogViews.some(([, destination]) => current === destination)) ||
           (product === 'problems' &&
             path.startsWith('/problems/') &&
             current.startsWith(path + '/')) ||
@@ -255,6 +269,10 @@ class SiteNavigation extends HTMLElement {
         ...paths,
         ...support,
         ...homeInfo,
+        ...catalogViews.map(([title, path]) => [
+          '문제집 / 문제 목록 / ' + title,
+          url('problems', path),
+        ]),
         ['계정 관리', url('sso', '/account')],
         ['개인정보처리방침', url('home', '/support/privacy/')],
       ];

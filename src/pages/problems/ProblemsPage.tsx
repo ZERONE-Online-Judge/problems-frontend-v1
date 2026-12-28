@@ -1,6 +1,10 @@
 import PageBoundary from './PageBoundary';
 import { useCommunityBadge } from '@/domains/practice/communitySeen';
 import { getGroupCounts, type GroupCounts } from '@/domains/practice/groups';
+import {
+  getWorkbookCount,
+  workbookQueryKey,
+} from '@/domains/practice/workbooks';
 import AccountHandle from '@/components/common/AccountHandle';
 import { importPreviousWorkspace } from '@/domains/practice/previousWorkspace';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,7 +28,6 @@ import {
 } from 'react-router-dom';
 import ServiceHelp from '@/ServiceHelp';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
-import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
   accountIdentityLabel,
@@ -125,6 +128,19 @@ export default function ProblemsPage() {
     retry: false,
   });
   const counts = registeredToken ? countsQuery.data : undefined;
+  const workbookCount = useQuery({
+    queryKey: [
+      ...workbookQueryKey,
+      'count',
+      registeredToken ? identity : 'anonymous',
+    ],
+    queryFn: ({ signal }) => getWorkbookCount(signal, registeredToken),
+    enabled: !access.pending,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+  }).data?.total;
   useEffect(() => {
     if (!registeredToken) return;
     const controller = new AbortController();
@@ -133,7 +149,7 @@ export default function ProblemsPage() {
   }, [registeredToken]);
   const catalog =
     /^\/problems(?:\/|$)/.test(pathname) &&
-    !/^\/problems\/(steps|algorithms|tiers|workbooks|community|editor|account|groups|rankings|status|submissions|publish|review)(?:\/|$)/.test(
+    !/^\/problems\/(tiers|workbooks|community|editor|account|groups|rankings|status|submissions|publish|review)(?:\/|$)/.test(
       pathname,
     );
   const accountPath = /^\/problems\/account\/?$/.test(pathname);
@@ -213,6 +229,7 @@ export default function ProblemsPage() {
             >
               <ProblemsNavigation
                 counts={counts}
+                workbookCount={workbookCount}
                 communityNew={communityNew}
                 catalog={catalog}
                 onNavigate={closeMobileMenu}
@@ -244,6 +261,7 @@ export default function ProblemsPage() {
             <div className="zoj-header__list">
               <ProblemsNavigation
                 counts={counts}
+                workbookCount={workbookCount}
                 catalog={catalog}
                 communityNew={communityNew}
               />
@@ -253,6 +271,7 @@ export default function ProblemsPage() {
             product: 'problems',
             key: pathname,
             'data-community-new': communityNew ? 'true' : undefined,
+            'data-workbook-count': workbookCount,
             'data-group-count': counts?.mine,
             'data-invitation-count': counts?.invitations,
           })}
@@ -564,11 +583,13 @@ function LegacyBookmarks() {
 
 function ProblemsNavigation({
   counts,
+  workbookCount,
   communityNew,
   catalog,
   onNavigate,
 }: {
   counts?: GroupCounts;
+  workbookCount?: number;
   communityNew: boolean;
   catalog: boolean;
   onNavigate?: () => void;
@@ -590,24 +611,18 @@ function ProblemsNavigation({
       </Link>
       <NavLink
         className={className}
-        to={problemsPages.steps.path}
-        onClick={onNavigate}
-      >
-        {problemsPages.steps.title}
-      </NavLink>
-      <NavLink
-        className={className}
-        to={problemsPages.algorithms.path}
-        onClick={onNavigate}
-      >
-        {problemsPages.algorithms.title}
-      </NavLink>
-      <NavLink
-        className={className}
         to={problemsPages.workbooks.path}
         onClick={onNavigate}
       >
         {problemsPages.workbooks.title}
+        {workbookCount != null && (
+          <span
+            className="group-nav-count"
+            aria-label={`공개 및 내 문제셋 ${workbookCount}개`}
+          >
+            {workbookCount}
+          </span>
+        )}
       </NavLink>
       <Link
         className={className}
@@ -831,7 +846,8 @@ function HandleForm({ next, token }: { next: string; token: string }) {
       }
     },
   });
-  const availableFormat = problemsHandlePattern.test(handle.trim());
+  const reserved = /^(?:zoj)$|admin/i.test(handle.trim());
+  const availableFormat = !reserved && /^[a-z0-9_.]{4,16}$/.test(handle);
   const duplicate =
     isApiClientError(mutation.error) &&
     mutation.error.code === 'problems_id_taken';
@@ -856,7 +872,7 @@ function HandleForm({ next, token }: { next: string; token: string }) {
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          maxLength={24}
+          maxLength={16}
           value={handle}
           required
           onChange={(event) => {
@@ -867,9 +883,11 @@ function HandleForm({ next, token }: { next: string; token: string }) {
         />
       </label>
       <p className="practice-muted" id="practice-handle-hint">
-        영문자로 시작하는 3–24자. 영문자, 숫자, 밑줄을 사용할 수 있습니다.
-        아이디는 소문자로 저장되며 등록 후 변경할 수 없습니다.
+        영문 소문자, 숫자, 밑줄(_), 마침표(.)로 4~16자를 입력해 주세요.
       </p>
+      {reserved && (
+        <PageNotice status="error" message="사용할 수 없는 아이디입니다." />
+      )}
       {mutation.isError &&
         (duplicate ? (
           <PageNotice status="error" message="이미 사용 중인 아이디입니다." />

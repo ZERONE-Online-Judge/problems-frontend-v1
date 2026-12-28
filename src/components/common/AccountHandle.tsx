@@ -15,16 +15,30 @@ import { UserTier } from './UserTier';
 import './AccountHandle.css';
 
 export function BadgeName({
+  handle,
   admin,
   tier,
   source,
   children,
 }: {
+  handle: string;
   admin?: boolean;
   tier?: string | null;
   source?: 'solved.ac';
   children: ReactNode;
 }) {
+  if (handle === 'admin') {
+    return (
+      <span className="solver-name">
+        <img
+          className="solver-tier-icon"
+          src="/assets/zoj-shared/v5/zoj-mark.png"
+          alt="ZOJ"
+        />
+        <span className="solver-nickname">{children}</span>
+      </span>
+    );
+  }
   return (
     <span className="solver-name">
       <UserTier tier={tier} source={source} />
@@ -87,6 +101,17 @@ export function ProfileDialog({
   handle: string;
   close: () => void;
 }) {
+  if (handle === 'admin') return null;
+  return <PublicProfileDialog handle={handle} close={close} />;
+}
+
+function PublicProfileDialog({
+  handle,
+  close,
+}: {
+  handle: string;
+  close: () => void;
+}) {
   const query = useQuery({
     queryKey: ['practice', 'public-profile', handle],
     queryFn: ({ signal }) =>
@@ -119,6 +144,7 @@ export function ProfileDialog({
             />
             <span className="solver-identity">
               <BadgeName
+                handle={profile.handle}
                 admin={profile.service_admin}
                 tier={profile.rating.tier}
               >
@@ -177,6 +203,13 @@ export default function AccountHandle({
 }) {
   const [open, setOpen] = useState(false);
   if (!handle) return null;
+  if (handle === 'admin') {
+    return (
+      <span className={className}>
+        <BadgeName handle={handle}>{children}</BadgeName>
+      </span>
+    );
+  }
   return (
     <>
       <button
@@ -191,6 +224,7 @@ export default function AccountHandle({
         onClick={() => setOpen(true)}
       >
         <BadgeName
+          handle={handle}
           admin={user.service_admin}
           tier={user.user_tier}
           source={user.user_tier_source}

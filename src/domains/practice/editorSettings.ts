@@ -61,6 +61,16 @@ export function moveLanguage(order: string[], id: string, target: string) {
   );
 }
 
+export function sameTemplates(a: Starter[], b: Starter[]) {
+  return (
+    a.length === b.length &&
+    a.every(({ id, label, code }, index) => {
+      const other = b[index];
+      return id === other.id && label === other.label && code === other.code;
+    })
+  );
+}
+
 export function prepareEditorSave(
   state: PersonalEditor,
   languages: Language[],
@@ -93,13 +103,7 @@ export function prepareEditorSave(
       }
       names.add(name);
     }
-    if (
-      cleaned.length !== language.templates.length ||
-      cleaned.some(({ id, label, code }, i) => {
-        const base = language.templates[i];
-        return id !== base.id || label !== base.label || code !== base.code;
-      })
-    )
+    if (!sameTemplates(cleaned, language.templates))
       templates[language.id] = cleaned;
   }
   return {

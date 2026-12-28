@@ -35,10 +35,12 @@ const rules = [
 export default function CommunityGuide({
   token,
   children,
+  posting = false,
   leave,
 }: {
   token: string;
   children: ReactNode;
+  posting?: boolean;
   leave: () => void;
 }) {
   const client = useQueryClient();
@@ -47,7 +49,7 @@ export default function CommunityGuide({
   const status = useQuery({
     queryKey,
     queryFn: ({ signal }) => getCommunityGuide(token, signal),
-    staleTime: 60000,
+    staleTime: posting ? 0 : 60000,
     retry: false,
   });
   const agree = useMutation({
@@ -65,6 +67,17 @@ export default function CommunityGuide({
   if (status.isPending)
     return (
       <ProblemsLoading>커뮤니티 이용 동의를 확인하고 있습니다.</ProblemsLoading>
+    );
+  if (posting && status.data.posting_restricted)
+    return (
+      <div className="practice-state">
+        <p role="alert">
+          운영자가 게시글 작성을 제한했습니다. 글 읽기와 댓글 작성은 가능합니다.
+        </p>
+        <button type="button" className="practice-button" onClick={leave}>
+          돌아가기
+        </button>
+      </div>
     );
   if (status.data.accepted) return children;
   return (

@@ -1025,8 +1025,39 @@ test('anonymous readers keep a full-width statement and only private tabs or cod
   );
 });
 
+test('the service handle has a single logo and no profile or tier', async () => {
+  const { default: Handle, ProfileDialog } = source(
+    'components/common/AccountHandle.tsx',
+  );
+  await act(async () =>
+    root.render(
+      h(
+        React.Fragment,
+        {},
+        h(
+          Handle,
+          {
+            handle: 'admin',
+            user: { user_tier: '골드 IV', service_admin: true },
+          },
+          '@admin',
+        ),
+        h(ProfileDialog, { handle: 'admin', close: () => {} }),
+      ),
+    ),
+  );
+  assert.equal(document.querySelector('main').textContent, '@admin');
+  assert.equal(document.querySelectorAll('img[alt="ZOJ"]').length, 1);
+  assert.equal(
+    document.querySelector(
+      'button, [role="dialog"], .zoj-tier, zoj-service-master-badge',
+    ),
+    null,
+  );
+});
+
 test('public submission marks follow the author, not the viewer', async () => {
-  submissions = ['admin', 'reader'].map((handle, i) => ({
+  submissions = ['staff', 'reader'].map((handle, i) => ({
     id: handle,
     submission_number: i + 1,
     problem_id: '101',
@@ -1053,7 +1084,7 @@ test('public submission marks follow the author, not the viewer', async () => {
   assert.equal(marks.length, 1);
   assert.equal(
     marks[0].closest('.practice-table-handle').textContent,
-    '@admin',
+    '@staff',
   );
 });
 
@@ -1387,6 +1418,53 @@ test('only writers see the guide and only an admin can choose to pin', async (t)
   await click(button('동의하고 작성하기'));
   assert.ok(accepted);
   assert.ok(document.querySelector('.board-pin-check input'));
+});
+
+test('a posting restriction keeps the question form closed even after guide acceptance', async (t) => {
+  t.mock.method(apiMocks, 'getCommunityGuide', async () => ({
+    accepted: true,
+    version: 1,
+    posting_restricted: true,
+  }));
+  await mount(signedIn, '/problems/101?view=questions&compose=1');
+  assert.equal(document.querySelector('.practice-form'), null);
+  assert.match(document.body.textContent, /운영자가 게시글 작성을 제한/);
+});
+
+test('moderators can review and restore a hidden question', async (t) => {
+  const base = await apiMocks.getCommunityPost('question-one');
+  let hidden = true;
+  const original = apiMocks.requestProblems;
+  t.mock.method(apiMocks, 'getCommunityPost', async () => ({
+    ...base,
+    post: {
+      ...base.post,
+      hidden,
+      can_moderate: true,
+      can_delete: true,
+      can_edit: false,
+      author_handle: 'helper',
+    },
+  }));
+  t.mock.method(apiMocks, 'requestProblems', async (url, options) => {
+    if (url !== '/community/posts/question-one/visibility')
+      return original(url, options);
+    assert.equal(options.token, signedIn.token);
+    assert.equal(options.method, 'PUT');
+    hidden = options.body.hidden;
+    return { hidden };
+  });
+  await mount(
+    { ...signedIn, profile: { ...signedIn.profile, service_admin: true } },
+    '/problems/101?view=questions&post_id=question-one',
+  );
+  assert.ok(button('작성자 글쓰기 제한'));
+  assert.ok(document.querySelector('[aria-label="게시글 삭제"]'));
+  assert.match(document.querySelector('.board-topic').textContent, /비공개/);
+  await click(button('다시 공개'));
+  await flush();
+  assert.equal(hidden, false);
+  assert.ok(button('비공개로 전환'));
 });
 
 test('a problem question chooses a type without a redundant problem field', async () => {
@@ -2514,7 +2592,7 @@ test('profile and submission timestamp open without changing location', async ()
   }
 });
 
-test('a new solver has no rank, calendar history or invented rating', async () => {
+test('a missing rank in the profile response never invents a rank or history', async () => {
   submissions = [
     {
       id: 'a1',
@@ -3749,9 +3827,9 @@ test('rankings feature my result only outside the current page', async (t) => {
   const mine = {
     handle: 'reader',
     rank: 45,
-    zoj_tier: '브론즈 III',
-    zoj_score: 70,
-    solved: 10,
+    zoj_tier: 'Unrated',
+    zoj_score: 0,
+    solved: 0,
     schools: [],
     status_message: '연습 중',
   };
@@ -3777,7 +3855,7 @@ test('rankings feature my result only outside the current page', async (t) => {
   await flush();
   assert.match(
     document.querySelector('.ranking-self').textContent,
-    /45위@reader내 순위연습 중/,
+    /45위@reader내 순위연습 중.*0문제.*0점/,
   );
   assert.equal(document.querySelectorAll('.ranking-row').length, 2);
   await click(button('문제 풀이'));
@@ -3828,5 +3906,27 @@ test('editor settings keep saved templates, append new languages and sort favori
     ).invalid;
     assert.equal(invalid.id, 'cpp17');
     assert.equal(invalid.index, 1);
+  }
+});
+
+test('catalog keeps learning views accessible and selects the direct link including filters', async () => {
+  const Heading = source('pages/problems/CatalogHeading.tsx').default;
+  const routes = [
+    ['/problems?sort=recent', '전체 문제'],
+    ['/problems/steps?chapter=2', '단계별로 풀기'],
+    ['/problems/algorithms/?q=bfs', '알고리즘별로 풀기'],
+  ];
+  for (const [path, title] of routes) {
+    await act(async () =>
+      root.render(
+        h(MemoryRouter, { key: path, initialEntries: [path] }, h(Heading)),
+      ),
+    );
+    const nav = document.querySelector('nav[aria-label="문제 목록 보기"]');
+    assert.deepEqual(
+      [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href')),
+      ['/problems', '/problems/steps', '/problems/algorithms'],
+    );
+    assert.equal(nav.querySelector('[aria-current="page"]').textContent, title);
   }
 });

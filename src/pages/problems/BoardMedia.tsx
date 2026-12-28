@@ -1,4 +1,12 @@
-import { useCallback, useId, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+} from 'react';
 import { Download, FileText, Paperclip, X } from 'lucide-react';
 import {
   attachmentUrl,
@@ -104,6 +112,100 @@ export function FilePicker({
   );
 }
 
+const PrivateMediaToken = createContext<string | undefined>(undefined);
+export function MediaAccess({
+  token,
+  children,
+}: {
+  token?: string;
+  children: ReactNode;
+}) {
+  return (
+    <PrivateMediaToken.Provider value={token}>
+      {children}
+    </PrivateMediaToken.Provider>
+  );
+}
+
+// Private files require a bearer header. Fetch on demand so opening a thread
+// does not download every large attachment, and never put the token in a URL.
+function PrivateFile({
+  file,
+  token,
+}: {
+  file: CommunityAttachment;
+  token: string;
+}) {
+  const [requested, setRequested] = useState(false);
+  const [src, setSrc] = useState('');
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!requested) return;
+    const controller = new AbortController();
+    let url = '';
+    async function fetchFile() {
+      const response = await fetch(attachmentUrl(file.file_id), {
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { Authorization: 'Bearer ' + token },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error();
+      const blob = await response.blob();
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(blob);
+      setSrc(url);
+    }
+    void fetchFile().catch(() => {
+      if (!controller.signal.aborted) {
+        setError(true);
+        setRequested(false);
+      }
+    });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [requested, token, file.file_id]);
+  return (
+    <div>
+      {src && file.mime.startsWith('image/') && (
+        <img alt={file.name} src={src} />
+      )}
+      {src && file.mime.startsWith('video/') && (
+        <video controls playsInline aria-label={file.name} src={src} />
+      )}
+      <div className="board-file">
+        <FileText size={16} aria-hidden />
+        <span>{file.name}</span>
+        <small>{fileSize(file.size)}</small>
+        {src ? (
+          <a
+            href={src}
+            download={file.name}
+            aria-label={file.name + ' 다운로드'}
+          >
+            <Download size={16} />
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled={requested}
+            onClick={() => {
+              setError(false);
+              setRequested(true);
+            }}
+          >
+            {requested ? '불러오는 중…' : error ? '다시 시도' : '첨부파일 보기'}
+          </button>
+        )}
+      </div>
+      {error && <span role="alert">첨부파일을 불러오지 못했습니다.</span>}
+    </div>
+  );
+}
+
 export function Media({
   items = [],
   remove,
@@ -113,10 +215,13 @@ export function Media({
   remove?: (id: string) => void;
   disabled?: boolean;
 }) {
+  const token = useContext(PrivateMediaToken);
   if (!items.length) return null;
   return (
     <div className="board-media">
       {items.map((file) => {
+        if (token && !remove)
+          return <PrivateFile key={file.file_id} file={file} token={token} />;
         const url = attachmentUrl(file.file_id);
         return (
           <div key={file.file_id}>

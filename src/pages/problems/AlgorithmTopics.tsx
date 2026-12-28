@@ -1,3 +1,4 @@
+import CatalogHeading from '@/pages/problems/CatalogHeading';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -126,17 +127,21 @@ export default function AlgorithmTopics({
     setEntry(keyword);
   }
 
-  if (query.isPending)
+  const description = '연습할 주제를 고르면 쉬운 문제부터 볼 수 있습니다.';
+  if (query.isPending || query.isError)
     return (
-      <ProblemsLoading>알고리즘 주제를 불러오고 있습니다.</ProblemsLoading>
-    );
-  if (query.isError)
-    return (
-      <ProblemsError
-        error={query.error}
-        message="알고리즘 주제를 불러오지 못했습니다"
-        onRetry={() => void query.refetch()}
-      />
+      <>
+        <CatalogHeading description={description} />
+        {query.isPending ? (
+          <ProblemsLoading>알고리즘 주제를 불러오고 있습니다.</ProblemsLoading>
+        ) : (
+          <ProblemsError
+            error={query.error}
+            message="알고리즘 주제를 불러오지 못했습니다"
+            onRetry={() => void query.refetch()}
+          />
+        )}
+      </>
     );
   const topics = query.data.items;
   const sections = [...new Set(topics.map((t) => t.section))];
@@ -155,11 +160,7 @@ export default function AlgorithmTopics({
   const personal = topics.some((t) => t.solved_count !== undefined);
   return (
     <div className="learning-path algorithm-topics">
-      <header className="practice-page-heading practice-page-heading--actions">
-        <div>
-          <h1>알고리즘별로 풀기</h1>
-          <p>연습할 주제를 고르면 쉬운 문제부터 볼 수 있습니다.</p>
-        </div>
+      <CatalogHeading description={description}>
         <div className="topic-search" role="search">
           <Search size={18} aria-hidden />
           <input
@@ -183,7 +184,7 @@ export default function AlgorithmTopics({
             </button>
           )}
         </div>
-      </header>
+      </CatalogHeading>
       <nav
         className="learning-filters topic-filters"
         aria-label="알고리즘 분야"

@@ -1,3 +1,4 @@
+import CatalogHeading from '@/pages/problems/CatalogHeading';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -83,15 +84,21 @@ export default function WorkbookSteps({ access }: { access: ProblemsAccess }) {
     queryFn: ({ signal }) => listWorkbookSteps(signal, access.token),
     refetchOnMount: 'always',
   });
-  if (query.isPending)
-    return <ProblemsLoading>단계별 문제를 불러오고 있습니다.</ProblemsLoading>;
-  if (query.isError)
+  const description = '입출력부터 최대 유량까지 차례로 연습하세요.';
+  if (query.isPending || query.isError)
     return (
-      <ProblemsError
-        error={query.error}
-        message="단계별 문제를 불러오지 못했습니다"
-        onRetry={() => void query.refetch()}
-      />
+      <>
+        <CatalogHeading description={description} />
+        {query.isPending ? (
+          <ProblemsLoading>단계별 문제를 불러오고 있습니다.</ProblemsLoading>
+        ) : (
+          <ProblemsError
+            error={query.error}
+            message="단계별 문제를 불러오지 못했습니다"
+            onRetry={() => void query.refetch()}
+          />
+        )}
+      </>
     );
   const items = query.data.items;
   const chapters = [...new Set(items.map((item) => item.chapter))];
@@ -108,11 +115,7 @@ export default function WorkbookSteps({ access }: { access: ProblemsAccess }) {
   );
   return (
     <div className="learning-path">
-      <header className="practice-page-heading practice-page-heading--actions">
-        <div>
-          <h1>단계별로 풀기</h1>
-          <p>입출력부터 최대 유량까지 차례로 연습하세요.</p>
-        </div>
+      <CatalogHeading description={description}>
         {next && (
           <Link
             className="practice-button practice-button--primary"
@@ -123,7 +126,7 @@ export default function WorkbookSteps({ access }: { access: ProblemsAccess }) {
             <ArrowRight size={16} aria-hidden />
           </Link>
         )}
-      </header>
+      </CatalogHeading>
       {!items.length ? (
         <div className="practice-state">현재 공개된 단계가 없습니다.</div>
       ) : (

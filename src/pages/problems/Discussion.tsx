@@ -1,4 +1,5 @@
 import CommunityGuide from './CommunityGuide';
+import { PostModeration } from './CommunityModeration';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -553,6 +554,9 @@ export default function Discussion({
             onEdit={() => setEditing(true)}
           />
         </div>
+        {!editing && token && post.can_moderate && (
+          <PostModeration post={post} token={token} refresh={refresh} />
+        )}
         {editing ? (
           <Editor
             actions={actions}

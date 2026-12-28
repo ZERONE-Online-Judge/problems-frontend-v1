@@ -21,9 +21,19 @@
 .editor-notice[role='alert'] {
   color: var(--zt-danger, #a42d3b);
 }
-.editor-notice {
+.editor-notice,
+.editor-panels .editor-notice[role='status'] {
   font-size: 14px;
   color: var(--zt-good, #007c63);
+}
+.editor-notice.editor-row {
+  position: sticky;
+  top: 12px;
+  z-index: 3;
+  padding: 10px 14px;
+  background: var(--zoj-surface-raised);
+  border: 1px solid var(--practice-border);
+  border-radius: 10px;
 }
 .editor-row {
   display: flex;
@@ -241,7 +251,10 @@
   min-height: 40px;
   margin-bottom: 6px;
 }
-.template-box .practice-button--danger {
+.template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 14px;
 }
 @media (max-width: 960px) {
