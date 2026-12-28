@@ -3,7 +3,7 @@ import ProfileAvatar from './ProfileAvatar';
 import { createElement, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import ModalDialog from '@/shared/ui/ModalDialog';
-import { requestProblems } from '@/domains/practice/api';
+import { requestProblems, type AvatarFields } from '@/domains/practice/api';
 import { ProfileStatistics } from './ProfileStatistics';
 import { Building2, GraduationCap, Users } from 'lucide-react';
 import {
@@ -191,8 +191,10 @@ export default function AccountHandle({
   handle,
   children,
   className,
+  withAvatar = false,
 }: {
-  user: {
+  withAvatar?: boolean;
+  user: AvatarFields & {
     service_admin?: boolean;
     user_tier?: string | null;
     user_tier_source?: 'solved.ac';
@@ -223,6 +225,13 @@ export default function AccountHandle({
         }
         onClick={() => setOpen(true)}
       >
+        {withAvatar && (
+          <ProfileAvatar
+            className="solver-avatar"
+            handle={handle}
+            profile={user}
+          />
+        )}
         <BadgeName
           handle={handle}
           admin={user.service_admin}

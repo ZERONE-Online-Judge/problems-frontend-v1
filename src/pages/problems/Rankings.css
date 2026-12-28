@@ -152,9 +152,26 @@
   fill: #efa771;
 }
 .ranking-user {
+  --ranking-avatar-size: 38px;
+  position: relative;
+  min-height: var(--ranking-avatar-size);
+  padding-inline-start: calc(var(--ranking-avatar-size) + 12px);
   flex-wrap: wrap;
   gap: 3px 8px;
   min-width: 0;
+}
+.ranking-user .solver-avatar {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--ranking-avatar-size);
+  height: var(--ranking-avatar-size);
+  font-size: calc(var(--ranking-avatar-size) * 0.44);
+  line-height: 1;
+}
+.ranking-user .solver-avatar[data-emoji='true'] {
+  font-size: calc(var(--ranking-avatar-size) * 0.59);
 }
 .ranking-user .solver-handle,
 .ranking-school {
@@ -231,6 +248,10 @@
   }
 }
 @media (max-width: 520px) {
+  .ranking-user {
+    --ranking-avatar-size: 32px;
+    padding-inline-start: calc(var(--ranking-avatar-size) + 8px);
+  }
   .ranking-period-range {
     font-size: clamp(13px, 4vw, 14px);
     gap: 6px;

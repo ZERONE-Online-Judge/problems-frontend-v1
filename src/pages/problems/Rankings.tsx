@@ -16,7 +16,10 @@ import AccountHandle, {
 } from '@/components/common/AccountHandle';
 import type { Affiliation } from '@/domains/practice/publicProfile';
 import { UserTier } from '@/components/common/UserTier';
-import { requestPublicProblems } from '@/domains/practice/api';
+import {
+  requestPublicProblems,
+  type AvatarFields,
+} from '@/domains/practice/api';
 import Select from '@/shared/ui/Select';
 import {
   ProblemsError,
@@ -66,7 +69,8 @@ type Result = { rank: number; solved: number } & (
       solved_ac_score: number | null;
       schools: string[];
       affiliations?: Affiliation[];
-    } & Partial<Record<Period['metric'], number>>)
+    } & AvatarFields &
+      Partial<Record<Period['metric'], number>>)
 );
 type RankingPage = {
   items: Result[];
@@ -265,7 +269,7 @@ export default function Rankings({
         {person ? (
           <>
             <div className="ranking-user">
-              <AccountHandle handle={row.handle} user={row}>
+              <AccountHandle handle={row.handle} user={row} withAvatar>
                 @{row.handle}
               </AccountHandle>
               {mine && <b>{featured ? '내 순위' : '나'}</b>}
