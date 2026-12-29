@@ -4,6 +4,7 @@ import {
   isPracticeSubmissionPending,
   normalizePracticeSubmissionStatus,
   practiceSubmissionElapsedSeconds,
+  practiceSubmissionPollInterval,
 } from '../src/domains/practice/submissionStatus.ts';
 
 test('active aliases keep polling with the same result labels', () => {
@@ -32,6 +33,29 @@ test('active aliases keep polling with the same result labels', () => {
   ]) {
     assert.equal(isPracticeSubmissionPending(status), false);
     assert.equal(normalizePracticeSubmissionStatus(status), status);
+  }
+});
+
+test('only my pending submissions poll faster, with normal retries after an error', () => {
+  for (const status of [
+    'queued',
+    'waiting',
+    'preparing',
+    'running',
+    'judging',
+  ]) {
+    const items = [{ status: 'accepted' }, { status }];
+    assert.equal(practiceSubmissionPollInterval('mine', items, false), 500);
+    assert.equal(practiceSubmissionPollInterval('all', items, false), 2_000);
+    assert.equal(practiceSubmissionPollInterval('mine', items, true), 2_000);
+  }
+});
+
+test('polling stops when the current page has no pending submissions', () => {
+  const results = [{ status: 'wrong_answer' }, { status: 'accepted' }];
+  for (const items of [undefined, [], results]) {
+    assert.equal(practiceSubmissionPollInterval('mine', items, false), false);
+    assert.equal(practiceSubmissionPollInterval('all', items, false), false);
   }
 });
 

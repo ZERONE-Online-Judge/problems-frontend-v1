@@ -18,6 +18,16 @@ export function isPracticeSubmissionPending(status?: string | null) {
   );
 }
 
+export function practiceSubmissionPollInterval(
+  scope: 'mine' | 'all',
+  items: readonly { status: string }[] | undefined,
+  hasError: boolean,
+) {
+  if (!items?.some((item) => isPracticeSubmissionPending(item.status)))
+    return false;
+  return scope === 'mine' && !hasError ? 500 : 2_000;
+}
+
 export function practiceSubmissionElapsedSeconds(
   submission: SubmissionClock,
   now = Date.now(),

@@ -25,7 +25,10 @@ import {
   type ProblemsAccount,
   problemPath,
 } from '@/domains/practice/api';
-import { isPracticeSubmissionPending } from '@/domains/practice/submissionStatus';
+import {
+  isPracticeSubmissionPending,
+  practiceSubmissionPollInterval,
+} from '@/domains/practice/submissionStatus';
 import {
   readSubmissionFilters,
   submissionFiltersSearch,
@@ -200,12 +203,12 @@ function SubmissionHistory({
               filters,
             )
         : skipToken,
-    refetchInterval: (request) =>
-      request.state.data?.items.some((item) =>
-        isPracticeSubmissionPending(item.status),
-      )
-        ? 2_000
-        : false,
+    refetchInterval: ({ state }) =>
+      practiceSubmissionPollInterval(
+        scope,
+        state.data?.items,
+        state.status === 'error',
+      ),
     refetchIntervalInBackground: false,
     placeholderData: keepPreviousData,
   });
@@ -256,6 +259,7 @@ function SubmissionHistory({
     setSearch,
   ]);
   const data = query.data;
+  const loadingPage = query.isPending || query.isPlaceholderData;
   const settledSnapshot =
     data?.items
       .filter((item) => !isPracticeSubmissionPending(item.status))
@@ -356,8 +360,8 @@ function SubmissionHistory({
           <button
             type="button"
             className="practice-button practice-button--compact"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
+            disabled={loadingPage}
+            onClick={() => void query.refetch({ cancelRefetch: false })}
           >
             새로고침
           </button>
@@ -383,7 +387,7 @@ function SubmissionHistory({
           setSearch(params);
         }}
       />
-      {(query.isPending || query.isPlaceholderData) && (
+      {loadingPage && (
         <ProblemsLoading>제출 내역을 불러오고 있습니다.</ProblemsLoading>
       )}
       {data &&
@@ -508,7 +512,7 @@ function SubmissionHistory({
         count={data?.items.length ?? 0}
         total={data?.total}
         alwaysShow
-        disabled={query.isFetching || !data}
+        disabled={loadingPage || !data}
         onPageChange={(value) =>
           setSearch((current) =>
             submissionPageSearch(current, value, {
