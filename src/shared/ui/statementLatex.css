@@ -45,6 +45,43 @@
 .zoj-statement .zoj-tex-sans {
   font-family: Arial, sans-serif;
 }
+/* Leave scoring and TeX tables to their dedicated layouts. */
+.zoj-statement :where(table:not(.scoring-table, .zoj-tex-table table)) {
+  margin-block: 1em;
+  border-collapse: collapse;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+
+  & > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding: 0.55em clamp(0.7em, 2cqi, 1.1em);
+    border: 1px solid var(--zt-line, #dbe1ec);
+    vertical-align: middle;
+
+    & > p {
+      margin-block: 0.35em;
+      line-height: inherit;
+    }
+    & > p:first-child {
+      margin-top: 0;
+    }
+    & > p:last-child {
+      margin-bottom: 0;
+    }
+    /* Keep short values intact, but let longer explanations wrap. */
+    & > p:only-child {
+      width: max-content;
+      max-width: min(36em, 78cqi);
+    }
+  }
+
+  /* Imported statements often use ordinary cells for the heading row. */
+  & > :is(thead, tbody, tfoot) > tr > th,
+  & > tbody:first-child > tr:first-child:not(:only-child) > td {
+    background: var(--zt-inset, #f4f6fb);
+    font-weight: 650;
+  }
+}
 .zoj-statement table > caption {
   caption-side: top;
   padding-bottom: 0.5rem;
