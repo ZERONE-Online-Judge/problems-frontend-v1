@@ -904,6 +904,7 @@ function ThreadContent({
       </Link>
       <MediaAccess token={post.hidden ? access.token : undefined}>
         <Discussion
+          templates={query.data.reason_templates}
           position={position}
           post={post}
           comments={comments}

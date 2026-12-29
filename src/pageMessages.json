@@ -1,4 +1,35 @@
 {
+  "작성자에게 전달할 사유": [
+    "Reason for the author",
+    "投稿者に伝える理由",
+    "告知作者的原因"
+  ],
+  "사유 템플릿": ["Reason templates", "理由のテンプレート", "原因模板"],
+  "광고·홍보": ["Advertising", "広告・宣伝", "广告宣传"],
+  "중복·도배": ["Spam or duplicate", "重複・連投", "重复发帖或刷屏"],
+  "욕설·비방": ["Abusive language", "暴言・中傷", "辱骂诽谤"],
+  "개인정보 노출": ["Personal information", "個人情報の露出", "泄露个人信息"],
+  "대회 풀이 유출": [
+    "Contest spoilers",
+    "コンテスト解法の漏えい",
+    "泄露比赛题解"
+  ],
+  "사유를 직접 입력하거나 위의 문구를 선택해 수정하세요.": [
+    "Enter a reason or choose a template and edit it.",
+    "理由を入力するか、上のテンプレートを選んで編集してください。",
+    "请输入原因或选择上方模板进行修改。"
+  ],
+  "입력한 사유가 작성자에게 알림으로 전송됩니다.": [
+    "The author will receive this reason in a notification.",
+    "入力した理由は投稿者に通知されます。",
+    "作者将收到包含此原因的通知。"
+  ],
+  "작성자에게 전달할 사유를 입력해 주세요.": [
+    "Please enter a reason for the author.",
+    "投稿者に伝える理由を入力してください。",
+    "请填写告知作者的原因。"
+  ],
+  "처리 중": ["Processing…", "処理中", "处理中"],
   "사진 확대": ["Zoom in", "写真を拡大", "放大照片"],
   "프로필 사진 크게 보기": [
     "Enlarge profile photo",

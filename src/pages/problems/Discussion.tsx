@@ -4,7 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, ChevronDown, ThumbsUp } from 'lucide-react';
-import AccountHandle, { PreviewAvatar } from '@/components/common/AccountHandle';
+import AccountHandle, {
+  PreviewAvatar,
+} from '@/components/common/AccountHandle';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
@@ -18,7 +20,6 @@ import {
   type CommentSort,
   type CommentPosition,
 } from '@/domains/practice/api';
-import useConfirmation from '@/shared/ui/useConfirmation';
 import { FilePicker, Media, MediaAccess } from './BoardMedia';
 import {
   ProblemsGate,
@@ -32,7 +33,8 @@ type Actions = {
   postId: string;
   token?: string;
   refresh: () => Promise<void>;
-  remove: (entry: Entry) => Promise<void>;
+  remove: (entry: Entry, reason?: string) => Promise<void>;
+  templates?: Record<string, string>;
   deleting: boolean;
 };
 const replySize = 20;
@@ -68,7 +70,8 @@ function Byline({
           refresh={actions.refresh}
           onEdit={onEdit}
           deleting={actions.deleting}
-          onDelete={() => void actions.remove(entry)}
+          templates={actions.templates}
+          onDelete={(reason) => actions.remove(entry, reason)}
         />
       )}
     </div>
@@ -497,6 +500,7 @@ function Branch({
 }
 
 export default function Discussion({
+  templates,
   position,
   post,
   comments,
@@ -508,6 +512,7 @@ export default function Discussion({
   onRootDeleted,
   pager,
 }: {
+  templates?: Record<string, string>;
   position?: CommentPosition;
   post: CommunityPost;
   comments: CommunityComment[];
@@ -522,7 +527,6 @@ export default function Discussion({
   const client = useQueryClient();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
-  const { confirm, dialog } = useConfirmation();
   const token =
     access.profile?.handle && !access.pending && !access.error
       ? access.token
@@ -535,13 +539,14 @@ export default function Discussion({
     ]);
   }
   const deletion = useMutation({
-    mutationFn: (entry: Entry) =>
+    mutationFn: ({ entry, reason }: { entry: Entry; reason?: string }) =>
       deleteCommunityEntry(
         token!,
         post.post_id,
         'comment_id' in entry ? entry.comment_id : undefined,
+        reason,
       ),
-    onSuccess: async (_, entry) => {
+    onSuccess: async (_, { entry }) => {
       if ('post_id' in entry) {
         navigate(back, { replace: true });
         client.removeQueries({ queryKey: threadKey });
@@ -552,23 +557,14 @@ export default function Discussion({
       }
     },
   });
-  async function remove(entry: Entry) {
+  async function remove(entry: Entry, reason?: string) {
     if (!token || deletion.isPending) return;
-    if (
-      await confirm(
-        'post_id' in entry
-          ? '게시글과 모든 댓글, 첨부파일을 삭제할까요?'
-          : entry.reply_count
-            ? '댓글을 삭제할까요? 이미 달린 답글은 남습니다.'
-            : entry.root_id
-              ? '답글을 삭제할까요?'
-              : '댓글을 삭제할까요?',
-      )
-    )
-      deletion.mutate(entry);
+    if (reason) await deletion.mutateAsync({ entry, reason });
+    else deletion.mutate({ entry });
   }
   const actions = {
     token,
+    templates,
     postId: post.post_id,
     refresh,
     remove,
@@ -576,7 +572,6 @@ export default function Discussion({
   };
   return (
     <div className="board-sheet">
-      {dialog}
       <article className="board-article">
         {topic}
         {!editing && <h1>{post.title}</h1>}

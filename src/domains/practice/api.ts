@@ -672,6 +672,7 @@ export function getCommunityPost(
   });
   return requestPublicProblems<{
     post: CommunityPost;
+    reason_templates?: Record<string, string>;
     comments: CommunityComment[];
     comments_total: number;
     comments_next_offset: number | null;
@@ -787,9 +788,14 @@ export function deleteCommunityEntry(
   token: string,
   id: string,
   commentId?: string,
+  reason?: string,
 ) {
   const path = entryPath(id, commentId);
-  return request<undefined>(path, { token, method: 'DELETE' });
+  return request<undefined>(path, {
+    token,
+    method: 'DELETE',
+    body: reason ? { reason } : undefined,
+  });
 }
 
 export function getProblemManagementAccess(

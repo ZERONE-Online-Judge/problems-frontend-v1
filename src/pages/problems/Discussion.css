@@ -666,3 +666,50 @@
   overflow-wrap: anywhere;
   margin-right: 6px;
 }
+
+.board-notice-reason {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.board-notice-reason [role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.board-notice-reason button {
+  padding: 6px 10px;
+  color: var(--zt-muted, #56637a);
+  border: 1px solid var(--zoj-border);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.board-notice-reason button:hover,
+.board-notice-reason button[aria-pressed='true'] {
+  color: var(--zoj-accent);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--zoj-accent) 7%, transparent);
+}
+
+.board-notice-reason textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--zoj-border);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--zoj-surface-raised);
+  color: var(--zoj-ink);
+  line-height: 1.6;
+}
+
+.board-notice-reason small {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--zt-muted, #56637a);
+  font-size: 13px;
+}

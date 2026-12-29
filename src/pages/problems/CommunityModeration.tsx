@@ -180,6 +180,7 @@ function RestrictionDialog({
 
 export function EntryMenu({
   entry,
+  templates,
   postId,
   token,
   refresh,
@@ -188,11 +189,12 @@ export function EntryMenu({
   onEdit,
 }: {
   entry: CommunityPost | CommunityComment;
+  templates?: Record<string, string>;
   postId: string;
   token: string;
   refresh: () => Promise<void>;
   deleting: boolean;
-  onDelete: () => void;
+  onDelete: (reason?: string) => Promise<void>;
   onEdit: () => void;
 }) {
   const { restrict, dialog, mutation } = useRestrict(token);
@@ -207,13 +209,22 @@ export function EntryMenu({
     '/community/posts/' +
     encodeURIComponent(postId) +
     (comment ? '/comments/' + encodeURIComponent(comment.comment_id) : '');
-  const visibility = useConfirmation();
+  const confirmation = useConfirmation();
+  const deletePrompt = !comment
+    ? '게시글과 모든 댓글, 첨부파일을 삭제할까요?'
+    : comment.reply_count
+      ? '댓글을 삭제할까요? 이미 달린 답글은 남습니다.'
+      : comment.root_id
+        ? '답글을 삭제할까요?'
+        : '댓글을 삭제할까요?';
+  const hidePrompt = subject + ' 커뮤니티 관리자만 볼 수 있도록 변경할까요?';
+  const [moderating, setModerating] = useState<'hide' | 'delete'>();
   const toggle = useMutation({
-    mutationFn: () =>
+    mutationFn: (body: { hidden: boolean; reason?: string }) =>
       requestProblems(endpoint + '/visibility', {
         token,
         method: 'PUT',
-        body: { hidden: !entry.hidden },
+        body,
       }),
     onSuccess: refresh,
   });
@@ -221,14 +232,14 @@ export function EntryMenu({
   const [reporting, setReporting] = useState(false);
   async function change() {
     if (
-      await visibility.confirm(
+      await confirmation.confirm(
         entry.hidden
           ? subject +
               ' 다시 공개할까요?' +
               (comment?.root_id
                 ? ' 원 댓글이나 게시글이 비공개이면 답글도 계속 숨겨집니다.'
                 : ' 따로 비공개로 설정한 항목은 그대로 유지됩니다.')
-          : subject + ' 커뮤니티 관리자만 볼 수 있도록 변경할까요?',
+          : hidePrompt,
         {
           title: name + ' 공개 설정',
           confirmLabel: label,
@@ -236,14 +247,20 @@ export function EntryMenu({
         },
       )
     )
-      toggle.mutate();
+      toggle.mutate({ hidden: !entry.hidden });
   }
-  function choose(action: string) {
+  async function choose(action: string) {
+    if (entry.can_moderate && !entry.can_edit) {
+      if (action === 'delete') return setModerating('delete');
+      if (action === 'visibility' && !entry.hidden)
+        return setModerating('hide');
+    }
     switch (action) {
       case 'edit':
         return onEdit();
       case 'delete':
-        return onDelete();
+        if (await confirmation.confirm(deletePrompt)) await onDelete();
+        return;
       case 'visibility':
         return void change();
       case 'restrict':
@@ -255,7 +272,21 @@ export function EntryMenu({
   return (
     <>
       {dialog}
-      {visibility.dialog}
+      {confirmation.dialog}
+      {moderating && (
+        <ModerationDialog
+          templates={templates}
+          name={name}
+          handle={entry.author_handle}
+          deleting={moderating === 'delete'}
+          description={moderating === 'hide' ? hidePrompt : deletePrompt}
+          close={() => setModerating(undefined)}
+          apply={async (reason) => {
+            if (moderating === 'delete') await onDelete(reason);
+            else await toggle.mutateAsync({ hidden: true, reason });
+          }}
+        />
+      )}
       {(mutation.error || toggle.error) && (
         <span role="alert">{(mutation.error || toggle.error)?.message}</span>
       )}
@@ -266,7 +297,7 @@ export function EntryMenu({
           title={name + ' 더보기'}
           value=""
           disabled={deleting || toggle.isPending || mutation.isPending}
-          onChange={(e) => choose(e.target.value)}
+          onChange={(e) => void choose(e.target.value)}
         >
           <option hidden value="" />
           {entry.can_edit && <option value="edit">수정</option>}
@@ -297,6 +328,89 @@ export function EntryMenu({
         />
       )}
     </>
+  );
+}
+
+function ModerationDialog({
+  name,
+  handle,
+  templates,
+  deleting,
+  description,
+  apply,
+  close,
+}: {
+  name: string;
+  handle: string;
+  templates?: Record<string, string>;
+  deleting: boolean;
+  description: string;
+  apply: (reason: string) => Promise<void>;
+  close: () => void;
+}) {
+  const [reason, setReason] = useState('');
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: apply,
+    onSuccess: close,
+  });
+  const action = deleting ? '삭제' : '비공개로 전환';
+  return (
+    <ModalDialog
+      eyebrow={'@' + handle}
+      title={
+        <>
+          {name} <span>{action}</span>
+        </>
+      }
+      description={description}
+      onClose={isPending ? undefined : close}
+      footer={
+        <>
+          <ModalButton disabled={isPending} onClick={close}>
+            취소
+          </ModalButton>
+          <ModalButton
+            tone={deleting ? 'danger' : 'primary'}
+            disabled={!reason.trim() || isPending}
+            onClick={() => mutate(reason.trim())}
+          >
+            {isPending ? '처리 중' : action}
+          </ModalButton>
+        </>
+      }
+    >
+      <div className="board-notice-reason">
+        <strong>작성자에게 전달할 사유</strong>
+        <div role="group" aria-label="사유 템플릿">
+          {Object.entries(templates ?? {}).map(([label, text]) => (
+            <button
+              key={label}
+              type="button"
+              disabled={isPending}
+              aria-pressed={reason === text}
+              onClick={() => setReason(text)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <textarea
+          rows={4}
+          required
+          maxLength={300}
+          disabled={isPending}
+          aria-label="작성자에게 전달할 사유"
+          placeholder="사유를 직접 입력하거나 위의 문구를 선택해 수정하세요."
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <small>
+          <span>입력한 사유가 작성자에게 알림으로 전송됩니다.</span>
+          <span>{reason.length}/300</span>
+        </small>
+        {error && <p role="alert">{error.message}</p>}
+      </div>
+    </ModalDialog>
   );
 }
 
