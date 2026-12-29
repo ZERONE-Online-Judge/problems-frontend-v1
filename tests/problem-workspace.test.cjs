@@ -158,7 +158,7 @@ const apiMocks = {
       const stored =
         files.get(key) ??
         (url === catalogSettingsPath
-          ? { revision: 0, page_size: 20 }
+          ? { revision: 0, page_size: 50 }
           : url === settingsPath
             ? { ...source('domains/practice/usePracticeSettings.ts').defaults }
             : { revision: 0, language: null, code: '' });
@@ -633,7 +633,7 @@ const catalogPageSummary = () =>
     ?.textContent;
 
 test('catalog uses the numbered status pager and keeps filters on direct jumps', async () => {
-  catalogTotal = 53;
+  catalogTotal = 103;
   const path = '/problems?q=sort&sort=popular';
   await mountCatalog(guest, path);
   const pager = () => document.querySelector('.practice-catalog-footer nav');
@@ -647,6 +647,7 @@ test('catalog uses the numbered status pager and keeps filters on direct jumps',
   assert.equal(current().disabled, true);
   await click(pager().querySelector('[aria-label="3페이지"]'));
   assert.equal(location(), path + '&page=3');
+  assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [100, 50]);
   assert.equal(catalogPageSummary(), '현재 3 / 총 3페이지');
   assert.equal(current().textContent, '3');
   assert.equal(button('다음').disabled, true);
@@ -695,36 +696,36 @@ test('catalog page size follows the account and keeps the first visible problem 
   await act(async () => new Promise((r) => global.setTimeout(r, 200)));
   assert.deepEqual(files.get(key), { revision: 4, page_size: 50 });
   await mountCatalog({ ...signedIn, token: 'another-token' });
-  assert.equal(sizeButton().textContent, '20개');
+  assert.equal(sizeButton().textContent, '50개');
   await mountCatalog(signedIn);
   assert.equal(sizeButton().textContent, '50개');
 });
 
 test('guest page size survives revisits and short results, with no account writes', async () => {
   await mountCatalog(guest);
-  assert.equal(sizeButton().textContent, '20개');
+  assert.equal(sizeButton().textContent, '50개');
   await selectCatalogSize(100);
   assert.equal(sizeButton().textContent, '100개');
   assert.deepEqual(catalogRequests().at(-1).slice(1, 3), [0, 100]);
   await mountCatalog(guest, '/problems?q=one', 'revisit');
   assert.equal(sizeButton().textContent, '100개');
   await mountCatalog(signedIn);
-  assert.equal(sizeButton().textContent, '20개');
+  assert.equal(sizeButton().textContent, '50개');
   assert(!calls.some((c) => c[0] === 'save'));
 });
 
 test('catalog falls back on invalid storage and bounds pages after the result set shrinks', async () => {
-  catalogTotal = 21;
+  catalogTotal = 51;
   window.localStorage.setItem('zoj.problems.guest.catalogPageSize.v1', '2000');
   await mountCatalog(guest, '/problems?sort=popular&page=45');
   await flush();
   assert.equal(location(), '/problems?sort=popular&page=2');
   assert.equal(catalogPageSummary(), '현재 2 / 총 2페이지');
-  assert.equal(sizeButton().textContent, '20개');
-  assert.equal(button('다음').disabled, true);
-  await selectCatalogSize(50);
-  assert.equal(location(), '/problems?sort=popular');
   assert.equal(sizeButton().textContent, '50개');
+  assert.equal(button('다음').disabled, true);
+  await selectCatalogSize(100);
+  assert.equal(location(), '/problems?sort=popular');
+  assert.equal(sizeButton().textContent, '100개');
   assert.equal(button('다음'), undefined);
   assert.equal(catalogPageSummary(), '현재 1 / 총 1페이지');
 });
@@ -847,7 +848,7 @@ test('bookmarks filter the same catalog and release the account scope on other t
   assert.deepEqual(calls.filter(([kind]) => kind === 'catalog').at(-1), [
     'catalog',
     0,
-    20,
+    50,
     'sort',
     'number',
     'reader-token',
@@ -3002,7 +3003,7 @@ test('difficulty bounds reset pagination and combine with sorting and existing f
   assert.deepEqual(catalogRequests().at(-1), [
     'catalog',
     0,
-    20,
+    50,
     'test',
     'difficulty_desc',
     'reader-token',
@@ -3562,7 +3563,7 @@ test('only the next catalog page is prefetched, with the current account, filter
   await mountCatalog(guest, '/problems?q=test', 'signed-out');
   assert.deepEqual(pages().at(-1).slice(0, 5), [
     0,
-    20,
+    50,
     'test',
     'number',
     undefined,
@@ -3584,7 +3585,7 @@ test('catalog waits for rows and preserves the table while replacing a page', as
   assert.equal(document.querySelector('.practice-catalog-table'), null);
   const finish = async (title) => {
     await act(async () =>
-      resolve({ items: [{ ...baseProblem, title }], total: 50 }),
+      resolve({ items: [{ ...baseProblem, title }], total: 51 }),
     );
     await flush();
   };
@@ -4043,7 +4044,7 @@ test('rankings feature my result only outside the current page', async (t) => {
   const Rankings = source('pages/problems/Rankings.tsx').default;
   const mine = {
     handle: 'reader',
-    rank: 45,
+    rank: 51,
     zoj_tier: 'Unrated',
     zoj_score: 0,
     solved: 0,
@@ -4051,10 +4052,18 @@ test('rankings feature my result only outside the current page', async (t) => {
     status_message: '연습 중',
   };
   const other = { ...mine, handle: 'another', rank: 1, status_message: '' };
+  const pages = [];
   t.mock.method(apiMocks, 'requestPublicProblems', async (url, options) => {
     assert.equal(options.token, 'reader-token');
-    const first = url.includes('order=overall');
-    return { schools: [], mine, total: 45, items: [first ? other : mine] };
+    const params = new window.URL(url, window.location.href).searchParams;
+    pages.push([
+      params.get('order'),
+      params.get('offset'),
+      params.get('limit'),
+    ]);
+    const first =
+      params.get('order') === 'overall' && params.get('offset') === '0';
+    return { schools: [], mine, total: 51, items: [first ? other : mine] };
   });
   await act(async () =>
     root.render(
@@ -4071,12 +4080,20 @@ test('rankings feature my result only outside the current page', async (t) => {
   );
   await flush();
   const self = document.querySelector('.ranking-self');
-  assert.equal(self.querySelector('.ranking-place').textContent, '45위');
+  assert.equal(self.querySelector('.ranking-place').textContent, '51위');
   assert.equal(self.querySelector('.solver-avatar').textContent, 'R');
   assert.match(self.textContent, /@reader내 순위연습 중.*0문제.*0점/);
   assert.equal(document.querySelectorAll('.ranking-row').length, 2);
+  await click(button('다음'));
+  await flush();
+  assert.equal(document.querySelector('.ranking-self'), null);
   await click(button('문제 풀이'));
   await flush();
+  assert.deepEqual(pages, [
+    ['overall', '0', '50'],
+    ['overall', '50', '50'],
+    ['solved', '0', '50'],
+  ]);
   assert.equal(document.querySelector('.ranking-self'), null);
   assert.equal(document.querySelectorAll('.ranking-row[data-me]').length, 1);
 });

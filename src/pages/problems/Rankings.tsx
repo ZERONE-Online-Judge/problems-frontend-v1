@@ -116,7 +116,7 @@ const modes = [
     '각 학교와 회사에 소속된 회원이 ZOJ에서 해결한 공개 문제 수를 합산합니다. solved.ac에 여러 학교나 회사를 공개한 회원은 각 소속에 한 번씩 집계됩니다. 소속을 선택하면 회원별 순위를 볼 수 있습니다.',
   ],
 ] as const;
-const size = 30;
+const size = 50;
 const number = (n: number) => n.toLocaleString('ko-KR');
 
 function PeriodNavigation({

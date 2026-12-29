@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAccountDocument } from './accountDocument';
 
 export const catalogPageSizes = [10, 20, 30, 50, 100] as const;
-const defaultSize = 20;
+const defaultSize = 50;
 const guestKey = 'zoj.problems.guest.catalogPageSize.v1';
 
 function guestSize() {
