@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -165,12 +166,44 @@ function PhotoPreview({
   );
 }
 
+type AvatarProps = ComponentProps<typeof ProfileAvatar>;
+
+export function PreviewAvatar(props: AvatarProps) {
+  return <AvatarTrigger key={props.profile?.avatar_url} {...props} />;
+}
+
+function AvatarTrigger(props: AvatarProps) {
+  const [avatar, setAvatar] = useState<string>();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="solver-avatar-trigger"
+        disabled={!avatar}
+        aria-hidden={!avatar}
+        aria-label={props.handle + ' 님의 프로필 사진 크게 보기'}
+        aria-haspopup="dialog"
+        onLoadCapture={(event) => {
+          // Only preview a photo validated and loaded by the shared avatar.
+          if (event.target instanceof window.HTMLImageElement)
+            setAvatar(event.target.currentSrc || event.target.src);
+        }}
+        onErrorCapture={() => setAvatar(undefined)}
+        onClick={() => setOpen(true)}
+      >
+        <ProfileAvatar {...props} />
+      </button>
+      {open && avatar && (
+        <PhotoPreview kind="avatar" src={avatar} close={() => setOpen(false)} />
+      )}
+    </>
+  );
+}
+
 function ProfilePhotos({ profile }: { profile: Profile }) {
   const banner = profileBanner(profile.banner_url);
-  const [avatar, setAvatar] = useState<string>();
-  const [preview, setPreview] = useState<'avatar' | 'banner'>();
-  const source = preview === 'avatar' ? avatar : banner;
-
+  const [open, setOpen] = useState(false);
   return (
     <>
       {banner && (
@@ -179,7 +212,7 @@ function ProfilePhotos({ profile }: { profile: Profile }) {
           className="solver-cover"
           aria-label="배경 사진 크게 보기"
           aria-haspopup="dialog"
-          onClick={() => setPreview('banner')}
+          onClick={() => setOpen(true)}
           onErrorCapture={(event) => {
             event.currentTarget.hidden = true;
           }}
@@ -187,33 +220,13 @@ function ProfilePhotos({ profile }: { profile: Profile }) {
           <img src={banner} alt="" />
         </button>
       )}
-      <button
-        type="button"
-        className="solver-avatar-trigger"
-        disabled={!avatar}
-        aria-hidden={!avatar}
-        aria-label="프로필 사진 크게 보기"
-        aria-haspopup="dialog"
-        onLoadCapture={(event) => {
-          // Only preview a photo validated and loaded by the shared avatar.
-          if (event.target instanceof window.HTMLImageElement)
-            setAvatar(event.target.currentSrc || event.target.src);
-        }}
-        onErrorCapture={() => setAvatar(undefined)}
-        onClick={() => setPreview('avatar')}
-      >
-        <ProfileAvatar
-          className="solver-avatar"
-          handle={profile.handle}
-          profile={profile}
-        />
-      </button>
-      {preview && source && (
-        <PhotoPreview
-          kind={preview}
-          src={source}
-          close={() => setPreview(undefined)}
-        />
+      <PreviewAvatar
+        className="solver-avatar"
+        handle={profile.handle}
+        profile={profile}
+      />
+      {open && banner && (
+        <PhotoPreview kind="banner" src={banner} close={() => setOpen(false)} />
       )}
     </>
   );

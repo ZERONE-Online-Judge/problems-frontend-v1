@@ -4,8 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, ChevronDown, ThumbsUp } from 'lucide-react';
-import ProfileAvatar from '@/components/common/ProfileAvatar';
-import AccountHandle from '@/components/common/AccountHandle';
+import AccountHandle, { PreviewAvatar } from '@/components/common/AccountHandle';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import { tokenQueryIdentity } from '@/domains/identityAccess/queryIdentity';
 import {
@@ -352,7 +351,7 @@ function Comment({
         id={'comment-' + entry.comment_id}
         ref={revealTarget}
       >
-        <ProfileAvatar
+        <PreviewAvatar
           className="board-avatar"
           handle={entry.author_handle}
           profile={entry}
@@ -582,7 +581,7 @@ export default function Discussion({
         {topic}
         {!editing && <h1>{post.title}</h1>}
         <div className="board-author">
-          <ProfileAvatar
+          <PreviewAvatar
             className="board-avatar"
             handle={post.author_handle}
             profile={post}
@@ -634,7 +633,7 @@ export default function Discussion({
         <ProblemsGate access={access} action="댓글 작성">
           {() => (
             <div className="board-write">
-              <ProfileAvatar
+              <PreviewAvatar
                 className="board-avatar"
                 handle={access.profile?.handle ?? ''}
                 profile={access.profile}

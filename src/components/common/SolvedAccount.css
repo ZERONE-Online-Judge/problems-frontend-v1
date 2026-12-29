@@ -17,6 +17,14 @@
   font-weight: 680;
   overflow-wrap: anywhere;
 }
+a.solved-origin {
+  text-decoration: none;
+}
+a.solved-origin:is(:hover, :focus-visible) bdi {
+  color: var(--zoj-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .solved-origin img {
   flex: none;
   width: 30px;

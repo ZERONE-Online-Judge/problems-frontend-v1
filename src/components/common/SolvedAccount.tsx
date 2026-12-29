@@ -34,14 +34,29 @@ export function SolvedRatingSummary({
 }
 
 export function SolvedAccountStatus({ handle }: { handle?: string }) {
-  return (
-    <strong className="solved-origin" data-linked={Boolean(handle)}>
+  const content = (
+    <>
       {solvedLogo ? (
         <img src={solvedLogo} alt="solved.ac" width={30} height={18} />
       ) : (
         'solved.ac'
       )}
       <bdi>{handle ? '@' + handle : '미연동'}</bdi>
+    </>
+  );
+  return handle ? (
+    <a
+      className="solved-origin"
+      data-linked="true"
+      href={'https://solved.ac/profile/' + encodeURIComponent(handle)}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {content}
+    </a>
+  ) : (
+    <strong className="solved-origin" data-linked="false">
+      {content}
     </strong>
   );
 }

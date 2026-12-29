@@ -1,6 +1,6 @@
 import CommunityGuide from './CommunityGuide';
 import { useSeenPosts } from '@/domains/practice/communitySeen';
-import AccountHandle from '@/components/common/AccountHandle';
+import AccountHandle, { PreviewAvatar } from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -433,7 +433,14 @@ function PostList({
                       {post.title}
                     </Link>
                     <div className="practice-post-meta">
-                      <AccountHandle user={post} handle={post.author_handle} withAvatar>
+                      {post.author_handle && post.author_handle !== 'admin' && (
+                        <PreviewAvatar
+                          className="solver-avatar"
+                          handle={post.author_handle}
+                          profile={post}
+                        />
+                      )}
+                      <AccountHandle user={post} handle={post.author_handle}>
                         @{post.author_handle}
                       </AccountHandle>
                       <SubmissionTime

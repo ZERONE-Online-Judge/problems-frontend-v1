@@ -501,6 +501,7 @@ button.solver-handle:focus-visible {
   inset: 0;
   z-index: 1;
 }
+.solver-link-card .solver-avatar-trigger,
 .solver-link-card .solver-handle {
   position: relative;
   z-index: 2;
@@ -552,10 +553,14 @@ button.solver-handle:focus-visible {
 }
 .solver-avatar-trigger {
   flex: none;
-  align-self: flex-start;
-  margin-top: -48px;
+  display: inline-grid;
+  justify-self: start;
+  align-self: start;
   border-radius: 50%;
   background: transparent;
+}
+.solver-card .solver-avatar-trigger {
+  margin-top: -48px;
 }
 .solver-avatar-trigger:disabled {
   opacity: 1;
@@ -717,7 +722,7 @@ button.solver-handle:focus-visible {
     min-height: 44px;
     gap: 8px;
   }
-  .solver-avatar-trigger {
+  .solver-card .solver-avatar-trigger {
     margin-top: -32px;
   }
   .solver-profile .solver-avatar {
