@@ -26,11 +26,6 @@
   white-space: nowrap;
 }
 
-.practice-submission-result .zoj-runtime-trigger {
-  color: var(--zt-danger, #9a2540);
-  background: var(--zt-danger-soft, #fae9ed);
-}
-
 .practice-submission-result__elapsed,
 .practice-submission-result__score {
   font-variant-numeric: tabular-nums;

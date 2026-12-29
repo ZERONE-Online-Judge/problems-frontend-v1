@@ -474,10 +474,22 @@
   color: var(--zt-warn, #6c5019);
   background: var(--zt-warn-soft, #fff4d9);
 }
-.practice-verdict[data-tone='danger'],
-.practice-verdict[data-tone='runtime'] {
+.practice-verdict[data-tone='danger'] {
   color: var(--zt-danger, #9a2540);
   background: var(--zt-danger-soft, #fae9ed);
+}
+.practice-verdict[data-tone='runtime'],
+.practice-verdict.zoj-runtime-trigger,
+.problems-judge-guide .zoj-judge-guide .judge-demo-badge.is-runtime {
+  color: var(--zt-accent, #7432b5);
+  background: var(--zt-accent-soft, #f3eaff);
+}
+.problems-judge-guide
+  .zoj-judge-guide
+  .judge-verdict-detail.is-runtime
+  .judge-verdict-visual {
+  background: var(--zt-inset, #faf5ff);
+  border-color: var(--zt-accent-edge, #bc91e5);
 }
 a.practice-verdict:hover {
   text-decoration: underline;
