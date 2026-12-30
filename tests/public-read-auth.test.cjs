@@ -5,7 +5,7 @@ const path = require('node:path');
 const Module = require('node:module');
 const ts = require('typescript');
 const originalFetch = global.fetch;
-let requests, refreshed, replies, refreshedToken;
+let requests, refreshed, replies;
 const cache = new Map();
 function load(relative) {
   const filename = path.resolve(__dirname, '../src', relative);
@@ -15,16 +15,6 @@ function load(relative) {
   m.paths = Module._nodeModulePaths(path.dirname(filename));
   const native = m.require.bind(m);
   m.require = (id) => {
-    if (id === '@/auth/session')
-      return {
-        handleProblemsAccountSuspension: () => {},
-        ProblemsCentralError: class extends Error {},
-        requestProblemsCentral: async () => {},
-        refreshProblemsSession: async () => {
-          refreshed++;
-          return refreshedToken;
-        },
-      };
     if (id.startsWith('@/') || id.startsWith('.')) {
       const base = id.startsWith('@/')
         ? path.resolve(__dirname, '../src', id.slice(2))
@@ -38,7 +28,7 @@ function load(relative) {
   cache.set(filename, m);
   const text = fs
     .readFileSync(filename, 'utf8')
-    .replaceAll('import.meta.env.VITE_PROBLEMS_API_BASE_URL', 'undefined');
+    .replaceAll('import.meta.env', '({})');
   m._compile(
     ts.transpileModule(text, {
       compilerOptions: {
@@ -51,19 +41,42 @@ function load(relative) {
   return m.exports;
 }
 const api = load('domains/practice/api.ts');
+const session = load('auth/session.ts');
+const restorePath = '/api/auth/general/problems-sso';
+function login(token, account = 'viewer') {
+  return {
+    status: 200,
+    body: {
+      data: {
+        access_token: token,
+        account: {
+          account_id: account,
+          email: account + '@example.org',
+          display_name: account,
+        },
+      },
+    },
+  };
+}
+async function signIn(token) {
+  replies.push(login(token));
+  assert.equal((await session.restoreProblemsSession()).accessToken, token);
+  refreshed = 0;
+}
 beforeEach(() => {
   requests = [];
   refreshed = 0;
-  refreshedToken = null;
   replies = [];
   global.fetch = async (url, init) => {
-    requests.push({
-      url,
-      method: init.method,
-      authorization: init.headers.get('Authorization'),
-      body: init.body ? JSON.parse(init.body) : undefined,
-    });
-    const reply = replies.shift();
+    if (url === restorePath) refreshed++;
+    else
+      requests.push({
+        url,
+        method: init.method,
+        authorization: init.headers.get('Authorization'),
+        body: init.body ? JSON.parse(init.body) : undefined,
+      });
+    const reply = await replies.shift();
     assert.ok(reply, 'Unexpected API call');
     return new global.Response(JSON.stringify(reply.body), {
       status: reply.status,
@@ -131,7 +144,12 @@ test('editing visibility sends only sharing flags for the selected submission', 
 });
 
 test('public statement retries anonymously when the existing shared refresh cannot restore an expired session', async () => {
-  replies = [expired, { status: 200, body: { id: '101', title: '공개 지문' } }];
+  await signIn('expired-session');
+  replies = [
+    expired,
+    expired,
+    { status: 200, body: { id: '101', title: '공개 지문' } },
+  ];
   const result = await api.getPracticeProblem(
     '101',
     new global.AbortController().signal,
@@ -146,7 +164,9 @@ test('public statement retries anonymously when the existing shared refresh cann
 });
 
 test('public catalog retries without credentials and receives no previous personal status', async () => {
+  await signIn('expired-session');
   replies = [
+    expired,
     expired,
     { status: 200, body: { items: [{ id: '101' }], total: 1 } },
   ];
@@ -163,8 +183,80 @@ test('public catalog retries without credentials and receives no previous person
   assert.equal(result.items[0].my_status, undefined);
 });
 
+test('late catalog and detail 401s use the token already renewed on focus', async () => {
+  await signIn('first');
+  const late = Promise.withResolvers();
+  const { signal } = new global.AbortController();
+  replies = [late.promise, late.promise, login('renewed')];
+  const catalog = api.listProblems(signal, 0, 50, '', 'number', 'first');
+  const detail = api.getPracticeProblem('1', signal, 'first');
+  await session.restoreProblemsSession();
+  replies.push(
+    { status: 200, body: { items: [{ my_status: 'accepted' }] } },
+    { status: 200, body: { my_status: 'unsubmitted' } },
+  );
+  late.resolve(expired);
+  const [list, problem] = await Promise.all([catalog, detail]);
+  assert.equal(refreshed, 1);
+  assert.deepEqual(
+    requests.map((r) => r.authorization),
+    ['Bearer first', 'Bearer first', 'Bearer renewed', 'Bearer renewed'],
+  );
+  assert.equal(list.items[0].my_status, 'accepted');
+  assert.equal(problem.my_status, 'unsubmitted');
+});
+
+test('late reads cannot retry under a different account or cache a guest response', async () => {
+  await signIn('first');
+  const late = Promise.withResolvers();
+  replies = [late.promise, login('other-token', 'other')];
+  const pending = api.getPracticeProblem(
+    '1',
+    new global.AbortController().signal,
+    'first',
+  );
+  await session.restoreProblemsSession();
+  late.resolve(expired);
+  await assert.rejects(pending, (error) => error.status === 401);
+  assert.equal(requests.length, 1);
+  assert.equal(refreshed, 1);
+});
+
+test('account lookups also reuse a concurrent renewal without another SSO call', async () => {
+  await signIn('first');
+  const late = Promise.withResolvers();
+  replies = [
+    late.promise,
+    login('renewed'),
+    { status: 200, body: { data: { handle: 'viewer' } } },
+  ];
+  const pending = api.getProblemsAccount('first');
+  await session.restoreProblemsSession();
+  late.resolve(expired);
+  assert.equal((await pending).handle, 'viewer');
+  assert.deepEqual(
+    requests.map((r) => r.authorization),
+    ['Bearer first', 'Bearer renewed'],
+  );
+  assert.equal(refreshed, 1);
+});
+
+test('an aborted read never retries when the delayed 401 arrives', async () => {
+  await signIn('first');
+  const late = Promise.withResolvers();
+  const controller = new global.AbortController();
+  replies = [late.promise, login('renewed')];
+  const pending = api.getPracticeProblem('1', controller.signal, 'first');
+  await session.restoreProblemsSession();
+  controller.abort();
+  late.resolve(expired);
+  await assert.rejects(pending, (error) => error.status === 401);
+  assert.equal(requests.length, 1);
+});
+
 test('private submission source never retries anonymously', async () => {
-  replies = [expired];
+  await signIn('expired-session');
+  replies = [expired, expired];
   await assert.rejects(
     api.getPracticeSubmission(
       'expired-session',
@@ -199,17 +291,9 @@ test('suspension errors keep the common account response and do not turn into an
 
 test('a submission write stays protected through token refresh and its pending retry', async () => {
   const { getFrontendUpdateSafety } = require('@zoj/frontend-update-ui');
-  refreshedToken = 'refreshed-session';
-  let finish,
-    count = 0;
-  global.fetch = async () => {
-    count++;
-    if (count === 1)
-      return new global.Response(JSON.stringify(expired.body), { status: 401 });
-    return new Promise((resolve) => {
-      finish = resolve;
-    });
-  };
+  await signIn('old-session');
+  const { promise, resolve } = Promise.withResolvers();
+  replies = [expired, login('refreshed-session'), promise];
   const pending = api.submitPracticeSolution(
     'old-session',
     '101',
@@ -218,15 +302,11 @@ test('a submission write stays protected through token refresh and its pending r
     false,
     false,
   );
-  for (let i = 0; i < 25; i++) await Promise.resolve();
-  assert.equal(count, 2);
+  await new Promise((done) => global.setImmediate(done));
+  assert.equal(requests.length, 2);
   assert.equal(refreshed, 1);
   assert.ok(getFrontendUpdateSafety().operations > 0);
-  finish(
-    new global.Response(JSON.stringify({ id: 'new', problem_id: '101' }), {
-      status: 200,
-    }),
-  );
+  resolve({ status: 200, body: { id: 'new', problem_id: '101' } });
   await pending;
   assert.equal(getFrontendUpdateSafety().operations, 0);
 });

@@ -207,12 +207,26 @@ export function restoreProblemsSession(
   return request;
 }
 
-export async function refreshProblemsSession(previousToken?: string) {
-  const before = state.session;
-  if (previousToken && before?.accessToken !== previousToken) return;
-  const session = await restoreProblemsSession();
-  if (session && (!previousToken || session.account.id === before?.account.id))
-    return session.accessToken;
+// Capture ownership before sending. Focus or another request can renew the
+// session while this request's 401 is still in flight.
+export function prepareProblemsSessionRetry(token: string) {
+  const owner =
+    state.session?.accessToken === token ? state.session.account.id : undefined;
+  const expected = operation;
+  return async () => {
+    const current = state.session;
+    if (
+      !owner ||
+      current?.account.id !== owner ||
+      expected !== operation ||
+      logoutRequest
+    )
+      return;
+    if (current.accessToken !== token) return current.accessToken;
+    const session = await restoreProblemsSession();
+    if (session?.account.id === owner && expected === operation)
+      return session.accessToken;
+  };
 }
 
 type AccountEndpoint = '/auth/general/problems-id';
@@ -222,6 +236,7 @@ export async function requestProblemsCentral<T>(
   accessToken: string,
   init: RequestInit = {},
 ): Promise<T> {
+  const retryToken = prepareProblemsSessionRetry(accessToken);
   const headers = new Headers(init.headers);
   const request = (token: string) => {
     headers.set('Authorization', 'Bearer ' + token);
@@ -246,7 +261,7 @@ export async function requestProblemsCentral<T>(
     ) {
       throw error;
     }
-    const refreshed = await refreshProblemsSession(accessToken);
+    const refreshed = await retryToken();
     if (!refreshed || refreshed === accessToken || init.signal?.aborted)
       throw error;
     return request(refreshed);
@@ -318,7 +333,7 @@ export function useProblemsSession() {
     accountId: session?.account.id,
     pending,
     error,
-    refresh: refreshProblemsSession,
+    refresh: async () => (await restoreProblemsSession())?.accessToken,
     loginUrl: problemsLoginUrl,
     logout,
   };

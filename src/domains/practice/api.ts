@@ -2,10 +2,11 @@ import type { ProblemSort } from './catalogFilters';
 import type { TierRange } from './difficulty';
 import { protectFrontendWrite } from '@zoj/frontend-update-ui';
 import {
+  currentProblemsSession,
   handleProblemsAccountSuspension,
+  prepareProblemsSessionRetry,
   ProblemsCentralError,
   requestProblemsCentral,
-  refreshProblemsSession,
 } from '@/auth/session';
 import { ApiClientError, toApiError } from '@/shared/api/errors';
 import type { ProblemExample } from '@/domains/problemManagement/types';
@@ -308,6 +309,7 @@ async function request<T>(
     return payload as T;
   };
 
+  const retryToken = options.token && prepareProblemsSessionRetry(options.token);
   const release = protectFrontendWrite(init);
   try {
     try {
@@ -317,11 +319,11 @@ async function request<T>(
         !(error instanceof ApiClientError) ||
         error.status !== 401 ||
         error.code === 'account_suspended' ||
-        !options.token ||
+        !retryToken ||
         options.signal?.aborted
       )
         throw error;
-      const token = await refreshProblemsSession(options.token);
+      const token = await retryToken();
       if (!token || options.signal?.aborted) throw error;
       return await send(token);
     }
@@ -330,7 +332,7 @@ async function request<T>(
   }
 }
 
-/** Public reads remain available after a failed refresh, without retaining personal data. */
+/** Fall back to public data only after sign-out, never in a signed-in query. */
 export async function requestPublicProblems<T>(
   path: string,
   options: { token?: string; signal?: AbortSignal } = {},
@@ -343,7 +345,8 @@ export async function requestPublicProblems<T>(
       options.signal?.aborted ||
       !(error instanceof ApiClientError) ||
       error.status !== 401 ||
-      error.code === 'account_suspended'
+      error.code === 'account_suspended' ||
+      currentProblemsSession().session
     )
       throw error;
     return request<T>(path, { signal: options.signal });
