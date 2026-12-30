@@ -326,13 +326,49 @@ button.solver-handle:focus-visible {
   display: grid;
   gap: 20px;
 }
+.solver-lists > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 6px;
+}
+.solver-lists h3 {
+  margin: 0;
+}
+.solver-lists .practice-pager {
+  margin: 0;
+  width: 122px;
+  justify-self: end;
+}
+.solver-lists .practice-pager__controls {
+  gap: 1px;
+}
+.solver-lists .practice-pager__step {
+  width: 36px;
+  min-height: 36px;
+}
+.solver-lists .practice-pager__step:enabled:hover {
+  background: var(--zt-accent-soft, #f1efff);
+}
+.solver-lists :is(.solver-list, .solver-empty) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+/* Keep the second heading in place on a shorter last page. */
+.solver-lists .practice-pager + .solver-list {
+  min-height: 190px;
+  align-content: start;
+}
+.solver-lists > section + section {
+  border-top: 1px solid var(--zoj-border);
+  padding-top: 20px;
+}
 .solver-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 26px;
   padding: 0;
   list-style: none;
-  margin: 8px 0 0;
 }
 .solver-list li {
   min-width: 0;
@@ -454,6 +490,9 @@ button.solver-handle:focus-visible {
   .solver-list {
     grid-template-columns: 1fr;
   }
+  .solver-lists .practice-pager + .solver-list {
+    min-height: 380px;
+  }
   .solver-verdicts dl {
     column-gap: 22px;
   }
@@ -463,6 +502,21 @@ button.solver-handle:focus-visible {
   }
   .solver-languages th:first-child {
     width: auto;
+  }
+}
+@media (max-width: 480px) {
+  .solver-lists h3 {
+    font-size: 13px;
+  }
+  .solver-lists h3 span {
+    font-size: 12px;
+  }
+  .solver-lists .practice-pager {
+    width: 101px;
+  }
+  .solver-lists .practice-pager__step {
+    width: 32px;
+    padding: 0;
   }
 }
 @media (max-width: 380px) {
@@ -661,9 +715,6 @@ button.solver-handle:focus-visible {
   flex-shrink: 0;
   white-space: nowrap;
 }
-.solver-contests {
-  margin-top: 24px;
-}
 .solver-contests h3,
 .solver-contests article,
 .solver-contests [data-medal] {
@@ -709,9 +760,12 @@ button.solver-handle:focus-visible {
   background: #edf1f8;
   color: #535e7b;
 }
-.solver-contests [data-medal='bronze'] {
-  background: #ffe9dc;
-  color: #95522b;
+.solver-bronze-crest {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+  position: relative;
+  top: -1px;
 }
 @media (max-width: 560px), (max-height: 600px) {
   .solver-profile .zoj-modal-header:has(.solver-card) {

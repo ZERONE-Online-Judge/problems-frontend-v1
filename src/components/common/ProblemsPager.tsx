@@ -9,6 +9,7 @@ export function ProblemsPager({
   total,
   onPageChange,
   compact = false,
+  iconsOnly = false,
   alwaysShow = false,
   showSinglePageSummary = false,
   label = '페이지 이동',
@@ -20,6 +21,7 @@ export function ProblemsPager({
   total?: number;
   onPageChange: (page: number) => void;
   compact?: boolean;
+  iconsOnly?: boolean;
   alwaysShow?: boolean;
   showSinglePageSummary?: boolean;
   label?: string;
@@ -71,7 +73,7 @@ export function ProblemsPager({
           onClick={() => onPageChange(page - 1)}
         >
           {compact && <ChevronLeft aria-hidden size={16} />}
-          이전
+          {(!compact || !iconsOnly) && '이전'}
         </button>
         {compact ? (
           summary
@@ -109,7 +111,7 @@ export function ProblemsPager({
           disabled={disabled || !canNext}
           onClick={() => onPageChange(page + 1)}
         >
-          다음
+          {(!compact || !iconsOnly) && '다음'}
           {compact && <ChevronRight aria-hidden size={16} />}
         </button>
       </div>

@@ -2752,6 +2752,7 @@ test('profile and photo previews keep the current tab and submission filters', a
     assert.equal(dialog.querySelector('.solver-plot input').max, '89');
     assert.match(dialog.textContent, /2026.01.01 450점/);
     await click(tabs[1]);
+    assert.equal(dialog.querySelector('.solver-rating'), null);
     assert.match(dialog.textContent, /92.9%/);
     assert.equal(
       dialog.querySelector('.solver-languages a').getAttribute('href'),
@@ -3903,17 +3904,19 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
       dialog.querySelector('.solver-badges a:first-child .zoj-tier-clock'),
     );
     assert.equal(
-      dialog.querySelector('.solver-selected').getAttribute('href'),
+      dialog.querySelector('.solver-badges a[data-selected]').getAttribute('href'),
       '/problems/110',
     );
     await act(async () =>
       dialog.querySelector('.solver-badges a:last-child').focus(),
     );
     assert.equal(
-      dialog.querySelector('.solver-selected').getAttribute('href'),
+      dialog.querySelector('.solver-badges a[data-selected]').getAttribute('href'),
       '/problems/11',
     );
-    await click(dialog.querySelector('.solver-selected'));
+    assert.equal(dialog.querySelector('.solver-selected'), null);
+    assert.ok(dialog.querySelector('.solver-problem-tip[data-open]'));
+    await click(dialog.querySelector('.solver-badges a[data-selected]'));
     assert.equal(location(), '/problems/11');
   } finally {
     apiMocks.requestProblems = original;

@@ -179,6 +179,17 @@ function ProblemLists({
               <h3>
                 {title} <span>{total.toLocaleString('ko-KR')}개</span>
               </h3>
+              <ProblemsPager
+                compact
+                iconsOnly
+                label={title + ' 페이지'}
+                page={solved ? solvedPage : unsolvedPage}
+                count={problems.length}
+                pageSize={pageSize}
+                total={total}
+                disabled={!first && query.isPlaceholderData}
+                onPageChange={solved ? setSolvedPage : setUnsolvedPage}
+              />
               {total ? (
                 <ol
                   className="solver-list"
@@ -205,16 +216,6 @@ function ProblemLists({
                     : '아직 해결하지 못한 문제가 없습니다.'}
                 </p>
               )}
-              <ProblemsPager
-                compact
-                label={title + ' 페이지'}
-                page={solved ? solvedPage : unsolvedPage}
-                count={problems.length}
-                pageSize={pageSize}
-                total={total}
-                disabled={!first && query.isPlaceholderData}
-                onPageChange={solved ? setSolvedPage : setUnsolvedPage}
-              />
             </section>
           );
         })
@@ -255,16 +256,19 @@ export function ProfileStatistics({
         </Link>
       </nav>
       <div className="solver-content" key={section}>
-        <RatingSummary
-          rating={p.rating}
-          rank={p.zoj_rank}
-          linked={!!p.solved_ac}
-        />
-        {p.solved_ac && (
-          <SolvedRatingSummary data={p.solved_ac} rank={p.solved_ac_rank} />
-        )}
         {section === '개요' && (
           <>
+            <RatingSummary
+              rating={p.rating}
+              rank={p.zoj_rank}
+              linked={!!p.solved_ac}
+            />
+            {p.solved_ac && (
+              <SolvedRatingSummary
+                data={p.solved_ac}
+                rank={p.solved_ac_rank}
+              />
+            )}
             <dl className="solver-counts">
               <div>
                 <dt>해결 수 순위</dt>
