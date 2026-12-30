@@ -1128,6 +1128,61 @@ test('guest deep links preserve public status and shortest ordering', async () =
   assert.equal(nav('채점현황').getAttribute('aria-current'), 'page');
 });
 
+test('only the owner can edit sharing and a failed save can be retried', async (t) => {
+  const mine = {
+    id: 'mine',
+    submission_number: 234,
+    problem_id: '101',
+    language: 'cpp17',
+    status: 'wrong_answer',
+    is_own: true,
+    created_at: '2026-12-06T00:00:00Z',
+    code_public: false,
+  };
+  submissions = [
+    mine,
+    { ...mine, id: 'other', submission_number: 233, is_own: false },
+  ];
+  const writes = [];
+  apiMocks.updateSubmissionSharing = async (...args) => {
+    writes.push(args);
+    if (writes.length === 1) throw new Error('offline');
+    const flags = { code_public: true, code_public_only_when_accepted: true };
+    submissions = [{ ...mine, ...flags }, submissions[1]];
+    return flags;
+  };
+  t.after(() => {
+    delete apiMocks.updateSubmissionSharing;
+  });
+  await mount(signedIn, '/problems/101?view=status');
+  await waitForResults();
+  const edit = () => document.querySelector('button.practice-code-sharing');
+  assert.equal(
+    document.querySelectorAll('button.practice-code-sharing').length,
+    1,
+  );
+  await click(edit());
+  assert.ok(button('저장').disabled);
+  await click(document.querySelector('input[value="public"]'));
+  await click(button('취소'));
+  assert.equal(writes.length, 0);
+  await click(edit());
+  assert.ok(document.querySelector('input[value="private"]').checked);
+  await click(document.querySelector('input[value="accepted"]'));
+  await click(button('저장'));
+  assert.ok(document.querySelector('.practice-sharing-error'));
+  assert.equal(edit().textContent, '비공개');
+  await click(button('저장'));
+  assert.deepEqual(writes, Array(2).fill([signedIn.token, 'mine', 'accepted']));
+  assert.equal(document.querySelector('.practice-sharing-options'), null);
+  assert.equal(edit().textContent, '정답 시 공개');
+  assert.equal(edit().dataset.public, 'false');
+  assert.equal(
+    document.querySelector('span.practice-code-sharing').textContent,
+    '비공개',
+  );
+});
+
 test('personal and public submission tabs use the same global number and preserve the source link', async () => {
   submissions = [
     {

@@ -1,4 +1,35 @@
 {
+  "코드 공개 범위": ["Code visibility", "コードの公開範囲", "代码可见范围"],
+  "코드 공개 범위 변경": ["Change code visibility", "コードの公開範囲を変更", "更改代码可见范围"],
+  "비공개": ["Private", "非公開", "不公开"],
+  "정답 시 공개": ["Share if accepted", "正解時のみ公開", "通过时公开"],
+  "공개": ["Public", "公開", "公开"],
+  "다른 풀이자에게 코드를 공개하지 않습니다.": [
+    "Other solvers cannot see your code.",
+    "他の解答者にはコードを公開しません。",
+    "其他答题者无法查看你的代码。"
+  ],
+  "이 제출이 정답이나 만점일 때만 이 문제를 푼 사람에게 공개합니다.": [
+    "People who solved this problem can see the code only if this submission is accepted or earns full points.",
+    "この提出が正解または満点の場合のみ、この問題を解いた人にコードを公開します。",
+    "仅当本次提交通过或获得满分时，已解出此题的用户才能查看代码。"
+  ],
+  "채점 결과와 관계없이 이 문제를 푼 사람에게 공개합니다.": [
+    "Anyone who solved this problem can see the code regardless of this submission’s result.",
+    "採点結果にかかわらず、この問題を解いた人にコードを公開します。",
+    "无论本次提交的评测结果如何，已解出此题的用户都能查看代码。"
+  ],
+  "이 제출에만 적용됩니다. 다음 제출의 기본 설정은 바뀌지 않습니다.": [
+    "This applies only to this submission. Your defaults for future submissions stay the same.",
+    "この提出にのみ適用されます。次回以降の提出の初期設定は変わりません。",
+    "仅适用于本次提交，不会更改后续提交的默认设置。"
+  ],
+  "공개 범위를 저장하지 못했습니다.": [
+    "Could not save code visibility.",
+    "コードの公開範囲を保存できませんでした。",
+    "无法保存代码可见范围。"
+  ],
+  "저장 중…": ["Saving…", "保存中…", "正在保存…"],
   "작성자에게 전달할 사유": [
     "Reason for the author",
     "投稿者に伝える理由",

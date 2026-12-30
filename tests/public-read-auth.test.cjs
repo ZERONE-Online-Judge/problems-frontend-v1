@@ -59,6 +59,7 @@ beforeEach(() => {
   global.fetch = async (url, init) => {
     requests.push({
       url,
+      method: init.method,
       authorization: init.headers.get('Authorization'),
       body: init.body ? JSON.parse(init.body) : undefined,
     });
@@ -110,6 +111,23 @@ test('conditional source sharing stays private on the legacy wire flag', async (
   assert.ok(
     requests.every(({ authorization }) => authorization === 'Bearer session'),
   );
+});
+
+test('editing visibility sends only sharing flags for the selected submission', async () => {
+  for (const [choice, code_public, code_public_only_when_accepted] of [
+    ['private', false, false],
+    ['accepted', false, true],
+    ['public', true, false],
+  ]) {
+    const body = { code_public, code_public_only_when_accepted };
+    replies.push({ status: 200, body });
+    await api.updateSubmissionSharing('session', 'my id', choice);
+    const request = requests.at(-1);
+    assert.match(request.url, /\/submissions\/my%20id\/sharing$/);
+    assert.equal(request.method, 'PUT');
+    assert.equal(request.authorization, 'Bearer session');
+    assert.deepEqual(request.body, body);
+  }
 });
 
 test('public statement retries anonymously when the existing shared refresh cannot restore an expired session', async () => {

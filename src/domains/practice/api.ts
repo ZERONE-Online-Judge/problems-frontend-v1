@@ -535,6 +535,26 @@ export function listProblemSubmissions(
   );
 }
 
+export type CodeSharing = 'private' | 'accepted' | 'public';
+
+function sharingFlags(value: CodeSharing) {
+  return {
+    code_public: value === 'public',
+    code_public_only_when_accepted: value === 'accepted',
+  };
+}
+
+export function updateSubmissionSharing(
+  token: string,
+  id: string,
+  sharing: CodeSharing,
+) {
+  return request<ReturnType<typeof sharingFlags>>(
+    '/submissions/' + encodeURIComponent(id) + '/sharing',
+    { token, method: 'PUT', body: sharingFlags(sharing) },
+  );
+}
+
 export function submitPracticeSolution(
   token: string,
   id: string,
@@ -545,15 +565,19 @@ export function submitPracticeSolution(
 ) {
   const error = checkSubmissionSource(sourceCode);
   if (error) return Promise.reject(new Error(error));
-  const acceptedOnly = codePublic && codePublicOnlyWhenAccepted;
   return request<PracticeSubmissionDetail>(problemPath(id) + '/submissions', {
     token,
     method: 'POST',
     body: {
       language,
       source_code: sourceCode,
-      code_public: codePublic && !acceptedOnly,
-      code_public_only_when_accepted: acceptedOnly,
+      ...sharingFlags(
+        !codePublic
+          ? 'private'
+          : codePublicOnlyWhenAccepted
+            ? 'accepted'
+            : 'public',
+      ),
     },
   });
 }

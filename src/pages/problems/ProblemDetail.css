@@ -623,14 +623,6 @@
 .practice-submission-number {
   font-variant-numeric: tabular-nums;
 }
-.practice-code-sharing {
-  color: var(--zt-muted, #7e899b);
-  font-size: 11px;
-}
-.practice-code-sharing[data-public='true'] {
-  color: var(--zt-good, #0b7658);
-}
-
 .practice-problem-submission-filters {
   display: flex;
   align-items: center;

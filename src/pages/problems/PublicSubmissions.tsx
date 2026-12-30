@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import { ProblemTier } from '@/components/problem/ProblemTier';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
+import SubmissionSharing from '@/components/problem/SubmissionSharing';
 import SubmissionFilters from '@/components/problem/SubmissionFilters';
 import SubmissionSourceAction, {
   SubmissionSourceModal,
@@ -314,6 +315,15 @@ export default function PublicSubmissions({
                           )}
                           onView={setViewedSource}
                         />
+                        {item.is_own &&
+                          access.token &&
+                          !access.pending &&
+                          !access.error && (
+                            <SubmissionSharing
+                              submission={item}
+                              token={access.token}
+                            />
+                          )}
                       </td>
                       <td>{sourceLengthLabel(item.source_length_bytes)}</td>
                       <td>

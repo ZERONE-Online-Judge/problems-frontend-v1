@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import InterfaceIcon from '@/components/common/InterfaceIcon';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
+import SubmissionSharing from '@/components/problem/SubmissionSharing';
 import SubmissionFilters from '@/components/problem/SubmissionFilters';
 import SubmissionSourceAction, {
   SubmissionSourceModal,
@@ -460,20 +461,7 @@ function SubmissionHistory({
                         : `${item.memory_kb.toLocaleString('ko-KR')} KB`}
                     </td>
                     <td>
-                      <span
-                        className="practice-code-sharing"
-                        data-public={
-                          item.code_public === true &&
-                          (!item.code_public_only_when_accepted ||
-                            item.status === 'accepted')
-                        }
-                      >
-                        {!item.code_public
-                          ? '비공개'
-                          : item.code_public_only_when_accepted
-                            ? '정답 시 공개'
-                            : '공개'}
-                      </span>
+                      <SubmissionSharing submission={item} token={token} />
                     </td>
                     <td>
                       <SubmissionTime value={item.created_at} />
