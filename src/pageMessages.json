@@ -1,4 +1,38 @@
 {
+  "금상": ["Gold", "金賞", "金奖"],
+  "은상": ["Silver", "銀賞", "银奖"],
+  "동상": ["Bronze", "銅賞", "铜奖"],
+  "순위 미공개": ["Rank not published", "順位非公開", "排名未公开"],
+  "아직 참가한 대회가 없습니다.": [
+    "You haven't entered any contests yet.",
+    "まだ参加したコンテストはありません。",
+    "你还没有参加过比赛。"
+  ],
+  "공개된 대회 기록이 없습니다.": [
+    "No public contest results.",
+    "公開されているコンテストの記録はありません。",
+    "暂无公开的比赛记录。"
+  ],
+  "비공개 대회와 참가자 전용 기록은 본인에게만 표시됩니다.": [
+    "Only you can see private contests and participant-only results on your profile.",
+    "非公開のコンテストと参加者限定の記録は、プロフィールでは本人にのみ表示されます。",
+    "个人资料中的非公开比赛和仅限参赛者查看的记录只有你自己能看到。"
+  ],
+  "최종 순위가 공개된 대회만 표시합니다.": [
+    "Only contests with public final standings are shown.",
+    "最終順位が公開されたコンテストのみ表示します。",
+    "仅显示已公开最终排名的比赛。"
+  ],
+  "대회 기록을 불러오는 중입니다.": [
+    "Loading contest history…",
+    "コンテストの記録を読み込んでいます。",
+    "正在加载比赛记录。"
+  ],
+  "대회 기록을 불러오지 못했습니다.": [
+    "Could not load contest history.",
+    "コンテストの記録を読み込めませんでした。",
+    "无法加载比赛记录。"
+  ],
   "코드 공개 범위": ["Code visibility", "コードの公開範囲", "代码可见范围"],
   "코드 공개 범위 변경": ["Change code visibility", "コードの公開範囲を変更", "更改代码可见范围"],
   "비공개": ["Private", "非公開", "不公开"],

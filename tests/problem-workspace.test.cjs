@@ -329,7 +329,12 @@ function source(relative) {
       fs
         .readFileSync(filename, 'utf8')
         .replaceAll('import.meta.env.VITE_LSP_ENABLED', "'false'")
-        .replaceAll('import.meta.env.VITE_ZOJ_SSO_ORIGIN', 'undefined')
+        .replaceAll(
+          'import.meta.env.VITE_ZOJ_SSO_ORIGIN',
+          relative === 'domains/practice/accountProfile.ts'
+            ? "'https://sso.zoj.kr'"
+            : 'undefined',
+        )
         .replaceAll('import.meta.env.VITE_ZOJ_EDITOR_URL', 'undefined'),
       {
         compilerOptions: {
@@ -434,6 +439,83 @@ afterEach(async () => {
   client.clear();
 });
 after(() => dom.window.close());
+
+test('profile awards follow the signed-in owner and clear on account changes', async (t) => {
+  const { ProfileViewer } = source('domains/practice/accountProfile.ts');
+  const { ProfileContests } = source('components/common/ProfileContests.tsx');
+  const requests = [];
+  const base = { start: '2026-05-28', division: 'Open', scoring: 'icpc' };
+  t.mock.method(global, 'fetch', async (url, options) => {
+    requests.push([url.pathname + url.search, options.credentials]);
+    if (url.pathname.startsWith('/api/public/'))
+      return global.Response.json({ data: { contests: [] } });
+    return global.Response.json({
+      data: {
+        account_id: 'owner',
+        contests: [
+          {
+            ...base,
+            title: 'Final',
+            ended: true,
+            medal: 'silver',
+            rank: 2,
+            teams: 10,
+            score: 0,
+          },
+          { ...base, title: 'Hidden', ended: true },
+          { ...base, title: 'Live', ended: false },
+        ],
+      },
+    });
+  });
+  async function render(viewer) {
+    await act(async () =>
+      root.render(
+        h(
+          QueryClientProvider,
+          { client },
+          h(
+            ProfileViewer,
+            { value: viewer },
+            h(ProfileContests, { handle: 'author' }),
+          ),
+        ),
+      ),
+    );
+    await flush();
+  }
+  await render(undefined);
+  assert.equal(requests.length, 0);
+  await render({ id: 'owner', handle: 'author' });
+  assert.deepEqual(requests, [
+    ['/api/account/contests?handle=author', 'include'],
+  ]);
+  assert.equal(
+    document.querySelector('.solver-contests header [data-medal=silver]')
+      .textContent,
+    '은상 1',
+  );
+  assert.match(document.body.textContent, /2위 \/ 10팀0문제 해결/);
+  assert.match(document.body.textContent, /순위 미공개/);
+  assert.match(document.body.textContent, /진행 중/);
+
+  await render({ id: 'reader', handle: 'other' });
+  assert.deepEqual(requests.at(-1), [
+    '/api/public/contest-history/author',
+    'omit',
+  ]);
+  assert.match(document.body.textContent, /공개된 대회 기록이 없습니다/);
+  assert.doesNotMatch(document.body.textContent, /Final|Hidden|Live|은상/);
+  await render({ id: 'stale', handle: 'author' });
+  assert.match(document.body.textContent, /대회 기록을 불러오지 못했습니다/);
+  assert.doesNotMatch(document.body.textContent, /Final|Hidden|Live|은상/);
+  await render(null);
+  assert.deepEqual(requests.at(-1), [
+    '/api/public/contest-history/author',
+    'omit',
+  ]);
+  assert.match(document.body.textContent, /공개된 대회 기록이 없습니다/);
+});
 
 test('problem search prioritizes the exact number and leaves the parent form alone', async () => {
   const { ProblemSearchDialog } = await import('@zoj/problem-search-ui');

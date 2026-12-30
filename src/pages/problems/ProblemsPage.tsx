@@ -6,6 +6,7 @@ import {
   workbookQueryKey,
 } from '@/domains/practice/workbooks';
 import AccountHandle from '@/components/common/AccountHandle';
+import { ProfileViewer } from '@/domains/practice/accountProfile';
 import { importPreviousWorkspace } from '@/domains/practice/previousWorkspace';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -116,6 +117,11 @@ export default function ProblemsPage() {
     retry: () => void (token ? query.refetch() : session.refresh()),
   };
   const registeredToken = access.profile?.handle ? token : undefined;
+  const viewer = access.pending
+    ? undefined
+    : session.accountId && access.profile?.handle
+      ? { id: session.accountId, handle: access.profile.handle }
+      : null;
   const communityNew = useCommunityBadge(token, !session.pending);
   const countsQuery = useQuery({
     queryKey: ['practice', 'groups', 'counts', identity],
@@ -163,7 +169,7 @@ export default function ProblemsPage() {
     if (mobileMenu.current) mobileMenu.current.open = false;
   }
 
-  return (
+  const page = (
     <div className="practice-page">
       <a className="practice-skip" href="#practice-content">
         본문으로 이동
@@ -578,6 +584,7 @@ export default function ProblemsPage() {
       {createElement('zoj-site-footer', { product: 'problems' })}
     </div>
   );
+  return <ProfileViewer value={viewer}>{page}</ProfileViewer>;
 }
 
 function LegacyBookmarks() {

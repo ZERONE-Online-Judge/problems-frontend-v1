@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { createContext, useContext } from 'react';
 import type { SubmissionTemplateKind } from '@zoj/code-editor';
 
 const origin = import.meta.env.VITE_ZOJ_SSO_ORIGIN;
@@ -22,10 +23,11 @@ type Contest = {
   title: string;
   start: string;
   division: string;
-  medal: 'gold' | 'silver' | 'bronze' | null;
-  teams: number;
-  rank: number;
-  score: number;
+  ended: boolean;
+  medal?: 'gold' | 'silver' | 'bronze' | null;
+  teams?: number;
+  rank?: number;
+  score?: number;
   scoring: 'ioi' | 'icpc';
 };
 
@@ -67,16 +69,38 @@ export function usePersonalEditor(owner: string) {
   });
 }
 
-export function usePublicContests(handle: string) {
+// undefined while restoring the session, null for a guest.
+export const ProfileViewer = createContext<
+  { id: string; handle: string } | null | undefined
+>(null);
+
+export function useProfileContests(handle: string) {
+  const viewer = useContext(ProfileViewer);
+  const owner = viewer?.handle === handle ? viewer.id : null;
   return useQuery({
-    queryKey: ['practice', 'contest-history', handle],
+    queryKey: ['practice', 'contest-history', handle, owner],
+    enabled: viewer !== undefined,
+    gcTime: 0,
     retry: false,
-    queryFn: ({ signal }) =>
-      load<{ contests: Contest[] }>(
-        '/api/public/contest-history/' + encodeURIComponent(handle),
+    queryFn: async ({ signal }) => {
+      const target = encodeURIComponent(handle);
+      if (!owner) {
+        const data = await load<{ contests: Contest[] }>(
+          '/api/public/contest-history/' + target,
+          signal,
+          'omit',
+        );
+        return { contests: data.contests, own: false };
+      }
+      const data = await load<{ account_id: string; contests: Contest[] }>(
+        '/api/account/contests?handle=' + target,
         signal,
-        'omit',
-      ),
+        'include',
+      );
+      if (data.account_id !== owner)
+        throw Error('로그인 계정이 변경되었습니다.');
+      return { contests: data.contests, own: true };
+    },
   });
 }
 

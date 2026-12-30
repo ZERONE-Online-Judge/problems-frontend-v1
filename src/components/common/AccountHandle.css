@@ -725,12 +725,20 @@ button.solver-handle:focus-visible {
   flex-shrink: 0;
   white-space: nowrap;
 }
+.solver-contests header,
 .solver-contests h3,
 .solver-contests article,
 .solver-contests [data-medal] {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.solver-contests header {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.solver-contests h3 {
+  margin-inline-end: auto;
 }
 .solver-contests h3 b {
   color: var(--zoj-accent);
@@ -769,6 +777,10 @@ button.solver-handle:focus-visible {
 .solver-contests [data-medal='silver'] {
   background: #edf1f8;
   color: #535e7b;
+}
+.solver-contests [data-medal='bronze'] {
+  background: #ffe9dc;
+  color: #95522b;
 }
 .solver-bronze-crest {
   display: inline-block;

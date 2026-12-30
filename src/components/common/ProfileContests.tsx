@@ -1,6 +1,6 @@
 import { Medal } from 'lucide-react';
 import { useId, useState } from 'react';
-import { usePublicContests } from '@/domains/practice/accountProfile';
+import { useProfileContests } from '@/domains/practice/accountProfile';
 import { positionProfileTip } from './positionProfileTip';
 
 const medals = { gold: '금상', silver: '은상', bronze: '동상' };
@@ -76,7 +76,7 @@ function BronzeIcon() {
 }
 
 export function ProfileContests({ handle }: { handle: string }) {
-  const query = usePublicContests(handle);
+  const query = useProfileContests(handle);
   if (query.isPending)
     return (
       <p className="solver-message" role="status">
@@ -96,12 +96,22 @@ export function ProfileContests({ handle }: { handle: string }) {
         </button>
       </p>
     );
-  const { contests } = query.data;
+  const { contests, own } = query.data;
   return (
     <section className="solver-contests">
-      <h3>
-        참가한 대회 <b>{contests.length}</b>
-      </h3>
+      <header>
+        <h3>
+          참가한 대회 <b>{contests.length}</b>
+        </h3>
+        {Object.entries(medals).map(([key, label]) => {
+          const count = contests.filter((row) => row.medal === key).length;
+          return count ? (
+            <span data-medal={key} key={key}>
+              {label} {count}
+            </span>
+          ) : null;
+        })}
+      </header>
       {contests.map((row) => (
         <article key={JSON.stringify([row.start, row.title, row.division])}>
           <div>
@@ -123,21 +133,35 @@ export function ProfileContests({ handle }: { handle: string }) {
             </span>
           )}
           <div>
-            <strong>
-              {row.rank}위 / {row.teams}팀
-            </strong>
-            <p>
-              {row.score}
-              {row.scoring === 'ioi' ? '점' : '문제 해결'}
-            </p>
+            {row.rank ? (
+              <>
+                <strong>
+                  {row.rank}위 / {row.teams}팀
+                </strong>
+                <p>
+                  {row.score}
+                  {row.scoring === 'ioi' ? '점' : '문제 해결'}
+                </p>
+              </>
+            ) : (
+              <p>{row.ended ? '순위 미공개' : '진행 중'}</p>
+            )}
           </div>
         </article>
       ))}
-      <p>
-        {contests.length
-          ? '최종 순위가 공개된 대회만 표시합니다.'
-          : '공개된 대회 기록이 없습니다.'}
-      </p>
+      {!contests.length ? (
+        <p>
+          {own
+            ? '아직 참가한 대회가 없습니다.'
+            : '공개된 대회 기록이 없습니다.'}
+        </p>
+      ) : (
+        <p>
+          {own
+            ? '비공개 대회와 참가자 전용 기록은 본인에게만 표시됩니다.'
+            : '최종 순위가 공개된 대회만 표시합니다.'}
+        </p>
+      )}
     </section>
   );
 }
