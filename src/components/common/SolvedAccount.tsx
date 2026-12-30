@@ -26,7 +26,7 @@ export function SolvedRatingSummary({
       </div>
       <SolvedAccountStatus handle={data.handle} />
       <div className="solver-rank">
-        <span>solved.ac 연동 회원 중 순위</span>
+        <span className="sr-only">solved.ac 연동 회원 중 순위</span>
         <strong>{rank ? rank.toLocaleString('ko-KR') + '위' : '—'}</strong>
       </div>
     </section>

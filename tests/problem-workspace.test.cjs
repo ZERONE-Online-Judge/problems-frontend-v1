@@ -2760,6 +2760,9 @@ test('profile and photo previews keep the current tab and submission filters', a
       '/problems/7',
     );
     const pager = dialog.querySelector('nav[aria-label="푼 문제 페이지"]');
+    assert.equal(pager.previousElementSibling.tagName, 'H3');
+    assert.ok(pager.nextElementSibling.classList.contains('solver-list'));
+    assert.equal(pager.textContent, '1 / 3');
     assert.equal(pager.querySelectorAll('button').length, 2);
     assert.equal(pager.querySelector('.practice-pager__numbers'), null);
     assert.equal(dialog.querySelector('[data-solved=false] nav'), null);
@@ -2823,6 +2826,7 @@ test('profile and photo previews keep the current tab and submission filters', a
     assert.equal(dialog.querySelector('.solver-plot input').max, '89');
     assert.match(dialog.textContent, /2026.01.01 450점/);
     await click(tabs[1]);
+    assert.equal(dialog.querySelector('.solver-rating'), null);
     assert.match(dialog.textContent, /92.9%/);
     assert.equal(
       dialog.querySelector('.solver-languages a').getAttribute('href'),
@@ -3974,17 +3978,29 @@ test('a linked profile puts the hardest solves under the streak and omits the ve
       dialog.querySelector('.solver-badges a:first-child .zoj-tier-clock'),
     );
     assert.equal(
-      dialog.querySelector('.solver-selected').getAttribute('href'),
+      dialog.querySelector('.solver-badges a[data-selected]').getAttribute('href'),
       '/problems/110',
     );
     await act(async () =>
       dialog.querySelector('.solver-badges a:last-child').focus(),
     );
     assert.equal(
-      dialog.querySelector('.solver-selected').getAttribute('href'),
+      dialog.querySelector('.solver-badges a[data-selected]').getAttribute('href'),
       '/problems/11',
     );
-    await click(dialog.querySelector('.solver-selected'));
+    assert.equal(dialog.querySelector('.solver-selected'), null);
+    assert.ok(dialog.querySelector('.solver-problem-tip[data-open]'));
+    const escape = new window.KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(async () => {
+      dialog.querySelector('.solver-badges a[data-selected]').dispatchEvent(escape);
+    });
+    assert.equal(escape.defaultPrevented, true);
+    assert.equal(dialog.querySelector('.solver-problem-tip[data-open]'), null);
+    await click(dialog.querySelector('.solver-badges a[data-selected]'));
     assert.equal(location(), '/problems/11');
   } finally {
     apiMocks.requestProblems = original;

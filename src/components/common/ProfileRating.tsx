@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SolvedAccountStatus } from './SolvedAccount';
 import { UserTier } from './UserTier';
+import { positionProfileTip } from './positionProfileTip';
 import {
   ProblemTier,
   ProblemTierLabel,
@@ -62,7 +63,7 @@ export function RatingSummary({
         </div>
       </div>
       <div className="solver-rank">
-        <span>ZOJ 전체 순위</span>
+        <span className="sr-only">ZOJ 전체 순위</span>
         <strong>{rank ? rank.toLocaleString('ko-KR') + '위' : '—'}</strong>
       </div>
       {!linked && <SolvedAccountStatus />}
@@ -218,6 +219,12 @@ export function TopProblems({
   close: () => void;
 }) {
   const [selected, setSelected] = useState(0);
+  const [tip, setTip] = useState<number | null>(null);
+  function reveal(link: HTMLAnchorElement, index: number) {
+    positionProfileTip(link);
+    setSelected(index);
+    setTip(index);
+  }
   const active = problems[selected] ?? problems[0];
   const describe = (p: SolvedProblem) =>
     formatProblemNumber(p.id) +
@@ -239,23 +246,27 @@ export function TopProblems({
                 key={p.id}
                 to={problemPath(p.id)}
                 onClick={close}
-                onFocus={() => setSelected(i)}
-                onMouseEnter={() => setSelected(i)}
+                onFocus={(e) => reveal(e.currentTarget, i)}
+                onMouseEnter={(e) => reveal(e.currentTarget, i)}
+                onBlur={() => setTip(null)}
+                onMouseLeave={() => setTip(null)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && tip !== null) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setTip(null);
+                  }
+                }}
                 aria-label={describe(p)}
-                title={describe(p)}
                 data-selected={p.id === active.id || undefined}
               >
                 <ProblemTier problem={p} />
+                <span className="solver-problem-tip" aria-hidden data-open={tip === i || undefined}>
+                  {p.title} · {ProblemTierLabel({ problem: p })}
+                </span>
               </Link>
             ))}
           </div>
-          <Link
-            className="solver-selected"
-            to={problemPath(active.id)}
-            onClick={close}
-          >
-            {describe(active)}
-          </Link>
         </>
       ) : (
         <p className="solver-empty">
