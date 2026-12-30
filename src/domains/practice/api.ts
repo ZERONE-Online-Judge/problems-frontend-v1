@@ -288,13 +288,24 @@ async function request<T>(
     signal: options.signal,
     body: form ?? (options.body ? JSON.stringify(options.body) : undefined),
   };
-  const send = async (token?: string) => {
+  const send = async (token?: string): Promise<T> => {
     if (token) headers.set('Authorization', 'Bearer ' + token);
     const response = await fetch(baseUrl + path, init);
     if (response.status === 204) return undefined as T;
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const error = practiceApiError(response, payload);
+      if (
+        response.status === 403 &&
+        error.code === 'verification_required' &&
+        !headers.has('X-ZOJ-Verification')
+      ) {
+        const moduleUrl = '/assets/zoj-shared/v19/zoj-verification.js';
+        const { verifyHuman } = await import(/* @vite-ignore */ moduleUrl);
+        const proof = await verifyHuman(error.details, options.signal);
+        headers.set('X-ZOJ-Verification', proof);
+        return send(token);
+      }
       if (token && !options.signal?.aborted)
         handleProblemsAccountSuspension(error, token);
       throw error;

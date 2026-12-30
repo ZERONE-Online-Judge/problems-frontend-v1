@@ -1622,6 +1622,7 @@ test('moderators can hide and restore a reply, restrict its author and delete it
       '/community/posts/question-one/comments/second/visibility',
     );
     assert.equal(options.method, 'PUT');
+    assert.equal(options.body.reason, options.body.hidden ? '도배' : undefined);
     reply.hidden = options.body.hidden;
     return { hidden: reply.hidden };
   });
@@ -1632,7 +1633,22 @@ test('moderators can hide and restore a reply, restrict its author and delete it
     ['비공개로 전환', '작성자 글쓰기 제한', '삭제'],
   );
   await click(document.querySelector('button[aria-label="댓글 더보기"]'));
-  await chooseEntry('답글', '비공개로 전환');
+  async function confirmAction(label) {
+    await chooseEntry('답글', label);
+    const field = document.querySelector('.board-notice-reason textarea');
+    assert.ok(field);
+    assert.ok(button(label).disabled);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        window.HTMLTextAreaElement.prototype,
+        'value',
+      ).set.call(field, ' 도배 ');
+      field.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+    await click(button(label));
+    await flush();
+  }
+  await confirmAction('비공개로 전환');
   assert.equal(reply.hidden, true);
   await chooseEntry('답글', '다시 공개');
   assert.equal(reply.hidden, false);
@@ -1642,8 +1658,8 @@ test('moderators can hide and restore a reply, restrict its author and delete it
     post_id: 'question-one',
     comment_id: 'second',
   });
-  await chooseEntry('답글', '삭제');
-  assert.deepEqual(deleted, [signedIn.token, 'question-one', 'second']);
+  await confirmAction('삭제');
+  assert.deepEqual(deleted, [signedIn.token, 'question-one', 'second', '도배']);
 });
 
 test('a full writing restriction blocks the comment editor', async (t) => {
