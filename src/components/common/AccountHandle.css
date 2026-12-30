@@ -347,9 +347,6 @@ button.solver-handle:focus-visible {
   width: 36px;
   min-height: 36px;
 }
-.solver-lists .practice-pager__step:enabled:hover {
-  background: var(--zt-accent-soft, #f1efff);
-}
 .solver-lists :is(.solver-list, .solver-empty) {
   grid-column: 1 / -1;
   margin: 0;
