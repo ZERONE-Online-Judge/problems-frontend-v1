@@ -636,7 +636,7 @@ button.solver-handle:focus-visible {
   outline-offset: -3px;
 }
 .zoj-dialog:has(.solver-photo-preview)::backdrop {
-  background: rgb(5 8 18 / 0.88);
+  background: rgb(var(--zt-shadow-rgb, 5 8 18) / 0.88);
 }
 .solver-photo-frame {
   width: min(100%, calc(4 * (var(--zoj-modal-height) - 6rem)));
