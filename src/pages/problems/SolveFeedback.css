@@ -50,7 +50,7 @@
   text-decoration: none;
 }
 .solved-contribute:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--zoj-accent) 87%, black);
+  background: var(--zt-primary-hover, color-mix(in srgb, var(--zoj-accent) 87%, black));
   color: white;
 }
 .solved-contribute img {

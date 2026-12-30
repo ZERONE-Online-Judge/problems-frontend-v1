@@ -144,7 +144,7 @@
   max-width: min(360px, 100vw - 80px);
   padding: 9px 14px;
   border-radius: 11px;
-  background: #20223b;
+  background: var(--zt-inset, #20223b);
   color: white;
   font-size: 14px;
   font-weight: 650;

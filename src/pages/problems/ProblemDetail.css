@@ -838,6 +838,6 @@ button.practice-detail-secondary:disabled {
 .practice-distribution-share > span > span {
   display: block;
   height: 100%;
-  background: #6156ed;
+  background: var(--zt-accent, #6156ed);
   border-radius: inherit;
 }
