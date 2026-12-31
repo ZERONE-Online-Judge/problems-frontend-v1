@@ -42,3 +42,34 @@
   margin-top: 12px;
   color: var(--zoj-danger, #c23241);
 }
+.practice-rejudge-progress {
+  color: var(--practice-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.practice-rejudge-plan {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--zoj-border);
+  border-radius: var(--zoj-radius-control);
+  color: var(--zoj-muted);
+  font-size: 13px;
+}
+.practice-rejudge-plan > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.practice-rejudge-plan > div:first-child {
+  color: var(--zoj-accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+.practice-rejudge-plan dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}

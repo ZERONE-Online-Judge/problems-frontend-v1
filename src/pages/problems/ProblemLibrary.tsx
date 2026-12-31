@@ -1,4 +1,4 @@
-import SubmissionRejudge from '@/components/problem/SubmissionRejudge';
+import SubmissionRejudge, { ProblemRejudge } from '@/components/problem/SubmissionRejudge';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import Select from '@/shared/ui/Select';
 import AccountHandle, {
@@ -205,12 +205,15 @@ function SubmissionHistory({
               filters,
             )
         : skipToken,
-    refetchInterval: ({ state }) =>
-      practiceSubmissionPollInterval(
+    refetchInterval: ({ state }) => {
+      const bulk = state.data?.bulk_rejudge?.latest;
+      if (bulk && bulk.status !== 'completed') return 2_000;
+      return practiceSubmissionPollInterval(
         scope,
         state.data?.items,
         state.status === 'error',
-      ),
+      );
+    },
     refetchIntervalInBackground: false,
     placeholderData: keepPreviousData,
   });
@@ -343,6 +346,13 @@ function SubmissionHistory({
             )}
         </div>
         <div className="practice-history-actions">
+          {scope === 'all' && token && problemId && data?.bulk_rejudge && (
+            <ProblemRejudge
+              token={token}
+              problemId={problemId}
+              latest={data.bulk_rejudge.latest}
+            />
+          )}
           {showSort && (
             <Select
               aria-label="채점현황 정렬"

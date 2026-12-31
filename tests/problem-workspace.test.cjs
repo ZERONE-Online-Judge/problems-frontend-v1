@@ -4333,3 +4333,44 @@ test('catalog keeps learning views accessible and selects the direct link includ
     assert.equal(nav.querySelector('[aria-current="page"]').textContent, title);
   }
 });
+
+test('rejudge all confirms the unfiltered plan, then shows progress on an empty filtered page', async (t) => {
+  let latest = null;
+  const plan = { revision: 3, eligible: 47, legacy: 2, busy: 1, selection: 'snapshot' };
+  const writes = [];
+  t.mock.method(apiMocks, 'listProblemSubmissions', async () => ({
+    items: [], total: 0, bulk_rejudge: { latest },
+  }));
+  apiMocks.previewProblemRejudge = async () => plan;
+  apiMocks.rejudgeProblem = async (...args) => {
+    writes.push(args);
+    latest = { status: 'queued', total: 47, completed: 0, failed: 0, skipped: 0 };
+    return latest;
+  };
+  t.after(() => {
+    delete apiMocks.previewProblemRejudge;
+    delete apiMocks.rejudgeProblem;
+  });
+  await mount(signedIn, '/problems/101?view=status&handle=reader');
+  await flush();
+  await click(button('전체 재채점'));
+  await flush();
+  assert.match(document.querySelector('.practice-rejudge-plan').textContent, /재채점 대상47/);
+  assert.ok(button('전체 재채점 요청').disabled);
+  await click(button('취소'));
+  assert.equal(writes.length, 0);
+  await click(button('전체 재채점'));
+  await flush();
+  const reason = document.querySelector('dialog textarea');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      window.HTMLTextAreaElement.prototype,
+      'value',
+    ).set.call(reason, '테스트 수정');
+    reason.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await click(button('전체 재채점 요청'));
+  assert.deepEqual(writes, [[signedIn.token, '101', plan, '테스트 수정']]);
+  assert.ok(button('전체 재채점').disabled);
+  assert.match(document.querySelector('.practice-rejudge-progress').textContent, /0 \/ 47/);
+});

@@ -533,6 +533,54 @@ export function getPracticeProblem(
   });
 }
 
+export type RejudgeReceipt = {
+  status: 'queued' | 'running' | 'completed';
+  total: number;
+  completed: number;
+  failed: number;
+  skipped: number;
+};
+
+type RejudgePlan = {
+  revision: number;
+  eligible: number;
+  busy: number;
+  legacy: number;
+  selection: string;
+};
+
+type SubmissionPage = Collection<PracticeSubmission> & {
+  bulk_rejudge?: { latest: RejudgeReceipt | null };
+};
+
+export function previewProblemRejudge(
+  token: string,
+  problemId: string,
+  signal: AbortSignal,
+) {
+  return request<RejudgePlan>(problemPath(problemId) + '/rejudge-preview', {
+    token,
+    signal,
+  });
+}
+
+export function rejudgeProblem(
+  token: string,
+  problemId: string,
+  plan: RejudgePlan,
+  reason: string,
+) {
+  return request<RejudgeReceipt>(problemPath(problemId) + '/rejudge', {
+    token,
+    method: 'POST',
+    body: {
+      expected_revision: plan.revision,
+      expected_selection: plan.selection,
+      reason: reason.trim(),
+    },
+  });
+}
+
 export function listPracticeSubmissions(
   token: string,
   signal: AbortSignal,
@@ -548,7 +596,7 @@ export function listPracticeSubmissions(
   if (problemId) query.set('problem_id', problemId);
   for (const [key, value] of Object.entries(filters))
     if (value) query.set(key, value);
-  return request<Collection<PracticeSubmission>>('/submissions?' + query, {
+  return request<SubmissionPage>('/submissions?' + query, {
     token,
     signal,
   });
@@ -572,7 +620,7 @@ export function listProblemSubmissions(
   for (const [key, value] of Object.entries(filters))
     if (value) query.set(key, value);
   if (sort === 'shortest') query.set('sort', sort);
-  return request<Collection<PracticeSubmission>>(
+  return request<SubmissionPage>(
     problemPath(problemId) + '/submissions?' + query,
     { token, signal },
   );
