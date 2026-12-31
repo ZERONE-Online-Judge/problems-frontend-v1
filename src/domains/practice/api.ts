@@ -95,11 +95,22 @@ export const questionCredits = {
   judge: '채점 오류를 찾은 사람',
   improvement: '문제 개선에 기여한 사람',
 } as const;
+export const contributionRoles = {
+  author: '출제자',
+  reviewer: '검수자',
+  translator: '번역자',
+  correction: '문제를 수정한 사람',
+  ...questionCredits,
+} as const;
 export type QuestionCredit = keyof typeof questionCredits;
 export type QuestionStatus = 'in_progress' | 'resolved';
 
 export type PracticeProblem = ProblemSummary & {
-  contributors?: { kind: QuestionCredit; handle: string }[];
+  contributors?: {
+    kind: keyof typeof contributionRoles;
+    handle?: string;
+    name?: string;
+  }[];
   can_edit_source?: boolean;
   revision?: number;
   first_solved_submission_id?: string | null;
@@ -117,6 +128,7 @@ export type PracticeProblem = ProblemSummary & {
   examples: ProblemExample[];
   constraints?: string;
   note?: string;
+  source?: string;
   default_language?: string;
   statement_translations?: Record<
     string,
@@ -128,6 +140,7 @@ export type PracticeProblem = ProblemSummary & {
       examples?: ProblemExample[];
       constraints?: string;
       note?: string;
+      source?: string;
     }
   >;
   language_resource_limits?: Partial<

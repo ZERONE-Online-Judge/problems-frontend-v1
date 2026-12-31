@@ -315,6 +315,11 @@
   margin-top: 0;
 }
 
+.practice-source,
+.practice-contributors dd {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 .practice-contributors,
 .practice-contributors dd {
   margin: 0;

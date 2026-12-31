@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import AccountHandle from '@/components/common/AccountHandle';
-import { questionCredits, type PracticeProblem } from '@/domains/practice/api';
+import { contributionRoles, type PracticeProblem } from '@/domains/practice/api';
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 
@@ -49,11 +49,17 @@ export default function ProblemStatement({
           <ProblemExamplesGrid examples={examples} />
         </section>
       )}
+      {document.source?.trim() && (
+        <section className="practice-detail-statement practice-source">
+          <h2>출처</h2>
+          <MarkdownPreview statement={document.source} />
+        </section>
+      )}
       {Boolean(problem.contributors?.length) && (
         <section className="practice-detail-statement">
           <h2>기여한 사람</h2>
           <dl className="practice-contributors">
-            {Object.entries(questionCredits).map(([kind, label]) => {
+            {Object.entries(contributionRoles).map(([kind, label]) => {
               const entries = problem.contributors?.filter(
                 (item) => item.kind === kind,
               );
@@ -62,11 +68,15 @@ export default function ProblemStatement({
                 <div key={kind}>
                   <dt>{label}</dt>
                   <dd>
-                    {entries.map(({ handle }) => (
-                      <AccountHandle key={handle} user={{}} handle={handle}>
-                        @{handle}
-                      </AccountHandle>
-                    ))}
+                    {entries.map(({ handle, name }) =>
+                      handle ? (
+                        <AccountHandle key={'@' + handle} user={{}} handle={handle}>
+                          @{handle}
+                        </AccountHandle>
+                      ) : (
+                        <span key={name}>{name}</span>
+                      ),
+                    )}
                   </dd>
                 </div>
               );
