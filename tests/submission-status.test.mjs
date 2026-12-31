@@ -121,3 +121,10 @@ test('clock skew and malformed dates cannot display negative or NaN seconds', ()
     0,
   );
 });
+
+test('keep refreshing the previous verdict until the rejudge worker picks up the request', () => {
+  const row = { status: 'accepted', rejudge: { pending: true } };
+  assert.equal(practiceSubmissionPollInterval('all', [row], false), 2_000);
+  row.rejudge.pending = false;
+  assert.equal(practiceSubmissionPollInterval('all', [row], false), false);
+});

@@ -1642,13 +1642,13 @@ test('moderators can review and restore a hidden question', async (t) => {
   const items = await entryMenu('게시글');
   assert.deepEqual(
     items.map((el) => el.textContent),
-    ['다시 공개', '작성자 글쓰기 제한', '삭제'],
+    ['질문 관리', '다시 공개', '작성자 글쓰기 제한', '삭제'],
   );
   assert.match(document.querySelector('.board-topic').textContent, /비공개/);
-  await click(items[0]);
+  await click(items.find((item) => item.textContent === '다시 공개'));
   await flush();
   assert.equal(hidden, false);
-  assert.equal((await entryMenu('게시글'))[0].textContent, '비공개로 전환');
+  assert.ok((await entryMenu('게시글')).some((item) => item.textContent === '비공개로 전환'));
 });
 
 test('moderators can hide and restore a reply, restrict its author and delete it', async (t) => {

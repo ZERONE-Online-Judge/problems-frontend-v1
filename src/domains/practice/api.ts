@@ -99,6 +99,8 @@ export const contributionRoles = {
   author: '출제자',
   reviewer: '검수자',
   translator: '번역자',
+  ko_translation_edit: '한국어 번역 및 편집',
+  editing: '편집',
   correction: '문제를 수정한 사람',
   ...questionCredits,
 } as const;
@@ -160,6 +162,7 @@ export type PracticeSubmission = {
   runtime_profile_id?: string | null;
   legacy_language?: boolean;
   rejudge_allowed?: boolean;
+  rejudge?: { revision: number; available: boolean; pending: boolean };
   rejudge_unavailable_reason?: string | null;
 
   id: string;
@@ -582,6 +585,25 @@ function sharingFlags(value: CodeSharing) {
     code_public: value === 'public',
     code_public_only_when_accepted: value === 'accepted',
   };
+}
+
+export function rejudgeSubmission(
+  token: string,
+  submission: PracticeSubmission,
+  reason: string,
+) {
+  return request<{ id: string; status: string; submission_id: string }>(
+    '/submissions/' + encodeURIComponent(submission.id) + '/rejudge',
+    {
+      token,
+      method: 'POST',
+      body: {
+        expected_revision: submission.rejudge?.revision,
+        expected_updated_at: submission.updated_at,
+        reason: reason.trim(),
+      },
+    },
+  );
 }
 
 export function updateSubmissionSharing(

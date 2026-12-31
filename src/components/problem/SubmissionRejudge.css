@@ -1,0 +1,44 @@
+.practice-rejudge-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  color: var(--zoj-accent);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.practice-rejudge-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.practice-rejudge-target {
+  margin-bottom: 16px;
+  color: var(--zoj-muted);
+  font-size: 14px;
+}
+.practice-rejudge-reason {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.practice-rejudge-reason textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--zoj-border);
+  border-radius: var(--zoj-radius-control);
+  background: transparent;
+  color: inherit;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.practice-rejudge-reason textarea:focus {
+  outline: 2px solid var(--zoj-accent);
+}
+.practice-rejudge-error {
+  margin-top: 12px;
+  color: var(--zoj-danger, #c23241);
+}

@@ -1,3 +1,4 @@
+import SubmissionRejudge from '@/components/problem/SubmissionRejudge';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import Select from '@/shared/ui/Select';
 import AccountHandle, {
@@ -260,6 +261,9 @@ function SubmissionHistory({
     setSearch,
   ]);
   const data = query.data;
+  const rejudgeToken = data?.items.some((item) => item.rejudge)
+    ? token
+    : undefined;
   const loadingPage = query.isPending || query.isPlaceholderData;
   const settledSnapshot =
     data?.items
@@ -408,6 +412,7 @@ function SubmissionHistory({
                   <th scope="col">메모리</th>
                   <th scope="col">공개</th>
                   <th scope="col">제출 시간</th>
+                  {rejudgeToken && <th scope="col">관리</th>}
                 </tr>
               </thead>
               <tbody>
@@ -466,6 +471,11 @@ function SubmissionHistory({
                     <td>
                       <SubmissionTime value={item.created_at} />
                     </td>
+                    {rejudgeToken && (
+                      <td>
+                        <SubmissionRejudge submission={item} token={rejudgeToken} />
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

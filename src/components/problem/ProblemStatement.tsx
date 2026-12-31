@@ -1,8 +1,31 @@
 import type { ReactNode } from 'react';
 import AccountHandle from '@/components/common/AccountHandle';
 import { contributionRoles, type PracticeProblem } from '@/domains/practice/api';
+import { problemSourceParts } from '@/domains/practice/problemSource';
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
+
+function ProblemSource({ source }: { source: string }) {
+  const parts = problemSourceParts(source);
+  if (!parts) return <MarkdownPreview statement={source} />;
+  return (
+    <>
+      <div className="practice-source-heading">
+        <MarkdownPreview statement={parts.title} />
+        {parts.license && (
+          <div className="practice-source-license">
+            <MarkdownPreview statement={parts.license} />
+          </div>
+        )}
+      </div>
+      {parts.details && (
+        <div className="practice-source-details">
+          <MarkdownPreview statement={parts.details} />
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function ProblemStatement({
   problem,
@@ -52,12 +75,12 @@ export default function ProblemStatement({
       {document.source?.trim() && (
         <section className="practice-detail-statement practice-source">
           <h2>출처</h2>
-          <MarkdownPreview statement={document.source} />
+          <ProblemSource source={document.source} />
         </section>
       )}
       {Boolean(problem.contributors?.length) && (
         <section className="practice-detail-statement">
-          <h2>기여한 사람</h2>
+          <h2>기여자</h2>
           <dl className="practice-contributors">
             {Object.entries(contributionRoles).map(([kind, label]) => {
               const entries = problem.contributors?.filter(

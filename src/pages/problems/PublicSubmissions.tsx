@@ -1,3 +1,4 @@
+import SubmissionRejudge from '@/components/problem/SubmissionRejudge';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import AccountHandle from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
@@ -144,6 +145,9 @@ export default function PublicSubmissions({
         : undefined,
   });
   const data = query.data;
+  const rejudgeToken = data?.items.some((item) => item.rejudge)
+    ? access.token
+    : undefined;
   useEffect(() => {
     if (
       previousPage.current === page ||
@@ -256,6 +260,7 @@ export default function PublicSubmissions({
                     <th scope="col">언어</th>
                     <th scope="col">코드 길이</th>
                     <th scope="col">제출 시각</th>
+                    {rejudgeToken && <th scope="col">관리</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -329,6 +334,11 @@ export default function PublicSubmissions({
                       <td>
                         <SubmissionTime value={item.created_at} />
                       </td>
+                      {rejudgeToken && (
+                        <td>
+                          <SubmissionRejudge submission={item} token={rejudgeToken} />
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

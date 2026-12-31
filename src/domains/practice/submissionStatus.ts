@@ -20,10 +20,14 @@ export function isPracticeSubmissionPending(status?: string | null) {
 
 export function practiceSubmissionPollInterval(
   scope: 'mine' | 'all',
-  items: readonly { status: string }[] | undefined,
+  items: readonly { status: string; rejudge?: { pending: boolean } }[] | undefined,
   hasError: boolean,
 ) {
-  if (!items?.some((item) => isPracticeSubmissionPending(item.status)))
+  if (
+    !items?.some(
+      (item) => item.rejudge?.pending || isPracticeSubmissionPending(item.status),
+    )
+  )
     return false;
   return scope === 'mine' && !hasError ? 500 : 2_000;
 }

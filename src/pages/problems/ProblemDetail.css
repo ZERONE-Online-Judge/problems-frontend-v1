@@ -315,6 +315,51 @@
   margin-top: 0;
 }
 
+.practice-source-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.practice-source-heading > * {
+  min-width: 0;
+}
+.practice-source-heading .prose p,
+.practice-source-details .prose p {
+  margin: 0;
+}
+.practice-source .practice-source-heading .prose a {
+  text-decoration: none;
+}
+.practice-source .practice-source-heading .prose a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.practice-source .practice-source-license .prose a {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--zoj-border);
+  border-radius: 6px;
+  color: var(--practice-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.practice-source .practice-source-license .prose a:hover {
+  color: var(--zoj-accent);
+  border-color: currentColor;
+  text-decoration: none;
+}
+.practice-source .practice-source-details .prose {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.practice-source .practice-source-details .prose p {
+  color: var(--practice-muted);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
 .practice-source,
 .practice-contributors dd {
   overflow-wrap: anywhere;
