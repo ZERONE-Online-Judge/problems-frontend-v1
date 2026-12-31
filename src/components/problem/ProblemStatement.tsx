@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { PracticeProblem } from '@/domains/practice/api';
+import AccountHandle from '@/components/common/AccountHandle';
+import { questionCredits, type PracticeProblem } from '@/domains/practice/api';
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 
@@ -46,6 +47,31 @@ export default function ProblemStatement({
         <section className="practice-detail-statement">
           <h2>예제</h2>
           <ProblemExamplesGrid examples={examples} />
+        </section>
+      )}
+      {Boolean(problem.contributors?.length) && (
+        <section className="practice-detail-statement">
+          <h2>기여한 사람</h2>
+          <dl className="practice-contributors">
+            {Object.entries(questionCredits).map(([kind, label]) => {
+              const entries = problem.contributors?.filter(
+                (item) => item.kind === kind,
+              );
+              if (!entries?.length) return null;
+              return (
+                <div key={kind}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {entries.map(({ handle }) => (
+                      <AccountHandle key={handle} user={{}} handle={handle}>
+                        @{handle}
+                      </AccountHandle>
+                    ))}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         </section>
       )}
       {children}

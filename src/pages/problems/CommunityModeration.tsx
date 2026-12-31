@@ -4,6 +4,9 @@ import { Ellipsis, Flag } from 'lucide-react';
 import Select from '@/shared/ui/Select';
 import {
   requestProblems,
+  questionCredits,
+  type QuestionCredit,
+  type QuestionStatus,
   type CommunityPost,
   type CommunityComment,
 } from '@/domains/practice/api';
@@ -229,6 +232,11 @@ export function EntryMenu({
     onSuccess: refresh,
   });
   const label = entry.hidden ? '다시 공개' : '비공개로 전환';
+  const question =
+    entry.can_moderate && 'category' in entry && entry.category === 'question'
+      ? entry
+      : null;
+  const [managing, setManaging] = useState(false);
   const [reporting, setReporting] = useState(false);
   async function change() {
     if (
@@ -256,6 +264,8 @@ export function EntryMenu({
         return setModerating('hide');
     }
     switch (action) {
+      case 'question':
+        return setManaging(true);
       case 'edit':
         return onEdit();
       case 'delete':
@@ -273,6 +283,14 @@ export function EntryMenu({
     <>
       {dialog}
       {confirmation.dialog}
+      {question && managing && (
+        <QuestionDialog
+          post={question}
+          token={token}
+          refresh={refresh}
+          close={() => setManaging(false)}
+        />
+      )}
       {moderating && (
         <ModerationDialog
           templates={templates}
@@ -300,6 +318,7 @@ export function EntryMenu({
           onChange={(e) => void choose(e.target.value)}
         >
           <option hidden value="" />
+          {question && <option value="question">질문 관리</option>}
           {entry.can_edit && <option value="edit">수정</option>}
           {entry.can_moderate && <option value="visibility">{label}</option>}
           {entry.can_moderate && !entry.can_edit && (
@@ -328,6 +347,120 @@ export function EntryMenu({
         />
       )}
     </>
+  );
+}
+
+function QuestionDialog({
+  post,
+  token,
+  refresh,
+  close,
+}: {
+  post: CommunityPost;
+  token: string;
+  refresh: () => Promise<void>;
+  close: () => void;
+}) {
+  const client = useQueryClient();
+  const [status, setStatus] = useState<QuestionStatus | null>(
+    post.question_status ?? null,
+  );
+  const [credit, setCredit] = useState<QuestionCredit | null>(
+    post.question_credit ?? null,
+  );
+  const creditChanged = credit !== (post.question_credit ?? null);
+  const save = useMutation({
+    mutationFn: () =>
+      requestProblems(
+        '/community/posts/' +
+          encodeURIComponent(post.post_id) +
+          '/question-status',
+        {
+          token,
+          method: 'PUT',
+          body: {
+            question_status: status,
+            ...(creditChanged && { question_credit: credit }),
+          },
+        },
+      ),
+    onSuccess: async () => {
+      await Promise.all([
+        refresh(),
+        creditChanged &&
+          client.invalidateQueries({
+            queryKey: ['practice', 'problem', post.problem_id],
+          }),
+      ]);
+      close();
+    },
+  });
+  return (
+    <ModalDialog
+      title="질문 관리"
+      eyebrow={'@' + post.author_handle}
+      description={post.title}
+      onClose={save.isPending ? undefined : close}
+      footer={
+        <>
+          <ModalButton disabled={save.isPending} onClick={close}>
+            취소
+          </ModalButton>
+          <ModalButton
+            tone="primary"
+            disabled={
+              save.isPending ||
+              (!creditChanged && status === (post.question_status ?? null))
+            }
+            onClick={() => save.mutate()}
+          >
+            저장
+          </ModalButton>
+        </>
+      }
+    >
+      <div className="board-question-settings">
+        <label>
+          <span>질문 상태</span>
+          <Select
+            aria-label="질문 상태"
+            disabled={save.isPending}
+            value={status ?? ''}
+            onChange={(e) =>
+              setStatus((e.target.value || null) as QuestionStatus | null)
+            }
+          >
+            <option value="">표시 안 함</option>
+            <option value="in_progress">해결중</option>
+            <option value="resolved">해결 완료</option>
+          </Select>
+        </label>
+        {post.problem_id && (
+          <label>
+            <span>기여자 표시</span>
+            <Select
+              aria-label="기여자 표시"
+              disabled={save.isPending}
+              value={credit ?? ''}
+              onChange={(e) =>
+                setCredit((e.target.value || null) as QuestionCredit | null)
+              }
+            >
+              <option value="">표시 안 함</option>
+              {Object.entries(questionCredits).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+            <small>
+              공개된 질문의 작성자를 해당 문제의 기여자로 표시합니다.
+            </small>
+          </label>
+        )}
+        {save.error && <p role="alert">{save.error.message}</p>}
+      </div>
+    </ModalDialog>
   );
 }
 

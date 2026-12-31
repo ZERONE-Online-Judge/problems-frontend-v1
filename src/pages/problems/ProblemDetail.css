@@ -315,6 +315,24 @@
   margin-top: 0;
 }
 
+.practice-contributors,
+.practice-contributors dd {
+  margin: 0;
+}
+.practice-contributors > div,
+.practice-contributors dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.practice-contributors > div + div {
+  margin-top: 10px;
+}
+.practice-contributors dt {
+  color: var(--practice-muted);
+  font-weight: 550;
+}
 .practice-detail-statement-stats {
   display: flex;
   flex-wrap: wrap;

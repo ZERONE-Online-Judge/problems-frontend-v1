@@ -1,6 +1,8 @@
 import CommunityGuide from './CommunityGuide';
 import { useSeenPosts } from '@/domains/practice/communitySeen';
-import AccountHandle, { PreviewAvatar } from '@/components/common/AccountHandle';
+import AccountHandle, {
+  PreviewAvatar,
+} from '@/components/common/AccountHandle';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -29,6 +31,8 @@ import {
   type QuestionType,
 } from '@/domains/practice/api';
 import {
+  CircleCheck,
+  Clock3,
   LockKeyhole,
   MessageSquareText,
   Pin,
@@ -138,6 +142,24 @@ function Topic({
           ? questionLabel(post)
           : labels[post.category]}
       </span>
+      {post.category === 'question' && post.question_status && (
+        <span
+          className="board-question-status"
+          data-status={post.question_status}
+        >
+          {post.question_status === 'resolved' ? (
+            <>
+              <CircleCheck size={14} aria-hidden />
+              해결 완료
+            </>
+          ) : (
+            <>
+              <Clock3 size={14} aria-hidden />
+              해결중
+            </>
+          )}
+        </span>
+      )}
       {!embedded && <LinkedProblem {...post} />}
     </div>
   );

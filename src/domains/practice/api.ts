@@ -88,7 +88,18 @@ export type Algorithm = {
   aliases?: string[];
 };
 
+export const questionCredits = {
+  data: '잘못된 데이터를 찾은 사람',
+  statement: '지문 오류를 찾은 사람',
+  translation: '번역 오류를 찾은 사람',
+  judge: '채점 오류를 찾은 사람',
+  improvement: '문제 개선에 기여한 사람',
+} as const;
+export type QuestionCredit = keyof typeof questionCredits;
+export type QuestionStatus = 'in_progress' | 'resolved';
+
 export type PracticeProblem = ProblemSummary & {
+  contributors?: { kind: QuestionCredit; handle: string }[];
   can_edit_source?: boolean;
   revision?: number;
   first_solved_submission_id?: string | null;
@@ -209,6 +220,8 @@ export type CommunityPost = EntryInfo & {
   body: string;
   category: CommunityCategory;
   question_type?: QuestionType | null;
+  question_status?: QuestionStatus | null;
+  question_credit?: QuestionCredit | null;
   problem_id?: string | null;
   problem_title?: string | null;
   created_at: string;
