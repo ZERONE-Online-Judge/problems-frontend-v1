@@ -575,10 +575,12 @@ export default function ProblemsPage() {
                 <Route
                   path="*"
                   element={
-                    <div className="practice-state">
-                      페이지를 찾을 수 없습니다.{' '}
-                      <Link to={problemsPages.catalog.path}>문제 목록</Link>
-                    </div>
+                    <iframe
+                      title="404 · ZOJ"
+                      src="/_zoj/errors/404"
+                      referrerPolicy="no-referrer"
+                      style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 2147483647 }}
+                    />
                   }
                 />
               </Routes>

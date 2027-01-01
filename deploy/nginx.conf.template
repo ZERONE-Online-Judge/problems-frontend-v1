@@ -22,6 +22,8 @@ map "$uri:$arg_q" $zoj_search_client {
 }
 limit_req_zone $zoj_search_client zone=zoj_search:8m rate=60r/m;
 server {
+    server_tokens off;
+    absolute_redirect off;
     limit_req zone=zoj_search burst=60 nodelay;
     limit_req_status 429;
     limit_req_dry_run ${PROBLEMS_SEARCH_DRY_RUN};
@@ -196,8 +198,14 @@ server {
         add_header Cache-Control "public, immutable";
     }
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/ @app_route;
         include /etc/nginx/snippets/problems-security-headers.conf;
         add_header Cache-Control no-cache;
+    }
+    # Keep the SPA shell for client routes. Unknown documents need an HTTP
+    # 404 so the common ZOJ error renderer can respond before app startup.
+    location @app_route {
+        if ($uri !~* "^/(?:help|judge-status|support/contact|problems(?:/[^/]+|/(?:community|groups|review|submissions)/[^/]+|/workbooks/[^/]+(?:/edit)?)?)/?$") { return 404; }
+        rewrite ^ /index.html last;
     }
 }
