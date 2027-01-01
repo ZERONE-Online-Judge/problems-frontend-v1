@@ -4393,6 +4393,7 @@ test('catalog keeps learning views accessible and selects the direct link includ
     ['/problems?sort=recent', '전체 문제'],
     ['/problems/steps?chapter=2', '단계별로 풀기'],
     ['/problems/algorithms/?q=bfs', '알고리즘별로 풀기'],
+    ['/problems/sources?series=1', '출처별로 풀기'],
   ];
   for (const [path, title] of routes) {
     await act(async () =>
@@ -4403,7 +4404,12 @@ test('catalog keeps learning views accessible and selects the direct link includ
     const nav = document.querySelector('nav[aria-label="문제 목록 보기"]');
     assert.deepEqual(
       [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href')),
-      ['/problems', '/problems/steps', '/problems/algorithms'],
+      [
+        '/problems',
+        '/problems/steps',
+        '/problems/algorithms',
+        '/problems/sources',
+      ],
     );
     assert.equal(nav.querySelector('[aria-current="page"]').textContent, title);
   }
@@ -4465,4 +4471,64 @@ test('rejudge all confirms the unfiltered plan, then shows progress on an empty 
   assert.deepEqual(writes, [[signedIn.token, '101', plan, '테스트 수정']]);
   assert.ok(button('전체 재채점').disabled);
   assert.match(document.querySelector('.practice-rejudge-progress').textContent, /0 \/ 47/);
+});
+
+test('source directory narrows the shared catalog and resets dependent divisions', async (t) => {
+  const Sources = source('pages/problems/SourceDirectory.tsx').default;
+  const editions = [
+    { year: 2026, title: '2026 HEPC', sections: [{ division: 'COSS' }] },
+    { year: 2025, title: 'HEPC 2025', sections: [{ division: 'Open' }] },
+  ];
+  t.mock.method(apiMocks, 'requestPublicProblems', async (path) => {
+    if (path !== '/problem-sources') return [];
+    return {
+      total: 2,
+      items: [
+        { id: 1, name: 'HEPC', hosted: true, editions, count: 2, solved: null },
+      ],
+    };
+  });
+  await act(async () =>
+    root.render(
+      h(
+        QueryClientProvider,
+        { client },
+        h(
+          MemoryRouter,
+          { initialEntries: ['/problems/sources?find=HEPC'] },
+          h(Sources, { access: guest }),
+          h(Location),
+        ),
+      ),
+    ),
+  );
+  await flush();
+  await click(document.querySelector('.source-link'));
+  await flush();
+  assert.deepEqual(catalogRequests().at(-1).at(-1), { series: '1' });
+  async function choose(label, value) {
+    await click(document.querySelector('button[aria-label="' + label + '"]'));
+    await click(
+      [...document.querySelectorAll('.zoj-select-option')].find(
+        (o) => o.textContent === value,
+      ),
+    );
+    await flush();
+  }
+  await choose('연도', '2026');
+  await choose('부문', 'COSS');
+  assert.deepEqual(catalogRequests().at(-1).at(-1), {
+    series: '1',
+    year: '2026',
+    division: 'COSS',
+  });
+  await choose('연도', '2025');
+  assert.deepEqual(catalogRequests().at(-1).at(-1), {
+    series: '1',
+    year: '2025',
+  });
+  assert.equal(
+    document.querySelector('.source-selection a').getAttribute('href'),
+    '/problems/sources?find=HEPC',
+  );
 });

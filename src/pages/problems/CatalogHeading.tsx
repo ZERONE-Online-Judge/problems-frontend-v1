@@ -7,6 +7,7 @@ const views = [
   { path: problemsPages.catalog.path, title: '전체 문제' },
   problemsPages.steps,
   problemsPages.algorithms,
+  problemsPages.sources,
 ];
 const formatNumber = new Intl.NumberFormat('ko-KR');
 

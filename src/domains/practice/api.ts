@@ -1,3 +1,4 @@
+import type { SourceFilters, SourcePath } from './problemSource';
 import type { ProblemSort } from './catalogFilters';
 import type { TierRange } from './difficulty';
 import { protectFrontendWrite } from '@zoj/frontend-update-ui';
@@ -62,6 +63,7 @@ export type ProblemSummary = ProblemDifficulty & {
   user_tier_source?: 'solved.ac';
   source_kind?: 'editor' | 'contest' | null;
   source_label?: string | null;
+  source_path?: SourcePath;
   interactive?: boolean;
   score_mode?: 'acm' | 'ioi' | null;
   judging_enabled?: boolean;
@@ -450,8 +452,9 @@ function catalogQuery(
   state?: string,
   range?: TierRange,
   topic?: string,
+  source?: SourceFilters,
 ) {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(source);
   if (topic) params.set('topic', topic);
   // The server compares the search term with the unpadded publication ID.
   const term = keyword.trim();
@@ -474,6 +477,7 @@ export function randomProblem(
     token?: string;
     range?: TierRange;
     topic?: string;
+    source?: SourceFilters;
   } = {},
 ) {
   const { keyword = '', state, token, range } = options;
@@ -484,6 +488,7 @@ export function randomProblem(
     state,
     range,
     options.topic,
+    options.source,
   ).toString();
   return request<{ id: string }>(
     '/problems/random' + (params ? '?' + params : ''),
@@ -503,10 +508,19 @@ export function listProblems(
   anyAlgorithm = false,
   range?: TierRange,
   topic?: string,
+  source?: SourceFilters,
 ) {
   const query = new URLSearchParams({
     ...Object.fromEntries(
-      catalogQuery(algorithms, anyAlgorithm, keyword, state, range, topic),
+      catalogQuery(
+        algorithms,
+        anyAlgorithm,
+        keyword,
+        state,
+        range,
+        topic,
+        source,
+      ),
     ),
     offset: String(offset),
     limit: String(limit),

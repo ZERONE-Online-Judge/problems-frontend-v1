@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react';
 import AccountHandle from '@/components/common/AccountHandle';
-import { contributionRoles, type PracticeProblem } from '@/domains/practice/api';
-import { problemSourceParts } from '@/domains/practice/problemSource';
+import {
+  contributionRoles,
+  type PracticeProblem,
+} from '@/domains/practice/api';
+import ProblemOrigin from './ProblemOrigin';
+import {
+  sourceCitation,
+  problemSourceParts,
+} from '@/domains/practice/problemSource';
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 
@@ -43,6 +50,14 @@ export default function ProblemStatement({
   const examples = document.examples?.length
     ? document.examples
     : problem.examples;
+  const citation =
+    problem.source_path && problem.source_label
+      ? sourceCitation(
+          document.source ?? '',
+          problem.source_path,
+          problem.source_label,
+        )
+      : document.source;
   const sections = [
     { heading: '입력', value: document.input, ioFormat: true },
     { heading: '출력', value: document.output, ioFormat: true },
@@ -72,10 +87,11 @@ export default function ProblemStatement({
           <ProblemExamplesGrid examples={examples} />
         </section>
       )}
-      {document.source?.trim() && (
+      {(problem.source_path || citation?.trim()) && (
         <section className="practice-detail-statement practice-source">
           <h2>출처</h2>
-          <ProblemSource source={document.source} />
+          <ProblemOrigin problem={problem} />
+          {citation?.trim() && <ProblemSource source={citation} />}
         </section>
       )}
       {Boolean(problem.contributors?.length) && (

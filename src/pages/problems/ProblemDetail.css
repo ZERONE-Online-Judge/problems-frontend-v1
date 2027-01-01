@@ -315,6 +315,24 @@
   margin-top: 0;
 }
 
+.practice-source-path {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 9px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 680;
+  color: var(--practice-muted);
+}
+.practice-source-path a {
+  color: var(--practice-accent);
+}
+.practice-source-path a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .practice-source-heading {
   display: flex;
   flex-wrap: wrap;

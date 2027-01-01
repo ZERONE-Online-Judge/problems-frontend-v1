@@ -7,6 +7,7 @@ export const problemsPages = {
   catalog: { path: '/problems', title: '문제 목록' },
   steps: { path: '/problems/steps', title: '단계별로 풀기' },
   algorithms: { path: '/problems/algorithms', title: '알고리즘별로 풀기' },
+  sources: { path: '/problems/sources', title: '출처별로 풀기' },
   tiers: { path: '/problems/tiers', title: '티어 안내' },
   publish: { path: '/problems/publish', title: '문제 제안' },
   rankings: { path: '/problems/rankings', title: '랭킹' },

@@ -199,7 +199,7 @@ function ProblemWorkspace({
   const returnPath = state?.catalogLocation;
   const catalogPath =
     typeof returnPath === 'string' &&
-    /^\/problems(?:\/bookmarks|\/workbooks\/[0-9a-f]{32})?\/?(?:\?|$)/.test(
+    /^\/problems(?:\/bookmarks|\/sources|\/workbooks\/[0-9a-f]{32})?\/?(?:\?|$)/.test(
       returnPath,
     )
       ? returnPath

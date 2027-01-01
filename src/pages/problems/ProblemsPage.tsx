@@ -85,6 +85,7 @@ const MyPracticeSubmissions = lazy(() =>
 const ProblemDetail = lazy(() => import('./ProblemDetail'));
 const ProblemProposal = lazy(() => import('./ProblemProposal'));
 const PublicSubmissions = lazy(() => import('./PublicSubmissions'));
+const SourceDirectory = lazy(() => import('./SourceDirectory'));
 const AlgorithmTopics = lazy(() => import('./AlgorithmTopics'));
 const TierGuide = lazy(() => import('./TierGuide'));
 const WorkbookSteps = lazy(() => import('../workbooks/WorkbookSteps'));
@@ -455,6 +456,10 @@ export default function ProblemsPage() {
                 <Route
                   path={problemsPages.catalog.path}
                   element={<ProblemCatalog access={access} />}
+                />
+                <Route
+                  path={problemsPages.sources.path}
+                  element={<SourceDirectory access={access} />}
                 />
                 <Route
                   path={problemsPages.algorithms.path}

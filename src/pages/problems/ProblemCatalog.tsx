@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { SourceFilters } from '@/domains/practice/problemSource';
 import { useEffect, useEffectEvent, useTransition } from 'react';
 import Select from '@/shared/ui/Select';
 import {
@@ -32,23 +34,27 @@ import { catalogFilters } from '@/domains/practice/catalogFilters';
 import { Controls } from './CatalogViews';
 import CatalogHeading from './CatalogHeading';
 
-export default function ProblemCatalog({ access }: { access: ProblemsAccess }) {
+type CatalogProps = {
+  access: ProblemsAccess;
+  source?: SourceFilters;
+  children?: ReactNode;
+};
+
+export default function ProblemCatalog(props: CatalogProps) {
+  const { access } = props;
   // Start the account-scoped settings read alongside the profile lookup.
   // An unregistered account falls back to a separate guest settings instance.
   const token =
     access.pending || access.profile?.handle ? access.token : undefined;
-  return (
-    <Catalog key={tokenQueryIdentity(token)} access={access} token={token} />
-  );
+  return <Catalog key={tokenQueryIdentity(token)} {...props} token={token} />;
 }
 
 function Catalog({
   access,
   token,
-}: {
-  access: ProblemsAccess;
-  token?: string;
-}) {
+  source,
+  children,
+}: CatalogProps & { token?: string }) {
   const [search, setSearch] = useSearchParams();
   const { pageSize, setPageSize, status, retry, load } =
     useCatalogPageSize(token);
@@ -87,6 +93,7 @@ function Catalog({
         token: access.token,
         range,
         topic,
+        ...(source && { source }),
       }),
     onSuccess: ({ id }) =>
       navigate(problemPath(id), { state: { catalogLocation } }),
@@ -115,6 +122,7 @@ function Catalog({
         index,
         pageSize,
         sort,
+        ...(source ? [source] : []),
       ],
       ...(markedOnly ? { staleTime: 0 } : {}),
       queryFn: ({ signal }) =>
@@ -130,6 +138,7 @@ function Catalog({
           anyAlgorithm,
           range,
           topic,
+          ...(source ? [source] : []),
         ),
     });
   const query = useQuery({
@@ -242,6 +251,7 @@ function Catalog({
             북마크를 처리하지 못했습니다. 잠시 후 다시 시도하세요.
           </p>
         )}
+        {children}
         <Controls
           search={search}
           setSearch={setSearch}
@@ -282,13 +292,19 @@ function Catalog({
             <p>
               {markedOnly && !keyword && !algorithms.length && !range && !topic
                 ? '북마크한 문제가 없습니다.'
-                : keyword || state || algorithms.length || range || topic
+                : keyword ||
+                    state ||
+                    algorithms.length ||
+                    range ||
+                    topic ||
+                    source
                   ? '검색 조건에 맞는 문제가 없습니다.'
                   : '아직 공개된 문제가 없습니다.'}
             </p>
           </div>
         ) : (
           <ProblemListTable
+            source={source}
             pending={replacing}
             items={items}
             headingId="problem-catalog-title"

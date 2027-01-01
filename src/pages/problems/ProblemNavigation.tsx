@@ -142,7 +142,7 @@ export function ProblemBackLink({ fallback }: { fallback: string }) {
       }}
     >
       <InterfaceIcon name="arrowLeft" size={16} />
-      {/^\/problems(?:\/bookmarks)?\/?(?:[?#]|$)/.test(path)
+      {/^\/problems(?:\/bookmarks|\/sources)?\/?(?:[?#]|$)/.test(path)
         ? '문제 목록'
         : '돌아가기'}
     </Link>

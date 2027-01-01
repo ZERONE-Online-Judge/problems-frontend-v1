@@ -161,7 +161,7 @@ export function Controls({
               </button>
               <input
                 maxLength={120}
-                placeholder="문제 번호 또는 제목"
+                placeholder="문제 번호, 제목, 출처"
                 aria-label="문제 검색"
                 autoComplete="off"
                 value={entry}

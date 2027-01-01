@@ -1,3 +1,5 @@
+import ProblemOrigin from '@/components/problem/ProblemOrigin';
+import type { SourceFilters } from '@/domains/practice/problemSource';
 import { Link, useLocation } from 'react-router-dom';
 import ProblemSolveState from '@/components/problem/ProblemSolveState';
 import { ProblemTier } from '@/components/problem/ProblemTier';
@@ -39,6 +41,7 @@ function ProblemBadges({ problem }: { problem: ProblemSummary }) {
 
 export default function ProblemListTable({
   items,
+  source,
   headingId,
   label,
   ordered = false,
@@ -46,6 +49,7 @@ export default function ProblemListTable({
   bookmarks,
 }: {
   items: ProblemSummary[];
+  source?: SourceFilters;
   headingId: string;
   label: string;
   ordered?: boolean;
@@ -128,14 +132,7 @@ export default function ProblemListTable({
                         <ProblemBadges problem={problem} />
                       </div>
                     </div>
-                    {problem.source_label && (
-                      <span
-                        className="practice-catalog-source"
-                        title={problem.source_label}
-                      >
-                        {problem.source_label}
-                      </span>
-                    )}
+                    <ProblemOrigin problem={problem} selected={source} compact />
                   </div>
                 </div>
               </td>
