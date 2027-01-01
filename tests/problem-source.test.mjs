@@ -58,7 +58,7 @@ test('a problem shared by two divisions has one path with the exact original cod
   );
 });
 
-test('only replace duplicate link labels, retaining the original link and custom prose', () => {
+test('omit redundant contest links and keep independent titles and credits', () => {
   const path = {
     series_id: 1,
     name: 'HEPC',
@@ -68,12 +68,22 @@ test('only replace duplicate link labels, retaining the original link and custom
   };
   assert.equal(
     sourceCitation(
-      '[2026 HEPC · COSS · A번 문제](https://example.org/1)',
+      '[2026 HEPC · COSS · A번 문제](https://contest.zoj.kr/contests/1/problems/2?divisionId=3)',
       path,
       '2026 HEPC',
     ),
-    '[원문 보기](https://example.org/1)',
+    '',
   );
+  assert.equal(
+    sourceCitation(
+      '[2026 HEPC](https://contest.zoj.kr/contests/1)',
+      path,
+      '2026 HEPC',
+    ),
+    '',
+  );
+  const original = '[Original title](https://example.org/1)';
+  assert.equal(sourceCitation(original, path, '2026 HEPC'), original);
   const prose = '2026 HEPC\n[제작자](https://example.org/person)';
   assert.equal(sourceCitation(prose, path, '2026 HEPC'), prose);
   assert.equal(sourceCitation('2026 HEPC', path, '2026 HEPC'), '');

@@ -72,8 +72,8 @@ export function sourceDisplay(path: SourcePath, selected?: SourceFilters) {
   return { parts, url: sourceUrl(filters) };
 }
 
-// Only omit exact, standalone archive labels already shown by the structured path.
-// Never rewrite a URL, attribution link, author line or multi-line Markdown.
+// Omit standalone contest labels and links already represented by the source path.
+// Keep independent credits, licenses, original problem links and free-form text.
 export function sourceCitation(text: string, path: SourcePath, label: string) {
   if (/[\r\n]/.test(text)) return text;
   const year = yearLabel(path);
@@ -90,7 +90,7 @@ export function sourceCitation(text: string, path: SourcePath, label: string) {
     return [parts.title, ...details, parts.license].filter(Boolean).join(' · ');
   }
   if (names.has(text.trim())) return '';
-  const link = /^\[([^\]]+)\]\((https?:\/\/[^\s]+)\)$/.exec(text.trim());
+  const link = /^\[([^\]]+)\]\(https?:\/\/[^\s]+\)$/.exec(text.trim());
   if (
     link &&
     (names.has(link[1]) ||
@@ -102,7 +102,7 @@ export function sourceCitation(text: string, path: SourcePath, label: string) {
             .join(' · ') === link[1],
       ))
   )
-    return '[원문 보기](' + link[2] + ')';
+    return '';
   // Older imports put the original division codes in a single inline credit.
   if (year && path.sections.length && path.sections.every((s) => s.code)) {
     const entry = [
