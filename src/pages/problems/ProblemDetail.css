@@ -315,12 +315,15 @@
   margin-top: 0;
 }
 
+.practice-source-heading + .practice-source-path {
+  margin-top: 6px;
+}
 .practice-source-path {
   display: flex;
   align-items: baseline;
   gap: 4px 9px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-size: 15px;
   font-weight: 680;
   color: var(--practice-muted);

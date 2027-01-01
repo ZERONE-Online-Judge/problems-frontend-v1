@@ -12,25 +12,40 @@ import {
 import ProblemExamplesGrid from '@/components/problem/ProblemExamplesGrid';
 import MarkdownPreview from '@/shared/ui/MarkdownPreview';
 
-function ProblemSource({ source }: { source: string }) {
-  const parts = problemSourceParts(source);
-  if (!parts) return <MarkdownPreview statement={source} />;
+function ProblemSource({
+  problem,
+  source,
+}: {
+  problem: PracticeProblem;
+  source?: string;
+}) {
+  const citation =
+    problem.source_path && problem.source_label
+      ? sourceCitation(source ?? '', problem.source_path, problem.source_label)
+      : source;
+  if (!problem.source_path && !citation?.trim()) return null;
+  const parts = problemSourceParts(citation ?? '');
   return (
-    <>
-      <div className="practice-source-heading">
-        <MarkdownPreview statement={parts.title} />
-        {parts.license && (
-          <div className="practice-source-license">
-            <MarkdownPreview statement={parts.license} />
-          </div>
-        )}
-      </div>
-      {parts.details && (
+    <section className="practice-detail-statement practice-source">
+      <h2>출처</h2>
+      {parts && (
+        <div className="practice-source-heading">
+          <MarkdownPreview statement={parts.title} />
+          {parts.license && (
+            <div className="practice-source-license">
+              <MarkdownPreview statement={parts.license} />
+            </div>
+          )}
+        </div>
+      )}
+      <ProblemOrigin problem={problem} />
+      {parts?.details && (
         <div className="practice-source-details">
           <MarkdownPreview statement={parts.details} />
         </div>
       )}
-    </>
+      {!parts && citation?.trim() && <MarkdownPreview statement={citation} />}
+    </section>
   );
 }
 
@@ -50,14 +65,6 @@ export default function ProblemStatement({
   const examples = document.examples?.length
     ? document.examples
     : problem.examples;
-  const citation =
-    problem.source_path && problem.source_label
-      ? sourceCitation(
-          document.source ?? '',
-          problem.source_path,
-          problem.source_label,
-        )
-      : document.source;
   const sections = [
     { heading: '입력', value: document.input, ioFormat: true },
     { heading: '출력', value: document.output, ioFormat: true },
@@ -87,13 +94,7 @@ export default function ProblemStatement({
           <ProblemExamplesGrid examples={examples} />
         </section>
       )}
-      {(problem.source_path || citation?.trim()) && (
-        <section className="practice-detail-statement practice-source">
-          <h2>출처</h2>
-          <ProblemOrigin problem={problem} />
-          {citation?.trim() && <ProblemSource source={citation} />}
-        </section>
-      )}
+      <ProblemSource problem={problem} source={document.source} />
       {Boolean(problem.contributors?.length) && (
         <section className="practice-detail-statement">
           <h2>기여자</h2>

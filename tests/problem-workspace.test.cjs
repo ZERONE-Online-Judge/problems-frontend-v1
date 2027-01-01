@@ -1012,6 +1012,34 @@ test('only the ZOJ menu handles labels, keys and taps while preserving form data
   assert.equal(trigger.textContent, '16px');
 });
 
+test('statement shows the original title and license, contest, then author', async () => {
+  problem.source_label = 'Alberta Collegiate Programming Contest 2023';
+  problem.source_path = {
+    series_id: 32,
+    name: 'Alberta CPC',
+    year: 2023,
+    end_year: null,
+    sections: [],
+  };
+  problem.source = [
+    '[OBD Codes](https://open.kattis.com/problems/obdcodes)',
+    'Wenli Looi',
+    problem.source_label,
+    '[CC-BY-SA-3.0](https://creativecommons.org/licenses/by-sa/3.0/)',
+  ].join(' · ');
+  await mount();
+  const [heading, origin, author] = document.querySelectorAll(
+    '.practice-source > div',
+  );
+  assert.match(heading.textContent, /OBD Codes/);
+  assert.match(
+    heading.querySelector('.practice-source-license').textContent,
+    /CC-BY-SA-3\.0/,
+  );
+  assert.equal(origin.textContent, 'Alberta CPC›2023');
+  assert.equal(author.textContent, 'Wenli Looi');
+});
+
 test('the statement toolbar restores language and font preferences independently', async () => {
   problem.default_language = 'ko';
   problem.statement_translations = {
