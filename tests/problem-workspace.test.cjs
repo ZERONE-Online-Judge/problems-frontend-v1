@@ -221,7 +221,7 @@ function source(relative) {
           encodeURIComponent(next),
         accountIdentityLabel: '아이디',
       };
-    if (id === '@/shared/ui/useConfirmation')
+    if (id === '@/shared/ui/useConfirmation' && !filename.endsWith('/ProblemDetail.tsx'))
       return {
         __esModule: true,
         default: () => ({ confirm: async () => true, dialog: null }),
@@ -1962,6 +1962,61 @@ test('older local and concurrently edited drafts never silently replace server c
   assert.equal(document.querySelector('textarea').value, 'unsaved here');
   assert.equal(files.get('reader-token' + draftPath).code, 'other device');
   assert.ok(window.localStorage.getItem(key));
+});
+
+async function conflictDraft() {
+  const key = 'reader-token' + draftPath;
+  await mount(signedIn);
+  files.set(key, { revision: 2, language: 'python311', code: 'other device' });
+  await editCode('unsaved here');
+  await act(async () => window.dispatchEvent(new window.Event('pagehide')));
+  assert.ok(button('현재 코드를 서버에 덮어쓰기'));
+  return key;
+}
+
+test('explicit draft overwrite uses the current editor, asks first and resumes autosave', async () => {
+  const key = await conflictDraft();
+  await click(button('현재 코드를 서버에 덮어쓰기'));
+  assert.equal(files.get(key).code, 'other device');
+  await click(button('취소'));
+  assert.equal(files.get(key).revision, 2);
+  await editCode('latest local');
+  await click(button('현재 코드를 서버에 덮어쓰기'));
+  await click(button('덮어쓰기'));
+  assert.deepEqual(files.get(key), { revision: 3, language: 'cpp17', code: 'latest local' });
+  assert.equal(button('현재 코드를 서버에 덮어쓰기'), undefined);
+  await editCode('next save');
+  await act(async () => window.dispatchEvent(new window.Event('pagehide')));
+  assert.equal(files.get(key).code, 'next save');
+  assert.equal(files.get(key).revision, 4);
+});
+
+test('an edit after the overwrite prompt requires another confirmation', async () => {
+  const key = await conflictDraft();
+  await click(button('현재 코드를 서버에 덮어쓰기'));
+  files.set(key, { revision: 3, language: 'cpp17', code: 'newer remote' });
+  await click(button('덮어쓰기'));
+  assert.equal(files.get(key).code, 'newer remote');
+  assert.equal(document.querySelector('textarea').value, 'unsaved here');
+  assert.ok(button('현재 코드를 서버에 덮어쓰기'));
+  await click(button('서버 코드 불러오기'));
+  await click(button('불러오기'));
+  assert.equal(document.querySelector('textarea').value, 'newer remote');
+});
+
+test('a failed overwrite preflight keeps the local draft and never writes', async (t) => {
+  const key = await conflictDraft();
+  const original = apiMocks.requestProblems;
+  t.mock.method(apiMocks, 'requestProblems', async (url, options) => {
+    if (url === draftPath && !options.method) throw new Error('offline');
+    return original(url, options);
+  });
+  await click(button('현재 코드를 서버에 덮어쓰기'));
+  assert.match(document.body.textContent, /서버 초안을 확인하지 못했습니다/);
+  assert.equal(document.querySelector('textarea').value, 'unsaved here');
+  assert.equal(files.get(key).code, 'other device');
+  assert.equal(button('덮어쓰기'), undefined);
+  assert.equal(calls.filter(([kind, path]) => kind === 'save' && path === key).length, 1);
 });
 
 test('only account-specific legacy settings are imported after successful writes', async () => {

@@ -95,6 +95,30 @@ class AccountDocument<T extends { revision: number }> {
     };
   };
   load = () => this.readDocument(false);
+  overwrite = async (
+    confirm: () => Promise<boolean>,
+    replacement?: Partial<T>,
+  ) => {
+    const { token, path } = this.options;
+    if (!token || this.writing || this.state.status !== 'conflict') return false;
+    this.read?.abort();
+    this.read = new AbortController();
+    const { signal } = this.read;
+    // Pin the server revision before confirmation. A later edit on another
+    // device must cause another conflict, even for an explicit overwrite.
+    const { revision } = await requestProblems<T>(path, { token, signal });
+    if (signal.aborted) return false;
+    if (!Number.isSafeInteger(revision) || revision < 0)
+      throw Error('Invalid revision');
+    if (!(await confirm()) || signal.aborted || this.state.status !== 'conflict')
+      return false;
+    this.publish({
+      value: { ...this.state.value, ...replacement, revision },
+      status: 'saving',
+    });
+    this.flush();
+    return true;
+  };
   private async readDocument(recover: boolean) {
     const { token, path, previous } = this.options;
     if (!token || this.writing) return;
@@ -220,6 +244,7 @@ export function useAccountDocument<T extends { revision: number }>(
   return {
     ...state,
     update: document.update,
+    overwrite: document.overwrite,
     load: document.load,
     retry: document.retry,
     restorePrevious: document.restorePrevious,

@@ -899,6 +899,21 @@ function PracticeSubmit({
     language: JudgeLanguage;
   } | null>(null);
   const draft = openedSource ?? file.value;
+  const overwrite = useMutation({
+    mutationFn: () =>
+      file.overwrite(
+        () =>
+          confirm(
+            '서버에 저장된 초안을 이 화면의 코드와 제출 언어로 덮어쓸까요? 다른 화면에서 저장한 코드는 사라집니다.',
+            { title: '서버 초안 덮어쓰기', confirmLabel: '덮어쓰기' },
+          ),
+        openedSource ?? undefined,
+      ),
+    retry: false,
+    onSuccess: (started) => {
+      if (started) setOpenedSource(null);
+    },
+  });
   const [lastLanguage, setLastLanguage] = useState(() =>
     readSubmissionLanguage(identity),
   );
@@ -1093,7 +1108,9 @@ function PracticeSubmit({
       {dialog}
       {file.status === 'conflict' ? (
         <div className="practice-sync-warning" role="alert">
-          다른 화면에서 코드가 변경돼 자동 저장을 멈췄습니다.
+          {overwrite.isError
+            ? '서버 초안을 확인하지 못했습니다. 현재 코드는 유지됩니다. 다시 시도해 주세요.'
+            : '다른 화면에서 코드가 변경돼 자동 저장을 멈췄습니다.'}
           <button
             type="button"
             onClick={() => {
@@ -1111,17 +1128,27 @@ function PracticeSubmit({
           </button>
           <button
             type="button"
+            disabled={overwrite.isPending}
             onClick={async () => {
               if (
                 await confirm(
                   '이 화면의 코드를 서버에 저장된 코드로 교체할까요?',
                   { title: '서버 코드 불러오기', confirmLabel: '불러오기' },
                 )
-              )
+              ) {
+                setOpenedSource(null);
                 void file.load();
+              }
             }}
           >
             서버 코드 불러오기
+          </button>
+          <button
+            type="button"
+            disabled={overwrite.isPending}
+            onClick={() => overwrite.mutate()}
+          >
+            현재 코드를 서버에 덮어쓰기
           </button>
         </div>
       ) : file.status === 'error' ? (
