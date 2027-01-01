@@ -224,13 +224,7 @@ function RejudgeCard({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? (
-            '결과 접기'
-          ) : (
-            <>
-              결과 보기 · {group.changed} / {group.total} 변경
-            </>
-          )}
+          {open ? '결과 접기' : '결과 보기'}
           <ChevronDown size={15} aria-hidden />
         </button>
       </header>

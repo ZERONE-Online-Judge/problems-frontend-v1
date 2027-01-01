@@ -543,6 +543,9 @@ export type RejudgeReceipt = {
 
 type RejudgePlan = {
   revision: number;
+  language: string | null;
+  language_family: string | null;
+  available_languages: string[];
   eligible: number;
   busy: number;
   legacy: number;
@@ -553,15 +556,27 @@ type SubmissionPage = Collection<PracticeSubmission> & {
   bulk_rejudge?: { latest: RejudgeReceipt | null };
 };
 
-export function previewProblemRejudge(
+export async function previewProblemRejudge(
   token: string,
   problemId: string,
   signal: AbortSignal,
+  scope = '',
 ) {
-  return request<RejudgePlan>(problemPath(problemId) + '/rejudge-preview', {
-    token,
-    signal,
-  });
+  const family = scope.startsWith('family:') ? scope.slice(7) : '';
+  const language = family ? '' : scope;
+  const query = new URLSearchParams();
+  if (family) query.set('language_family', family);
+  if (language) query.set('language', language);
+  const plan = await request<RejudgePlan>(
+    problemPath(problemId) + '/rejudge-preview' + (scope ? '?' + query : ''),
+    { token, signal },
+  );
+  if (
+    (plan.language ?? '') !== language ||
+    (plan.language_family ?? '') !== family
+  )
+    throw new Error('재채점 대상을 확인해 주세요.');
+  return plan;
 }
 
 export function rejudgeProblem(
@@ -576,6 +591,8 @@ export function rejudgeProblem(
     body: {
       expected_revision: plan.revision,
       expected_selection: plan.selection,
+      ...(plan.language && { language: plan.language }),
+      ...(plan.language_family && { language_family: plan.language_family }),
       reason: reason.trim(),
     },
   });

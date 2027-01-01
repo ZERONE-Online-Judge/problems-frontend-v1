@@ -4341,7 +4341,12 @@ test('rejudge all confirms the unfiltered plan, then shows progress on an empty 
   t.mock.method(apiMocks, 'listProblemSubmissions', async () => ({
     items: [], total: 0, bulk_rejudge: { latest },
   }));
-  apiMocks.previewProblemRejudge = async () => plan;
+  const available_languages = ['python311', 'pypy3', 'cpp17'];
+  apiMocks.previewProblemRejudge = async (_token, _problem, _signal, scope) => {
+    if (!scope) return plan;
+    return { ...plan, available_languages, eligible: scope === 'family:python' ? 25 : 7 };
+  };
+  plan.available_languages = available_languages;
   apiMocks.rejudgeProblem = async (...args) => {
     writes.push(args);
     latest = { status: 'queued', total: 47, completed: 0, failed: 0, skipped: 0 };
@@ -4357,6 +4362,18 @@ test('rejudge all confirms the unfiltered plan, then shows progress on an empty 
   await flush();
   assert.match(document.querySelector('.practice-rejudge-plan').textContent, /재채점 대상47/);
   assert.ok(button('전체 재채점 요청').disabled);
+  const picker = document.querySelector('.practice-rejudge-language button');
+  await click(picker);
+  const choices = () => [...document.querySelectorAll('.zoj-select-option')];
+  assert.deepEqual(choices().map((el) => el.textContent), [
+    '전체 언어', 'Python · PyPy', 'C++17', 'CPython 3.11', 'PyPy 3',
+  ]);
+  await click(choices().find((el) => el.textContent === 'Python · PyPy'));
+  assert.equal(document.querySelector('.practice-rejudge-plan dd').textContent, '25');
+  await click(picker);
+  await click(choices().find((el) => el.textContent === 'PyPy 3'));
+  assert.equal(document.querySelector('.practice-rejudge-plan dd').textContent, '7');
+  assert.ok(button('재채점 요청').disabled);
   await click(button('취소'));
   assert.equal(writes.length, 0);
   await click(button('전체 재채점'));

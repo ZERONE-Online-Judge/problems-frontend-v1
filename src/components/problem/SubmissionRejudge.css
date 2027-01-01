@@ -18,11 +18,19 @@
   color: var(--zoj-muted);
   font-size: 14px;
 }
+.practice-rejudge-language,
 .practice-rejudge-reason {
   display: grid;
   gap: 8px;
   font-size: 14px;
   font-weight: 650;
+}
+.practice-rejudge-language {
+  margin-bottom: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.practice-rejudge-language .zoj-select {
+  width: 100%;
 }
 .practice-rejudge-reason textarea {
   width: 100%;

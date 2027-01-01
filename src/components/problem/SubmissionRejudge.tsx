@@ -10,7 +10,10 @@ import {
   type PracticeSubmission,
 } from '@/domains/practice/api';
 import { formatUserApiError } from '@/shared/api/errors';
+import { submissionLanguageFamilies } from '@/domains/practice/submissionFilters';
+import { ACTIVE_LANGUAGES } from '@/shared/judgeCatalog';
 import ModalDialog, { ModalButton } from '@/shared/ui/ModalDialog';
+import Select from '@/shared/ui/Select';
 import './SubmissionRejudge.css';
 
 type Props = { submission: PracticeSubmission; token: string };
@@ -112,18 +115,33 @@ function RejudgeDialog({
   onClose: () => void;
 }) {
   const [reason, setReason] = useState('');
+  const [scope, setScope] = useState('');
   const client = useQueryClient();
   const owner = tokenQueryIdentity(token);
   const preview = useQuery({
-    queryKey: ['practice', 'rejudge-preview', owner, problemId],
-    queryFn: ({ signal }) => previewProblemRejudge(token, problemId, signal),
+    queryKey: ['practice', 'rejudge-preview', owner, problemId, scope],
+    queryFn: ({ signal }) =>
+      previewProblemRejudge(token, problemId, signal, scope),
+    placeholderData: (previous) => previous,
     enabled: !submission,
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const plan = preview.data;
+  const plan =
+    preview.isPlaceholderData || preview.isError ? undefined : preview.data;
+  const available = preview.data?.available_languages;
+  const versions = ACTIVE_LANGUAGES.filter(
+    (profile) =>
+      !available || available.includes(profile.id) || scope === profile.id,
+  );
+  const families = submissionLanguageFamilies.filter(
+    (family) =>
+      scope === 'family:' + family.value ||
+      versions.filter((profile) => profile.monacoLanguage === family.value)
+        .length > 1,
+  );
   const retry = useMutation({
     mutationFn: async () => {
       if (submission) await rejudgeSubmission(token, submission, reason);
@@ -162,7 +180,7 @@ function RejudgeDialog({
       description={
         submission
           ? '이 제출 한 건만 다시 채점합니다. 이전 판정은 기록에 남고 새 결과가 반영됩니다.'
-          : '검색 조건과 페이지에 관계없이 이 문제의 모든 채점 완료 제출을 다시 채점합니다. 현재 버전의 제출도 포함하며 이전 판정은 기록에 남습니다.'
+          : '이 창에서 선택한 언어의 채점 완료 제출을 모든 페이지에서 다시 채점합니다. 현재 버전의 제출도 포함하며 이전 판정은 기록에 남습니다.'
       }
       onClose={retry.isPending ? undefined : onClose}
       footer={
@@ -177,7 +195,7 @@ function RejudgeDialog({
           >
             {retry.isPending
               ? '요청 중…'
-              : submission
+              : submission || scope
                 ? '재채점 요청'
                 : '전체 재채점 요청'}
           </ModalButton>
@@ -194,6 +212,37 @@ function RejudgeDialog({
           </>
         )}
       </p>
+      {!submission && (
+        <label className="practice-rejudge-language">
+          재채점 언어
+          <Select
+            value={scope}
+            disabled={retry.isPending}
+            onChange={(event) => {
+              retry.reset();
+              setScope(event.target.value);
+            }}
+          >
+            <option value="">전체 언어</option>
+            {families.length > 0 && (
+              <optgroup label="언어 묶음">
+                {families.map(({ value, label }) => (
+                  <option key={value} value={'family:' + value}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label="언어 버전">
+              {versions.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </optgroup>
+          </Select>
+        </label>
+      )}
       {!submission &&
         (preview.isError ? (
           <p role="alert" className="practice-rejudge-error">
@@ -203,7 +252,7 @@ function RejudgeDialog({
             )}
           </p>
         ) : plan ? (
-          <dl className="practice-rejudge-plan">
+          <dl className="practice-rejudge-plan" aria-live="polite">
             <div>
               <dt>재채점 대상</dt>
               <dd>{plan.eligible.toLocaleString()}</dd>
