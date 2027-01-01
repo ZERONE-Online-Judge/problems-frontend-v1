@@ -65,7 +65,7 @@
   color: var(--zt-warn, #995514);
 }
 .board-question-status[data-status='resolved'] {
-  background: var(--zt-good-soft, #daf4ec);
+  background: transparent;
   color: var(--zt-good, #17755e);
 }
 .board-question-settings {
