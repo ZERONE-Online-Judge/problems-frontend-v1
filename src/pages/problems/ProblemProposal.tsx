@@ -104,6 +104,7 @@ export default function ProblemProposal({
             </li>
           ))}
         </ol>
+        <p>공개된 문제는 ‘에디터에서 수정’을 누르면 문제집에 저장된 최신 승인본으로 열립니다.</p>
       </section>
       <p className="practice-count">
         에디터와 동일하게 ZOJ ZIP은 2 GiB, 개별 파일은 128 MiB까지 지원합니다.
@@ -194,13 +195,14 @@ function ProposalHistory({ token }: { token: string }) {
                       공개 문제 보기
                     </Link>
                   )}
-                  <a
-                    className="practice-button practice-button--compact"
-                    href={source.href}
-                  >
-                    {item.problem_id ? '원본 프로젝트' : '에디터에서 열기'}{' '}
-                    <InterfaceIcon name="arrowUpRight" size={14} />
-                  </a>
+                  {!item.problem_id && (
+                    <a
+                      className="practice-button practice-button--compact"
+                      href={source.href}
+                    >
+                      에디터에서 열기 <InterfaceIcon name="arrowUpRight" size={14} />
+                    </a>
+                  )}
                 </div>
               </li>
             );
