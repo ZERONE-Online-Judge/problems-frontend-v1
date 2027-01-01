@@ -2758,9 +2758,16 @@ test('problem detail displays the tier at the start of the heading', async () =>
   );
 });
 
-test('the account link opens the current user profile and preserves submission filters on close', async () => {
+test('the account link opens the current user profile and preserves submission filters on close', async (t) => {
   accountHistory = { items: [], total: 0 };
   const { MyPracticeSubmissions } = source('pages/problems/ProblemLibrary.tsx');
+  const Public = source('pages/problems/PublicSubmissions.tsx').default;
+  const { Route, Routes } = require('react-router-dom');
+  const feed = [];
+  t.mock.method(apiMocks, 'requestPublicProblems', async (path) => {
+    feed.push(new window.URL(path, 'https://problems.zoj.kr').searchParams);
+    return { items: [], total: 0 };
+  });
   const original = apiMocks.requestProblems;
   const requests = [];
   apiMocks.requestProblems = async (path) => {
@@ -2780,7 +2787,10 @@ test('the account link opens the current user profile and preserves submission f
                 '/problems/submissions?profile=me&status=accepted',
               ],
             },
-            h(MyPracticeSubmissions, { access: signedIn }),
+            h(Routes, {},
+              h(Route, { path: '/problems/submissions', element: h(MyPracticeSubmissions, { access: signedIn }) }),
+              h(Route, { path: '/problems/status', element: h(Public, { access: signedIn }) }),
+            ),
             h(Location),
           ),
         ),
@@ -2793,7 +2803,17 @@ test('the account link opens the current user profile and preserves submission f
       requests.some((path) => path.startsWith('/public/profiles/reader?')),
     );
     await click(dialog.querySelector('button[aria-label="닫기"]'));
-    assert.equal(location(), '/problems/submissions?status=accepted');
+    assert.equal(location(), '/problems/status?status=accepted&handle=reader');
+    assert.equal(document.querySelector('input[name="handle"]').value, 'reader');
+    assert.equal(feed[0].get('handle'), 'reader');
+    assert.equal(feed[0].get('status'), 'accepted');
+    const tabs = document.querySelectorAll('.practice-feed-tabs a');
+    assert.equal(tabs[1].getAttribute('aria-current'), 'page');
+    await click(tabs[0]);
+    assert.equal(location(), '/problems/status?status=accepted');
+    assert.equal(document.querySelector('input[name="handle"]').value, '');
+    await click(tabs[1]);
+    assert.equal(location(), '/problems/status?status=accepted&handle=reader');
     assert.equal(document.querySelector('dialog .solver-profile'), null);
   } finally {
     apiMocks.requestProblems = original;

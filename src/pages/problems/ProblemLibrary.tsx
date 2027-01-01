@@ -1,9 +1,7 @@
 import SubmissionRejudge, { ProblemRejudge } from '@/components/problem/SubmissionRejudge';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import Select from '@/shared/ui/Select';
-import AccountHandle, {
-  ProfileDialog,
-} from '@/components/common/AccountHandle';
+import AccountHandle from '@/components/common/AccountHandle';
 import {
   keepPreviousData,
   skipToken,
@@ -11,8 +9,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import InterfaceIcon from '@/components/common/InterfaceIcon';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import PracticeSubmissionResult from '@/components/problem/PracticeSubmissionResult';
 import SubmissionSharing from '@/components/problem/SubmissionSharing';
 import SubmissionFilters from '@/components/problem/SubmissionFilters';
@@ -57,43 +54,16 @@ import {
 const pageSize = 20;
 
 export function MyPracticeSubmissions({ access }: { access: ProblemsAccess }) {
-  const [search, setSearch] = useSearchParams();
-  const problemId = search.get('problem_id') || undefined;
-  const requested = search.get('profile');
-  const profile =
-    requested === 'me'
-      ? access.profile?.handle
-      : requested && /^[a-z0-9_.]{4,16}$/.test(requested)
-        ? requested
-        : null;
+  const [search] = useSearchParams();
+  const next = new URLSearchParams(search);
+  next.delete('view');
+  next.set('handle', access.profile?.handle ?? '');
   return (
     <>
-      <header className="practice-page-heading">
-        {problemId && (
-          <Link className="practice-back" to={problemPath(problemId)}>
-            <InterfaceIcon name="arrowLeft" size={15} /> 문제 #{problemId}
-          </Link>
-        )}
-        <h1>내 제출</h1>
-        <p>제출한 코드의 채점 결과를 확인합니다.</p>
-      </header>
       <PracticeSubmissionTabs mine />
-      {profile && (
-        <ProfileDialog
-          key={profile}
-          handle={profile}
-          close={() => {
-            const next = new URLSearchParams(search);
-            next.delete('profile');
-            setSearch(next, { replace: true });
-          }}
-        />
-      )}
-      <ProblemSubmissionHistory
-        access={access}
-        problemId={problemId}
-        pageParameter="page"
-      />
+      <ProblemsGate access={access} action="제출 내역 확인">
+        {() => <Navigate replace to={'/problems/status?' + next} />}
+      </ProblemsGate>
     </>
   );
 }

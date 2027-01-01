@@ -3,7 +3,7 @@ export { SubmissionNumberLink } from './SubmissionNumberLink';
 import RejudgeHistory from './RejudgeHistory';
 import SubmissionRejudge from '@/components/problem/SubmissionRejudge';
 import SubmissionTime from '@/components/problem/SubmissionTime';
-import AccountHandle from '@/components/common/AccountHandle';
+import AccountHandle, { ProfileDialog } from '@/components/common/AccountHandle';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -48,21 +48,33 @@ const queueReasons = {
 };
 
 export function PracticeSubmissionTabs({
+  handle,
   mine = false,
   rejudges = false,
 }: {
+  handle?: string | null;
   mine?: boolean;
   rejudges?: boolean;
 }) {
+  const [search] = useSearchParams();
+  const target = (own: boolean) => {
+    const next = new URLSearchParams(search);
+    for (const key of ['page', 'profile', 'view', 'handle']) next.delete(key);
+    if (own && handle) next.set('handle', handle);
+    return {
+      pathname: own && !handle ? '/problems/submissions' : '/problems/status',
+      search: next.toString(),
+    };
+  };
   return (
     <nav className="practice-feed-tabs" aria-label="제출 현황 메뉴">
       <Link
-        to="/problems/status"
+        to={target(false)}
         aria-current={mine || rejudges ? undefined : 'page'}
       >
         전체 제출
       </Link>
-      <Link to="/problems/submissions" aria-current={mine ? 'page' : undefined}>
+      <Link to={target(true)} aria-current={mine ? 'page' : undefined}>
         내 제출
       </Link>
       <Link
@@ -125,7 +137,7 @@ export default function PublicSubmissions({
         <h1>제출 현황</h1>
         <p>재채점 사유와 제출별 판정 및 점수 변화를 확인하세요.</p>
       </header>
-      <PracticeSubmissionTabs rejudges />
+      <PracticeSubmissionTabs rejudges handle={access.profile?.handle} />
       <RejudgeHistory />
     </>
   );
@@ -133,6 +145,13 @@ export default function PublicSubmissions({
 
 function SubmissionList({ access }: { access: ProblemsAccess }) {
   const [search, setSearch] = useSearchParams();
+  const requested = search.get('profile');
+  const profile =
+    requested === 'me'
+      ? access.profile?.handle
+      : requested && /^[a-z0-9_.]{4,16}$/.test(requested)
+        ? requested
+        : null;
   const page = parseProblemsPage(search.get('page'));
   const previousPage = useRef(page);
   const [viewedSource, setViewedSource] = useState<PracticeSubmission | null>(
@@ -143,6 +162,10 @@ function SubmissionList({ access }: { access: ProblemsAccess }) {
     problem_id: search.get('problem_id') ?? '',
     ...readSubmissionFilters(search),
   };
+  const handle = access.token && !access.pending && !access.error
+    ? access.profile?.handle
+    : undefined;
+  const mine = Boolean(handle && filters.handle.toLowerCase() === handle.toLowerCase());
   const query = useQuery({
     queryKey: [
       'practice',
@@ -201,7 +224,18 @@ function SubmissionList({ access }: { access: ProblemsAccess }) {
         <h1>제출 현황</h1>
         <p>전체 채점 결과를 확인하고 문제, 아이디, 언어, 결과로 검색하세요.</p>
       </header>
-      <PracticeSubmissionTabs />
+      <PracticeSubmissionTabs handle={handle} mine={mine} />
+      {profile && (
+        <ProfileDialog
+          key={profile}
+          handle={profile}
+          close={() => {
+            const next = new URLSearchParams(search);
+            next.delete('profile');
+            setSearch(next, { replace: true });
+          }}
+        />
+      )}
       {viewedSource && access.token && (
         <SubmissionSourceModal
           key={viewedSource.id}
@@ -218,7 +252,7 @@ function SubmissionList({ access }: { access: ProblemsAccess }) {
       >
         <header className="practice-section-heading">
           <div className="practice-heading-group">
-            <h2 id="practice-feed-title">전체 제출</h2>
+            <h2 id="practice-feed-title">{mine ? '내 제출' : '전체 제출'}</h2>
             {data && (
               <span className="practice-count">
                 {data.total.toLocaleString('ko-KR')}건
