@@ -82,6 +82,8 @@ function publish(next: SessionState) {
 }
 
 function invalidateProblemsSession() {
+  if (state.session && typeof window !== 'undefined')
+    window.dispatchEvent(new window.Event('zoj:session-lost'));
   operation += 1;
   if (state.session || state.pending || state.error)
     publish({ session: null, pending: false });
@@ -277,6 +279,8 @@ function logout() {
   })
     .then(() => {
       publish({ session: null, pending: false });
+      if (typeof window !== 'undefined')
+        window.dispatchEvent(new window.Event('zoj:logout-complete'));
       if (typeof BroadcastChannel !== 'undefined') {
         const channel = new BroadcastChannel(channelName);
         channel.postMessage(logoutMessage);
