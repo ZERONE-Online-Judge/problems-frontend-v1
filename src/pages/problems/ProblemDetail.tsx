@@ -5,8 +5,6 @@ import {
 } from '@/domains/practice/accountProfile';
 import SolveFeedback from './SolveFeedback';
 import EditorEditButton from '@/components/problem/EditorEditButton';
-import { BadgeName } from '@/components/common/AccountHandle';
-import { problemsHandlePattern } from '@/domains/identityAccess/loginIdentifier';
 import useConfirmation from '@/shared/ui/useConfirmation';
 import { PracticeSettingsProvider } from '@/domains/practice/PracticeSettings';
 import { usePracticeSettings } from '@/domains/practice/usePracticeSettings';
@@ -666,24 +664,6 @@ function ProblemMetadata({ problem }: { problem: PracticeProblem }) {
               <dt>시간·메모리 자동 보정</dt>
               <dd>{adjustment}</dd>
             </div>
-            {problem.author_name && (
-              <div>
-                <dt>출제</dt>
-                <dd>
-                  <BadgeName
-                    handle={problem.author_name}
-                    source={problem.user_tier_source}
-                    tier={
-                      problemsHandlePattern.test(problem.author_name)
-                        ? problem.user_tier
-                        : null
-                    }
-                  >
-                    @{problem.author_name}
-                  </BadgeName>
-                </dd>
-              </div>
-            )}
             {origin && (
               <div>
                 <dt>공개 경로</dt>
