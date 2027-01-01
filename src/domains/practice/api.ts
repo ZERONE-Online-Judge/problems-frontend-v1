@@ -96,7 +96,7 @@ export const questionCredits = {
   improvement: '문제 개선에 기여한 사람',
 } as const;
 export const contributionRoles = {
-  author: '출제자',
+  author: '문제 제작',
   reviewer: '검수자',
   translator: '번역자',
   ko_translation_edit: '한국어 번역 및 편집',

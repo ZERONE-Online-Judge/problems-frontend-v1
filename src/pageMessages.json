@@ -1290,6 +1290,7 @@
   "요청 중…": ["Requesting…", "リクエスト中…", "请求中…"],
   "재채점을 요청하지 못했습니다.": ["Could not request a rejudge.", "再採点を依頼できませんでした。", "请求重新评测失败。"],
   "기여자": ["Contributors", "貢献者", "贡献者"],
+  "문제 제작": ["Problem author", "作問", "出题"],
   "잘못된 데이터를 찾은 사람": ["Reported incorrect test data", "テストデータの誤りを発見", "发现测试数据错误"],
   "지문 오류를 찾은 사람": ["Reported a statement error", "問題文の誤りを発見", "发现题面错误"],
   "번역 오류를 찾은 사람": ["Reported a translation error", "翻訳の誤りを発見", "发现翻译错误"],
