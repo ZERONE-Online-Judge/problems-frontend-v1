@@ -1,3 +1,6 @@
+import { SubmissionNumberLink } from './SubmissionNumberLink';
+export { SubmissionNumberLink } from './SubmissionNumberLink';
+import RejudgeHistory from './RejudgeHistory';
 import SubmissionRejudge from '@/components/problem/SubmissionRejudge';
 import SubmissionTime from '@/components/problem/SubmissionTime';
 import AccountHandle from '@/components/common/AccountHandle';
@@ -44,26 +47,29 @@ const queueReasons = {
   insufficient_data: '예상 대기 시간을 계산할 기록이 충분하지 않습니다.',
 };
 
-export function SubmissionNumberLink({ value }: { value?: number }) {
-  if (!value) return <>—</>;
-  return (
-    <Link
-      to={`/problems/status?submission_id=${value}`}
-      title={`제출 #${value} 보기`}
-    >
-      {value}
-    </Link>
-  );
-}
-
-export function PracticeSubmissionTabs({ mine = false }: { mine?: boolean }) {
+export function PracticeSubmissionTabs({
+  mine = false,
+  rejudges = false,
+}: {
+  mine?: boolean;
+  rejudges?: boolean;
+}) {
   return (
     <nav className="practice-feed-tabs" aria-label="제출 현황 메뉴">
-      <Link to="/problems/status" aria-current={mine ? undefined : 'page'}>
+      <Link
+        to="/problems/status"
+        aria-current={mine || rejudges ? undefined : 'page'}
+      >
         전체 제출
       </Link>
       <Link to="/problems/submissions" aria-current={mine ? 'page' : undefined}>
         내 제출
+      </Link>
+      <Link
+        to="/problems/status?view=rejudges"
+        aria-current={rejudges ? 'page' : undefined}
+      >
+        재채점 현황
       </Link>
     </nav>
   );
@@ -110,6 +116,22 @@ export default function PublicSubmissions({
 }: {
   access: ProblemsAccess;
 }) {
+  const [params] = useSearchParams();
+  if (params.get('view') !== 'rejudges')
+    return <SubmissionList access={access} />;
+  return (
+    <>
+      <header className="practice-page-heading">
+        <h1>제출 현황</h1>
+        <p>재채점 사유와 제출별 판정 및 점수 변화를 확인하세요.</p>
+      </header>
+      <PracticeSubmissionTabs rejudges />
+      <RejudgeHistory />
+    </>
+  );
+}
+
+function SubmissionList({ access }: { access: ProblemsAccess }) {
   const [search, setSearch] = useSearchParams();
   const page = parseProblemsPage(search.get('page'));
   const previousPage = useRef(page);
@@ -336,7 +358,10 @@ export default function PublicSubmissions({
                       </td>
                       {rejudgeToken && (
                         <td>
-                          <SubmissionRejudge submission={item} token={rejudgeToken} />
+                          <SubmissionRejudge
+                            submission={item}
+                            token={rejudgeToken}
+                          />
                         </td>
                       )}
                     </tr>

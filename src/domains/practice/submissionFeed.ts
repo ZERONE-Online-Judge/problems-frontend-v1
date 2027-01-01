@@ -61,3 +61,68 @@ export function getPublicSubmissionFeed(
     },
   );
 }
+
+export type RejudgeRequest = {
+  request_id: string;
+  problem_id: number;
+  problem_title: string;
+  occurred_at: string;
+  rejudge_scope: 'single' | 'bulk';
+  target_revision: number;
+  reason: string;
+  total: number;
+  changed: number;
+  pending: number;
+  failed: number;
+  skipped: number;
+};
+
+export type RejudgeResult = {
+  submission_number: number;
+  author_handle: string | null;
+  language: string;
+  previous_revision: number | null;
+  previous_status: string | null;
+  previous_score: number | null;
+  verdict: string | null;
+  score: number | null;
+  rejudge_status: 'waiting' | 'running' | 'completed' | 'skipped' | 'failed';
+  changed: boolean;
+};
+
+type RejudgePage<T> = { items: T[]; total: number };
+
+export function getRejudges(
+  signal: AbortSignal,
+  problem: string,
+  offset: number,
+  limit: number,
+) {
+  const params = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  });
+  if (problem) params.set('problem_id', problem);
+  return requestPublicProblems<RejudgePage<RejudgeRequest>>(
+    '/public/rejudges?' + params,
+    { signal },
+  );
+}
+
+export function getRejudgeResults(
+  signal: AbortSignal,
+  id: string,
+  changed: boolean,
+  offset: number,
+  limit: number,
+) {
+  const params = new URLSearchParams({
+    changed_only: String(changed),
+    offset: String(offset),
+    limit: String(limit),
+  });
+  return requestPublicProblems<RejudgePage<RejudgeResult>>(
+    '/public/rejudges/' + encodeURIComponent(id) + '?' + params,
+    { signal },
+  );
+}

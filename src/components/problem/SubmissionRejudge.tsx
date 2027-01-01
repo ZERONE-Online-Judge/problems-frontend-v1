@@ -133,6 +133,7 @@ function RejudgeDialog({
     },
     retry: false,
     onSuccess: async () => {
+      void client.invalidateQueries({ queryKey: ['practice', 'rejudges'] });
       await Promise.all(
         ['submissions', 'public-submissions'].map((kind) =>
           client.invalidateQueries({ queryKey: ['practice', kind, owner] }),
@@ -222,6 +223,10 @@ function RejudgeDialog({
       {ready ? (
         <label className="practice-rejudge-reason">
           재채점 사유
+          <small>
+            재채점 현황에 공개됩니다. 개인정보와 비공개 테스트 내용은 적지
+            마세요.
+          </small>
           <textarea
             rows={3}
             maxLength={500}
