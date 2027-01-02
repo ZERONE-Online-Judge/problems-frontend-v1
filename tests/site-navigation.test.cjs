@@ -354,7 +354,13 @@ test('account menu separates profile and settings while keeping the return URL',
   assert.equal(actions.firstElementChild, overview);
   assert.equal(overview.textContent.trim(), '내 프로필');
   assert.equal(overview.nextElementSibling, edit);
-  assert.equal(edit.textContent.trim(), '계정 관리');
+  assert.equal(edit.textContent.trim(), '계정 설정');
+  const contests = edit.nextElementSibling;
+  const groups = contests.nextElementSibling;
+  assert.equal(contests.textContent.trim(), '내 대회');
+  assert.equal(contests.href, 'https://contest.zoj.kr/contests?view=mine');
+  assert.equal(groups.textContent.trim(), '내 그룹');
+  assert.equal(groups.href, 'https://problems.zoj.kr/problems/groups?scope=mine');
   assert.equal(overview.href, summary.href);
   assert.equal(summary.href, 'https://sso.zoj.kr/account?client=home#overview');
   assert.equal(edit.hash, '#profile');
