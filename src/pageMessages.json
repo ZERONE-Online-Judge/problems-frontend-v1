@@ -351,6 +351,8 @@
     "查找连通区域以及删除后会使其断开的顶点。"
   ],
   "이분 그래프": ["Bipartite graphs", "二部グラフ", "二分图"],
+  "토너먼트 그래프": ["Tournament graph", "トーナメントグラフ", "竞赛图"],
+  "공간 분할": ["Spatial partitioning", "空間分割", "空间划分"],
   "인접한 정점이 서로 다른 편이 되도록 나눈다.": [
     "Partition vertices so adjacent ones lie on opposite sides.",
     "隣接する頂点が別の組になるように分けます。",
