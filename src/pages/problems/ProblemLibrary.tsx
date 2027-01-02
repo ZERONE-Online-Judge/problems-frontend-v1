@@ -253,26 +253,31 @@ function SubmissionHistory({
       return;
     lastSettled.current = settledSnapshot;
     const mine = scope === 'mine' && token ? data?.items[0] : undefined;
-    if (mine?.user_tier && mine.author_handle) {
-      client.setQueriesData<ProblemsAccount>(
-        { queryKey: ['practice', 'account'], type: 'active' },
-        (account) =>
-          account &&
-          account.handle === mine.author_handle &&
-          (account.user_tier !== mine.user_tier ||
-            account.user_tier_source !== mine.user_tier_source)
-            ? {
-                ...account,
-                user_tier: mine.user_tier,
-                user_tier_source: mine.user_tier_source,
-              }
-            : undefined,
-      );
+    // Resolve first-solve feedback before looking for a tier promotion.
+    const refreshed = problemId
+      ? client.invalidateQueries({
+          queryKey: ['practice', 'problem', problemId],
+        })
+      : Promise.resolve();
+    const accounts = {
+      queryKey: ['practice', 'account'],
+      type: 'active',
+    } as const;
+    if (
+      mine?.user_tier &&
+      mine.author_handle &&
+      client
+        .getQueriesData<ProblemsAccount>(accounts)
+        .some(
+          ([, account]) =>
+            account &&
+            account.handle === mine.author_handle &&
+            (account.user_tier !== mine.user_tier ||
+              account.user_tier_source !== mine.user_tier_source),
+        )
+    ) {
+      void refreshed.then(() => client.invalidateQueries(accounts));
     }
-    if (problemId)
-      void client.invalidateQueries({
-        queryKey: ['practice', 'problem', problemId],
-      });
     void client.invalidateQueries({ queryKey: ['practice', 'catalog'] });
     void client.invalidateQueries({ queryKey: ['practice', 'workbooks'] });
   }, [

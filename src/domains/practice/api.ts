@@ -27,6 +27,7 @@ export type AvatarFields = {
 export type ProblemsAccount = AvatarFields & {
   can_manage_community?: boolean;
   solved_available?: boolean;
+  tier_promotion_pending?: boolean;
   handle: string | null;
   service_admin?: boolean;
   user_tier?: string | null;

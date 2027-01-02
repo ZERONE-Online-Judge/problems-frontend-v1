@@ -45,6 +45,7 @@ import { problemsPages, problemsPageTitle } from '@/shared/lib/pageTitle';
 import PageNotice from '@/shared/ui/PageNotice';
 import { ProblemNavigation } from './ProblemNavigation';
 import ProblemCatalog from './ProblemCatalog';
+import TierPromotion from './TierPromotion';
 import { ProblemsError, ProblemsLoading, type ProblemsAccess } from './parts';
 import './ProblemsPage.css';
 
@@ -337,6 +338,17 @@ export default function ProblemsPage() {
               : 'signed-out',
         })}
       </header>
+      {registeredToken && (
+        <TierPromotion
+          key={identity}
+          token={registeredToken}
+          pending={
+            access.profile?.tier_promotion_pending
+              ? access.profile.user_tier
+              : null
+          }
+        />
+      )}
       <main
         id="practice-content"
         className={

@@ -363,7 +363,7 @@ function Location() {
   const loc = useLocation();
   return h('output', { 'data-location': true }, loc.pathname + loc.search);
 }
-async function mount(access = guest, url = '/problems/101') {
+async function mount(access = guest, url = '/problems/101', promotion = null) {
   await act(async () =>
     root.render(
       h(
@@ -381,6 +381,7 @@ async function mount(access = guest, url = '/problems/101') {
                 React.Fragment,
                 null,
                 h(Detail, { access }),
+                promotion,
                 h(Location),
               ),
             }),
@@ -3990,6 +3991,66 @@ test('problem questions reuse relative time and show replies by default', async 
   await click(button('답글 1개 접기'));
   assert.equal(document.querySelector('.board-replies'), null);
 });
+
+for (const first of [true, false]) {
+  test(`a tier promotion ${first ? 'waits for the first-solve dialog' : 'opens immediately without solve feedback'}`, async (t) => {
+    const { useQuery } = require('@tanstack/react-query');
+    const TierPromotion = source('pages/problems/TierPromotion.tsx').default;
+    let claims = 0;
+    const api = apiMocks.requestProblems;
+    t.mock.method(apiMocks, 'requestProblems', async (path, options) => {
+      if (path !== '/me/tier-promotion') return api(path, options);
+      assert.equal(options.token, signedIn.token);
+      assert.equal(options.method, 'POST');
+      claims++;
+      return { promotion: { tier: '브론즈 IV', score: 61 } };
+    });
+    function Account() {
+      const { data } = useQuery({
+        queryKey: ['practice', 'account', 'reader'],
+        queryFn: async () => ({
+          handle: 'reader',
+          user_tier: problem.has_solved ? '브론즈 IV' : '브론즈 V',
+          tier_promotion_pending: problem.has_solved,
+        }),
+      });
+      return h(TierPromotion, {
+        token: signedIn.token,
+        pending: data?.tier_promotion_pending ? data.user_tier : null,
+      });
+    }
+    await mount(signedIn, '/problems/101', h(Account));
+    firstSubmission();
+    submissions[0] = {
+      ...submissions[0], id: 'new', status: 'judging',
+      author_handle: 'reader', user_tier: '브론즈 V',
+    };
+    await click(button('제출하기'));
+    problem = {
+      ...problem, has_solved: true, my_status: 'accepted',
+      first_solved_submission_id: first ? 'new' : 'earlier',
+    };
+    submissions = [{ ...submissions[0], status: 'accepted', user_tier: '브론즈 IV' }];
+    await act(async () => client.invalidateQueries({ queryKey: ['practice', 'submissions'] }));
+    for (let i = 0; i < 6; i++) await flush();
+    if (first) {
+      assert.equal(claims, 0);
+      assert.equal(document.querySelectorAll('dialog[open]').length, 1);
+      assert.ok(document.querySelector('.solve-success'));
+      await click(document.querySelector('.solve-success .zoj-modal-close'));
+      for (let i = 0; i < 4; i++) await flush();
+    }
+    assert.equal(claims, 1);
+    assert.equal(document.querySelectorAll('dialog[open]').length, 1);
+    assert.equal(document.getElementById('promotion-title').textContent, '브론즈 IV로 승격되었습니다!');
+    assert.equal(document.getElementById('promotion-score').textContent, 'ZOJ 레이팅 61');
+    await click(document.querySelector('.tier-promotion .practice-button'));
+    await act(async () => client.invalidateQueries({ queryKey: ['practice', 'account'] }));
+    await flush();
+    assert.equal(document.querySelector('dialog[open]'), null);
+    assert.equal(claims, 1);
+  });
+}
 
 test('a first accepted submission opens the contribution dialog once and retains both inline invitations', async () => {
   await mount(signedIn);
