@@ -4003,21 +4003,18 @@ for (const first of [true, false]) {
       assert.equal(options.token, signedIn.token);
       assert.equal(options.method, 'POST');
       claims++;
-      return { promotion: { tier: '브론즈 IV', score: 61 } };
+      return { promotion: { previous_tier: '브론즈 V', tier: '브론즈 IV', score: 61 } };
     });
     function Account() {
       const { data } = useQuery({
         queryKey: ['practice', 'account', 'reader'],
         queryFn: async () => ({
           handle: 'reader',
-          user_tier: problem.has_solved ? '브론즈 IV' : '브론즈 V',
+          user_tier: problem.has_solved ? '브론즈 IV' : first ? '새싹' : undefined,
           tier_promotion_pending: problem.has_solved,
         }),
       });
-      return h(TierPromotion, {
-        token: signedIn.token,
-        pending: data?.tier_promotion_pending ? data.user_tier : null,
-      });
+      return h(TierPromotion, { token: signedIn.token, account: data });
     }
     await mount(signedIn, '/problems/101', h(Account));
     firstSubmission();
@@ -4044,6 +4041,12 @@ for (const first of [true, false]) {
     assert.equal(document.querySelectorAll('dialog[open]').length, 1);
     assert.equal(document.getElementById('promotion-title').textContent, '브론즈 IV로 승격되었습니다!');
     assert.equal(document.getElementById('promotion-score').textContent, 'ZOJ 레이팅 61');
+    // A visible pre-solve tier takes priority over the saved high-water mark.
+    const faces = document.querySelectorAll('.tier-promotion[data-flip] .solver-tier-icon');
+    assert.deepEqual(Array.from(faces, (icon) => icon.title), [
+      first ? 'ZOJ 티어 새싹' : 'ZOJ 티어 브론즈 V',
+      'ZOJ 티어 브론즈 IV',
+    ]);
     await click(document.querySelector('.tier-promotion .practice-button'));
     await act(async () => client.invalidateQueries({ queryKey: ['practice', 'account'] }));
     await flush();

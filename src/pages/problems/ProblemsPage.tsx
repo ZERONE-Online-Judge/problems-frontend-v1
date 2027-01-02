@@ -342,11 +342,7 @@ export default function ProblemsPage() {
         <TierPromotion
           key={identity}
           token={registeredToken}
-          pending={
-            access.profile?.tier_promotion_pending
-              ? access.profile.user_tier
-              : null
-          }
+          account={access.profile}
         />
       )}
       <main

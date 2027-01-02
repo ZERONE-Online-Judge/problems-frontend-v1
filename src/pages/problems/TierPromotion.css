@@ -1,3 +1,6 @@
+.tier-promotion {
+  --reveal: 100ms;
+}
 .zoj-modal-shell.tier-promotion[data-size='sm'] {
   display: block;
   position: relative;
@@ -16,6 +19,7 @@
 }
 .tier-promotion-art {
   position: relative;
+  perspective: 480px;
   display: grid;
   place-items: center;
   height: 180px;
@@ -27,10 +31,20 @@
     transparent
   );
 }
-.tier-promotion-art .solver-tier-icon {
+.tier-promotion-medal {
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.tier-promotion-medal .solver-tier-icon {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
   width: 78px;
   margin: 0 8px 0 0;
-  animation: promotion-arrival 520ms cubic-bezier(0.25, 1.5, 0.4, 1) both;
+}
+.tier-promotion-medal .solver-tier-icon:not(:last-child) {
+  transform: rotateY(180deg);
 }
 .tier-promotion-art .solver-tier-icon[data-source='zoj']::after {
   width: 43%;
@@ -96,14 +110,65 @@
   height: 5px;
   border-radius: 50%;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .tier-promotion-medal {
+    animation: promotion-arrival 520ms cubic-bezier(0.25, 1.5, 0.4, 1) both;
+  }
+  .tier-promotion[data-flip] {
+    --reveal: 550ms;
+  }
+  .tier-promotion[data-flip] .tier-promotion-medal {
+    animation: promotion-flip 1s ease-in-out both;
+  }
+  .tier-promotion[data-flip] .tier-promotion-art::before {
+    content: '';
+    position: absolute;
+    width: 150px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: conic-gradient(
+      transparent 25%,
+      #ffb532,
+      transparent 50%,
+      #ffdb78
+    );
+    mask: radial-gradient(closest-side, transparent 92%, black 94%);
+    animation: promotion-swoosh 460ms 340ms ease-in-out both;
+  }
+}
+@keyframes promotion-flip {
+  0%,
+  25% {
+    transform: translateY(0) rotateZ(0deg) rotateY(-180deg) scale(0.92);
+  }
+  41% {
+    transform: translateY(4px) rotateZ(-10deg) rotateY(-198deg) scale(0.86);
+    animation-timing-function: cubic-bezier(0.48, 0, 0.52, 1);
+  }
+  69% {
+    transform: translateY(-7px) rotateZ(6deg) rotateY(12deg) scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes promotion-swoosh {
+  from {
+    transform: rotate(-16deg) scale(0.6, 0.22) rotate(0deg);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(-16deg) scale(1.22, 0.46) rotate(1turn);
+    opacity: 0;
+  }
+}
 @keyframes promotion-arrival {
   from {
     transform: scale(0.5);
     opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
   }
 }
 @keyframes tier-burst {
@@ -126,10 +191,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tier-fireworks {
+  .tier-fireworks,
+  .tier-promotion-medal .solver-tier-icon:not(:last-child) {
     display: none;
   }
-  .tier-promotion-art .solver-tier-icon,
   .zoj-modal-shell.tier-promotion[data-size='sm'] {
     animation: none;
   }

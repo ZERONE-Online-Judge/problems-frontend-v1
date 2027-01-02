@@ -2,11 +2,11 @@ import { useIsFetching } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { UserTier } from '@/components/common/UserTier';
-import { requestProblems } from '@/domains/practice/api';
+import { requestProblems, type ProblemsAccount } from '@/domains/practice/api';
 import Modal from '@/shared/ui/Modal';
 import './TierPromotion.css';
 
-type Promotion = { tier: string; score: number };
+type Promotion = { previous_tier?: string; tier: string; score: number };
 
 // Two staggered bursts. Keep the particles inside the dialog and out of its tab order.
 function Fireworks() {
@@ -23,7 +23,7 @@ function Fireworks() {
                 '--dx': Math.cos(angle) * radius + 'px',
                 '--dy': Math.sin(angle) * radius + 'px',
                 '--turn': i * 47 + 'deg',
-                animationDelay: (i < 18 ? 100 : 340) + (i % 4) * 21 + 'ms',
+                animationDelay: `calc(var(--reveal) + ${(i < 18 ? 0 : 180) + (i % 4) * 21}ms)`,
               } as CSSProperties
             }
           />
@@ -35,15 +35,24 @@ function Fireworks() {
 
 export default function TierPromotion({
   token,
-  pending,
+  account,
 }: {
   token: string;
-  pending?: string | null;
+  account?: ProblemsAccount;
 }) {
+  const tier = account?.user_tier;
+  const pending = account?.tier_promotion_pending ? tier : null;
+  const lastTier = useRef<string | null>(null);
   const [promotion, setPromotion] = useState<Promotion | null>(null);
   const [open, setOpen] = useState(false);
   const requested = useRef<string | null>(null);
   const refreshing = useIsFetching({ queryKey: ['practice', 'problem'] }) > 0;
+
+  // Prefer what was on screen before this solve (even after a demotion).
+  // On a fresh page the server provides the previous milestone instead.
+  useEffect(() => {
+    if (!pending && tier) lastTier.current = tier;
+  }, [pending, tier]);
 
   useEffect(() => {
     if (open || refreshing || (!pending && !promotion)) return;
@@ -67,6 +76,7 @@ export default function TierPromotion({
         setOpen(true);
       } else if (pending && requested.current !== pending) {
         requested.current = pending;
+        const previous = lastTier.current;
         void requestProblems<{ promotion: Promotion | null }>(
           '/me/tier-promotion',
           {
@@ -74,7 +84,14 @@ export default function TierPromotion({
             token,
           },
         )
-          .then((result) => setPromotion(result.promotion))
+          .then(({ promotion }) => {
+            if (!promotion) return;
+            lastTier.current = promotion.tier;
+            setPromotion({
+              ...promotion,
+              previous_tier: previous ?? promotion.previous_tier,
+            });
+          })
           .catch(() => {
             // Keep the submission result usable when the workspace is unavailable.
             requested.current = null;
@@ -91,6 +108,8 @@ export default function TierPromotion({
   }, [open, pending, promotion, refreshing, token]);
 
   if (!open || !promotion) return null;
+  const previous = promotion.previous_tier;
+  const flip = Boolean(previous && previous !== promotion.tier);
   function close() {
     setOpen(false);
     setPromotion(null);
@@ -101,7 +120,11 @@ export default function TierPromotion({
       aria-describedby="promotion-score"
       onClose={close}
     >
-      <section className="zoj-modal-shell tier-promotion" data-size="sm">
+      <section
+        className="zoj-modal-shell tier-promotion"
+        data-size="sm"
+        data-flip={flip || undefined}
+      >
         <button
           className="zoj-modal-close"
           type="button"
@@ -112,7 +135,10 @@ export default function TierPromotion({
         </button>
         <div className="tier-promotion-art" aria-hidden>
           <Fireworks />
-          <UserTier tier={promotion.tier} />
+          <div className="tier-promotion-medal">
+            {flip && <UserTier tier={previous} />}
+            <UserTier tier={promotion.tier} />
+          </div>
         </div>
         <h2 id="promotion-title">
           {promotion.tier}
