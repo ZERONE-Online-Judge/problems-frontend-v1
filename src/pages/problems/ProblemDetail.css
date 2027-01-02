@@ -447,6 +447,11 @@
   overflow-x: auto;
 }
 
+.practice-detail-document .zoj-example-box > pre {
+  max-height: clamp(12rem, 45dvh, 26rem);
+  overflow: auto;
+}
+
 .practice-detail-document .prose table {
   display: block;
 }
