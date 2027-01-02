@@ -34,17 +34,16 @@
 .tier-promotion-medal {
   display: grid;
   place-items: center;
-  transform-style: preserve-3d;
   pointer-events: none;
 }
 .tier-promotion-medal .solver-tier-icon {
   grid-area: 1 / 1;
-  backface-visibility: hidden;
   width: 78px;
   margin: 0 8px 0 0;
 }
 .tier-promotion-medal .solver-tier-icon:not(:last-child) {
-  transform: rotateY(180deg);
+  visibility: hidden;
+  transform: scaleX(-1);
 }
 .tier-promotion-art .solver-tier-icon[data-source='zoj']::after {
   width: 43%;
@@ -120,6 +119,14 @@
   .tier-promotion[data-flip] .tier-promotion-medal {
     animation: promotion-flip 1s ease-in-out both;
   }
+  /* Switch at the edge-on frame. WebKit can paint both SVG faces when
+     relying on backface-visibility alone. */
+  .tier-promotion[data-flip] .solver-tier-icon {
+    animation: promotion-face 0s var(--reveal) both;
+  }
+  .tier-promotion[data-flip] .solver-tier-icon:first-child {
+    animation-direction: reverse;
+  }
   .tier-promotion[data-flip] .tier-promotion-art::before {
     content: '';
     position: absolute;
@@ -134,6 +141,14 @@
     );
     mask: radial-gradient(closest-side, transparent 92%, black 94%);
     animation: promotion-swoosh 460ms 340ms ease-in-out both;
+  }
+}
+@keyframes promotion-face {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
   }
 }
 @keyframes promotion-flip {
@@ -191,8 +206,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tier-fireworks,
-  .tier-promotion-medal .solver-tier-icon:not(:last-child) {
+  .tier-fireworks {
     display: none;
   }
   .zoj-modal-shell.tier-promotion[data-size='sm'] {
