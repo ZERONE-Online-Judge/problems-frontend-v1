@@ -1,10 +1,9 @@
-/* The ZOJ logo is a regular hexagon. A 2.3px width inset gives a 1px outline. */
+/* The outline and the logo share one viewBox, even at fractional zoom. */
 .profile-tier[data-zoj]::after,
 .solver-tier-icon[data-source='zoj']::after {
   content: '';
   position: absolute;
-  aspect-ratio: 441 / 382;
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  background: white var(--zoj-tier-logo) center / calc(100% - 2.3px) auto no-repeat;
+  aspect-ratio: 511 / 442;
+  background: url('./zoj-tier-mark.svg') center / contain no-repeat;
   pointer-events: none;
 }

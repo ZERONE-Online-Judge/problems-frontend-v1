@@ -61,7 +61,6 @@ button.solver-handle:focus-visible {
   text-overflow: ellipsis;
 }
 .solver-tier-icon[data-source='zoj']::after {
-  --zoj-tier-logo: url('/favicon.png');
   width: calc(62% + 2px);
   right: calc(-20% - 1px);
   bottom: calc(-11% - 1px);

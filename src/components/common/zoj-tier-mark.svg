@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="511" height="442" viewBox="-35 -30 511 442" role="img" aria-label="ZOJ">
+  <title>ZOJ</title>
+  <defs>
+    <linearGradient id="zoj-base" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#2c2c44"/>
+      <stop offset="1" stop-color="#2f2456"/>
+    </linearGradient>
+  </defs>
+  <!-- The outer half of this stroke extends 30 units vertically and 34.64 horizontally. -->
+  <path fill="url(#zoj-base)" stroke="white" stroke-width="60" paint-order="stroke" d="M110.25 0H330.75L441 191 330.75 382H110.25L0 191Z"/>
+  <path fill="#413b7f" d="M91.8 178.9 154.5 131.5 171.45 153.85 113.75 197.5ZM349.2 203.1 286.5 250.5 269.55 228.15 327.25 184.5Z"/>
+  <path fill="#7b61ff" d="M186.1 78.1 363.05 178.85 349.2 203.1 224.2 131.9 254.9 303.9 77.95 203.15 91.8 178.9 216.8 250.1Z"/>
+</svg>
