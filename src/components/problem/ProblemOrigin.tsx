@@ -10,10 +10,12 @@ export default function ProblemOrigin({
   problem,
   compact,
   selected,
+  originalTitle,
 }: {
   problem: ProblemSummary;
   compact?: boolean;
   selected?: SourceFilters;
+  originalTitle?: string;
 }) {
   const path = problem.source_path;
   if (!path)
@@ -22,7 +24,7 @@ export default function ProblemOrigin({
         {problem.source_label}
       </span>
     ) : null;
-  const { parts, url } = sourceDisplay(path, selected);
+  const { parts, url } = sourceDisplay(path, selected, originalTitle);
   const label = parts.join(' › ');
   if (compact)
     return (

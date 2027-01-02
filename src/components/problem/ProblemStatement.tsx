@@ -21,7 +21,12 @@ function ProblemSource({
 }) {
   const citation =
     problem.source_path && problem.source_label
-      ? sourceCitation(source ?? '', problem.source_path, problem.source_label)
+      ? sourceCitation(
+          source ?? '',
+          problem.source_path,
+          problem.source_label,
+          problem.statement_translations?.en?.title,
+        )
       : source;
   if (!problem.source_path && !citation?.trim()) return null;
   const parts = problemSourceParts(citation ?? '');
@@ -38,7 +43,12 @@ function ProblemSource({
           )}
         </div>
       )}
-      <ProblemOrigin problem={problem} />
+      <ProblemOrigin
+        problem={problem}
+        originalTitle={
+          parts ? problem.statement_translations?.en?.title : undefined
+        }
+      />
       {parts?.details && (
         <div className="practice-source-details">
           <MarkdownPreview statement={parts.details} />

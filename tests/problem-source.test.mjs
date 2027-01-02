@@ -118,3 +118,100 @@ test('older HTML credits keep authors and outbound links without repeating the p
     ['ZOAC', '2025', 'B'],
   );
 });
+
+test('collapse only aliases of the displayed edition and round', () => {
+  const heading = '[Problem](https://example.org/p)';
+  const license =
+    '[Public-Domain-Mark-1.0](https://creativecommons.org/about/pdm)';
+  for (const [name, stage, alias] of [
+    ['Google Code Jam', 'Round 1B', 'Google Code Jam 2008 Round 1B'],
+    ['BOI', 'Day 2', 'Baltic Olympiad in Informatics (BOI) 2008, Day 2'],
+    ['Swedish PO', 'Onlinekval', 'Programmeringsolympiadens onlinekval 2008'],
+    ['ICPC NAQ', 'Qualifier', '2008 ICPC North America Qualifier'],
+  ]) {
+    const path = {
+      series_id: 1,
+      name,
+      year: 2008,
+      end_year: null,
+      sections: [{ stage }],
+    };
+    const credit = [heading, 'Author', alias, license].join(' · ');
+    const result = sourceCitation(credit, path, '2008 ' + name);
+    assert.deepEqual(problemSourceParts(result), {
+      title: heading,
+      details: 'Author',
+      license,
+    });
+    const other = credit.replace('2008', '2009');
+    assert.equal(sourceCitation(other, path, '2008 ' + name), other);
+    const jury = credit.replace(alias, alias + ' Jury');
+    assert.equal(sourceCitation(jury, path, '2008 ' + name), jury);
+  }
+});
+
+test('link the original problem title to its PLU booklet page', () => {
+  const path = {
+    series_id: 1,
+    name: 'PLU',
+    year: 2014,
+    end_year: null,
+    sections: [],
+  };
+  const url = '(https://www.cs.plu.edu/contest.pdf#page=3)';
+  const original = '[2014 PLU High School Programming Contest]' + url;
+  assert.equal(
+    sourceCitation(original, path, '2014 PLU', 'Cats'),
+    '[Cats]' + url,
+  );
+  assert.equal(sourceCitation(original, path, '2014 PLU'), original);
+});
+
+test('preserve extra location, round, year and author information', () => {
+  const path = {
+    series_id: 1,
+    name: 'ICPC NA Regional',
+    year: 2017,
+    end_year: null,
+    sections: [],
+  };
+  const heading = '[Problem](https://example.org/p) · Marc Furon · ';
+  const original =
+    heading + '2017 ACM ICPC North Central North America Regional Contest';
+  assert.equal(
+    sourceCitation(original, path, '2017 ICPC NA Regional'),
+    heading + 'North Central',
+  );
+  const other = original.replace('2017', '2021');
+  assert.equal(sourceCitation(other, path, '2017 ICPC NA Regional'), other);
+  const plu = { ...path, name: 'PLU' };
+  const book =
+    '(https://www.cs.plu.edu/contest.pdf#page=3) · © A+ Computer Science';
+  assert.equal(
+    sourceCitation(
+      '[2017 PLU High School Programming Contest]' + book,
+      plu,
+      '2017 PLU',
+      'Cats',
+    ),
+    '[Cats]' + book,
+  );
+});
+
+test('hide archive slugs only when the title is already shown', () => {
+  const path = {
+    series_id: 1,
+    name: 'Google Code Jam',
+    year: 2008,
+    end_year: null,
+    sections: [{ stage: 'APAC Semifinal', code: 'apocalypse_soon' }],
+  };
+  const parts = ['Google Code Jam', '2008', 'APAC Semifinal'];
+  assert.deepEqual(
+    sourceDisplay(path, undefined, 'Apocalypse Soon').parts,
+    parts,
+  );
+  assert.deepEqual(sourceDisplay(path).parts, [...parts, 'apocalypse_soon']);
+  path.sections[0].code = 'A';
+  assert.deepEqual(sourceDisplay(path, undefined, 'A').parts, [...parts, 'A']);
+});
