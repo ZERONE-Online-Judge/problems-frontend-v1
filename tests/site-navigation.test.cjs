@@ -339,7 +339,7 @@ test('signed in header loads the photo before a click and shares the pending sho
   assert.ok(host.querySelector('.zoj-header__account-trigger').hidden);
 });
 
-test('account summary opens My Profile and preserves the account management target', (t) => {
+test('account menu separates profile and settings while keeping the return URL', (t) => {
   const { window } = new JSDOM(
     '<zoj-header-account state="signed-in" href="#profile"></zoj-header-account>',
     { url: 'https://sso.zoj.kr/account?client=home#password', runScripts: 'outside-only' },
@@ -348,7 +348,14 @@ test('account summary opens My Profile and preserves the account management targ
   installHeader(window);
   const host = window.document.querySelector('zoj-header-account');
   const summary = host.querySelector('a.zoj-header__account-summary');
-  const edit = host.querySelector('a.zoj-header__account-edit');
+  const actions = host.querySelector('.zoj-header__account-actions');
+  const overview = actions.querySelector('a.zoj-header__account-overview');
+  const edit = actions.querySelector('a.zoj-header__account-edit');
+  assert.equal(actions.firstElementChild, overview);
+  assert.equal(overview.textContent.trim(), '내 프로필');
+  assert.equal(overview.nextElementSibling, edit);
+  assert.equal(edit.textContent.trim(), '계정 관리');
+  assert.equal(overview.href, summary.href);
   assert.equal(summary.href, 'https://sso.zoj.kr/account?client=home#overview');
   assert.equal(edit.hash, '#profile');
   assert.ok(summary.contains(host.querySelector('.zoj-header__account-avatar')));
@@ -356,7 +363,15 @@ test('account summary opens My Profile and preserves the account management targ
   const account = 'https://sso.zoj.kr/account?client=problems&next=%2Fproblems%23rows';
   host.setAttribute('href', account);
   assert.equal(summary.href, account + '#overview');
-  assert.equal(edit.href, account);
+  assert.equal(overview.href, summary.href);
+  assert.equal(edit.href, account + '#profile');
+  host.setAttribute('href', account + '#records');
+  assert.equal(overview.href, account + '#overview');
+  assert.equal(edit.href, account + '#profile');
   host.setAttribute('state', 'signed-out');
-  assert.equal(summary.hasAttribute('href'), false);
+  host.setAttribute('href', '/login');
+  assert.equal(host.querySelector('.zoj-header__account').pathname, '/login');
+  for (const anchor of [summary, overview, edit]) {
+    assert.equal(anchor.hasAttribute('href'), false);
+  }
 });
