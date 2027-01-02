@@ -1,3 +1,5 @@
+@import './TierMark.css';
+
 button.solver-handle {
   display: inline-block;
   min-width: 0;
@@ -58,22 +60,18 @@ button.solver-handle:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.solver-tier-icon[data-source='zoj']::after,
+.solver-tier-icon[data-source='zoj']::after {
+  --zoj-tier-logo: url('/favicon.png');
+  width: calc(62% + 2px);
+  right: calc(-20% - 1px);
+  bottom: calc(-11% - 1px);
+}
 .solver-ac-mark {
   position: absolute;
   width: 62%;
   right: -20%;
   box-shadow: 0 0 0 1px white;
   pointer-events: none;
-}
-.solver-tier-icon[data-source='zoj']::after {
-  content: '';
-  aspect-ratio: 1;
-  bottom: -15%;
-  background: var(--zt-panel, white) url('/favicon.png') center / 90% no-repeat;
-  border-radius: 50%;
-}
-.solver-ac-mark {
   bottom: -3%;
   min-width: 11px;
   aspect-ratio: 1.7;
